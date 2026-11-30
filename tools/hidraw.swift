@@ -6,8 +6,7 @@
 //   hidraw guided [match] [--out F]      interactive axis + button capture → JSONL log
 //   hidraw buttons [--lcm] [--out F]     live button monitor (seized): names, press/release, hold
 //                                        time. --lcm also opens the LCD interface (IF0) and listens
-//                                        on its interrupt IN endpoint 0x81. WARNING: in the first
-//                                        test, HID reports stopped while/after IF0 was open.
+//                                        on its interrupt IN endpoint 0x81 (read-only).
 //
 // match:   --vid 0x046d --pid 0xc629    (the defaults for read/guided/descriptor)
 //          --any                         drop the VID/PID filter
@@ -357,8 +356,14 @@ func cmdDescriptor(_ o: Options) {
     }
 }
 
+/// Keeps the manager alive for the whole process. Swift releases an unused return value at once,
+/// and releasing the IOHIDManager closes the devices: `buttons` received nothing because of that.
+var activeManager: IOHIDManager?
+
+@discardableResult
 func openForReading(_ o: Options) -> IOHIDManager {
     let m = makeManager(o, matchAll: false)
+    activeManager = m
     let matchCB: IOHIDDeviceCallback = { _, _, _, dev in capture.attach(dev) }
     let removeCB: IOHIDDeviceCallback = { _, _, _, dev in capture.detach(dev) }
     let reportCB: IOHIDReportWithTimeStampCallback = { _, _, sender, _, id, report, len, ts in
@@ -407,8 +412,7 @@ func cmdRead(_ o: Options) {
     capture.quiet = o.quiet
     openLog(o)
     capture.logEvent(["event": "start", "mode": "read", "seize": o.seize])
-    let m = openForReading(o)
-    _ = m
+    openForReading(o)
     print("hint column assumes the prior-art layout (ID 1/2 = 3 × int16 LE, others = bitmask) — unverified.")
     installStop(o)
     CFRunLoopRun()
@@ -491,8 +495,7 @@ func cmdGuided(_ o: Options) {
     capture.quiet = true
     openLog(o)
     capture.logEvent(["event": "start", "mode": "guided", "seize": o.seize])
-    let m = openForReading(o)
-    _ = m
+    openForReading(o)
     installStop(o)
     Thread.detachNewThread {
         Thread.sleep(forTimeInterval: 0.5)
@@ -604,7 +607,7 @@ func cmdButtons(_ o: Options) {
         }
         prevBits = v
     }
-    _ = openForReading(o)
+    openForReading(o)
     var lcm: LCMListener?
     if o.lcm {
         var lastLCM: [UInt8] = []

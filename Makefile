@@ -31,8 +31,7 @@ buttons: all
 	mkdir -p docs/device/captures
 	$(BUILD)/hidraw buttons --out docs/device/captures/buttons-$(STAMP).jsonl
 
-# Experiment: same, but also open the LCD interface and listen on EP 0x81.
-# In the first try, HID reports stopped while (or after) IF0 was open. Replug the device if they don't come back.
+# Same, but also open the LCD interface (IF0) and listen on its interrupt IN EP 0x81 (screen-side keys?)
 buttons-lcm: all
 	mkdir -p docs/device/captures
 	$(BUILD)/hidraw buttons --lcm --out docs/device/captures/buttons-lcm-$(STAMP).jsonl

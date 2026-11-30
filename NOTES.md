@@ -38,10 +38,11 @@ Short running log. Newest entries at the top of each section.
 - The SpacePilot Pro was **not plugged in**: both XHCI buses were empty. VID/PID 046d:c629 is still unverified.
 - `hidraw` sanity check on internal devices: macOS puts the report ID in byte 0 of the input report buffer (lid-angle sensor `01 79 00`), so our captures show the report ID as the first byte.
 
-### 2026-12-01: HID went silent when the LCD interface was opened (to confirm)
-- The first `hidraw buttons` build opened IF0 (the LCD module) with `IOUSBHostInterface` and armed EP 0x81. In both of the user's runs (`captures/buttons-20261201-0016*.jsonl`, `-0017*`; 37 s and 9 s) **no HID reports arrived at all**, not even motion. Guided capture 10 minutes earlier (HID only, same seize) gave about 5,800 reports. EP 0x81 stayed pending, with no data (kernel log: `abortGated … endpoint 0x81: aborting 1 requests` on exit).
-- Two hypotheses: (a) the firmware stops HID input while the LCD interface is open; (b) opening IF0 (my dry runs at about 00:14–00:15) put the device into a state that lasts until it's replugged. Either one would fit the official driver getting buttons but no motion (PLAN.md §2), **if** the buttons then arrive somewhere else.
-- Mitigation: `make buttons` is HID-only now. The IF0 test moved behind `--lcm` (`make buttons-lcm`) as a deliberate experiment with a replug before and after.
+### 2026-12-01: `hidraw buttons` received nothing: a bug in our tool, not the device
+- The user's 4 `make buttons` runs (`captures/buttons-20261201-00*.jsonl`) logged 0 reports. At first I blamed opening the LCD interface (IF0). **That was wrong.** The 4th run was HID-only, after a replug, and still got nothing.
+- The real cause: `cmdButtons` did `_ = openForReading(o)`, so Swift released the `IOHIDManager` immediately, which closed the device. Evidence: the HID stack's `DebugState` showed 910 input reports and 705 WindowServer events during the runs (so there was no seize). It also reproduced with the lid-angle sensor: 0 reports in `buttons` mode versus 3 in `read` mode. The fix keeps the manager in a global (`activeManager`), and it's verified with the sensor.
+- Lesson for the daemon: hold IOKit/CF objects in long-lived properties, never as temporaries; with `-O`, Swift may also end a local's lifetime after its last use.
+- Opening IF0 with `IOUSBHostInterface` from a user process works, and EP 0x81 stays silent at idle. Whether it carries the screen-side keys is still open. Prior art: on the Logitech G19 (reportedly the same LCD module), the LCD menu keys arrive as 2-byte reports on the LCD interface's interrupt IN endpoint, which would fit this device's 2-byte EP 0x81.
 
 ## Decisions
 
