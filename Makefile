@@ -40,5 +40,55 @@ buttons-lcm: all
 read: all
 	$(BUILD)/hidraw read
 
+# ── Phase 1: logging stub of 3DconnexionClient.framework ───────────────────────
+FW_NAME      := 3DconnexionClient.framework
+FW_INSTALL   := /Library/Frameworks/$(FW_NAME)
+STUB_FW      := $(BUILD)/stub/$(FW_NAME)
+# CFBundleVersion clients see; default = what the installed 3DxWare 10.8 framework reported (1.4.5.653)
+STUB_VERSION ?= 1.4.5.653
+STUB_SHORT   := $(shell echo $(STUB_VERSION) | cut -d. -f1-3)
+STUB_LOG     := $(HOME)/Library/Logs/spp-stub.log
+
+stub: $(STUB_FW)
+
+$(STUB_FW): framework/stub/stub.c framework/stub/Info.plist.in Makefile
+	rm -rf $@ && mkdir -p $@/Versions/A/Resources
+	$(CC) -O2 -Wall -Wextra -arch arm64 -arch x86_64 -mmacosx-version-min=11.0 -dynamiclib \
+	  -fvisibility=hidden -install_name $(FW_INSTALL)/Versions/A/3DconnexionClient \
+	  -compatibility_version 1.0.0 -current_version 1.0.0 \
+	  -DSPP_STUB_VERSION='"phase1-$(STUB_VERSION)"' -o $@/Versions/A/3DconnexionClient framework/stub/stub.c
+	sed -e 's/@VERSION@/$(STUB_VERSION)/' -e 's/@SHORT_VERSION@/$(STUB_SHORT)/' framework/stub/Info.plist.in \
+	  > $@/Versions/A/Resources/Info.plist
+	ln -s A $@/Versions/Current
+	ln -s Versions/Current/3DconnexionClient $@/3DconnexionClient
+	ln -s Versions/Current/Resources $@/Resources
+	codesign --force --sign - --timestamp=none $@
+
+$(BUILD)/stubtest: framework/stub/stubtest.c | $(BUILD)
+	$(CC) -O2 -Wall -Wextra -Wno-four-char-constants -o $@ $<
+
+# Exercise the freshly built stub without installing it (logs to build/stubtest.log)
+stubtest: stub $(BUILD)/stubtest
+	rm -f $(BUILD)/stubtest.log
+	SPP_STUB_LOG=$(CURDIR)/$(BUILD)/stubtest.log $(BUILD)/stubtest $(STUB_FW)/3DconnexionClient
+	@echo "── stub log:" && cat $(BUILD)/stubtest.log
+
+# Needs admin rights. Refuses to overwrite another framework: remove 3DxWare with
+# /Applications/3DconnexionUninstaller.app first (PLAN.md §4), never by hand.
+install-stub: stub
+	@if [ -e "$(FW_INSTALL)" ]; then \
+	  echo "$(FW_INSTALL) already exists. If it's 3DxWare's, uninstall 3DxWare with 3DconnexionUninstaller.app first."; \
+	  echo "If it's an older stub of ours: make uninstall-stub"; exit 1; fi
+	sudo ditto "$(STUB_FW)" "$(FW_INSTALL)"
+	@rm -f "$(STUB_LOG)"; echo "installed; calls will be logged to $(STUB_LOG)"
+
+# Removes the framework only if it is ours (checks the bundle identifier).
+uninstall-stub:
+	@/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$(FW_INSTALL)/Resources/Info.plist" 2>/dev/null \
+	  | grep -q '^io.github.ostryjr.spacepilot-mac' || { echo "$(FW_INSTALL) is not ours (or missing); not touching it"; exit 1; }
+	sudo rm -rf "$(FW_INSTALL)"
+
+.PHONY: stub stubtest install-stub uninstall-stub
+
 clean:
 	rm -rf $(BUILD)

@@ -35,6 +35,16 @@ make            # builds build/hidraw and build/usbdesc
 
 All Phase 0 tools are read-only: they never write to the device or change system settings.
 
+## Phase 1: logging stub (go/no-go for Fusion)
+
+| command | what it does |
+|---|---|
+| `make stub` | builds `build/stub/3DconnexionClient.framework`, a replacement that only logs API calls |
+| `make stubtest` | loads the built stub like a client does and calls every function (nothing is installed) |
+| `make install-stub` / `make uninstall-stub` | installs/removes it in `/Library/Frameworks` (asks for your password; won't overwrite 3DxWare's, and only removes ours) |
+
+See [docs/phase1.md](docs/phase1.md) for findings and the test procedure.
+
 ## Licence
 
 To be decided before the first public release (GPLv3 if we reuse code from spacenavd or Blender).

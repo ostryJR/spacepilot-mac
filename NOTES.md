@@ -4,9 +4,18 @@ Short running log. Newest entries at the top of each section.
 
 ## Status
 
-- **Phase 0: done; Gate 0 is proposed as PASS** (2026-12-01), waiting for the user's OK to start Phase 1 (the Fusion go/no-go spike).
+- **Phase 0: done. Gate 0 PASSED** (user approved 2026-12-01; shipped to `main`).
+- **Phase 1: in progress** (`docs/phase1.md`). The static checks all point to a Gate 1 pass. Waiting for the user to uninstall 3DxWare, install the stub and start Fusion in Legacy mode.
 
 ## Findings
+
+### 2026-12-01: Fusion (Phase 1 steps 1–2, `docs/phase1.md`)
+- Fusion 2706.1.17 has the hardened runtime but **`disable-library-validation`**, so it can load our ad-hoc-signed framework. No dyld environment-variable entitlement.
+- `NuBase10.dylib` **weak-links** `/Library/Frameworks/3DconnexionClient.framework/Versions/A/3DconnexionClient` and `…/3DconnexionNavlib…` by absolute path (compat 1.0.0).
+- Legacy imports are only `InstallConnexionHandlers`, `RegisterConnexionClient`, `UnregisterConnexionClient` and `CleanupConnexionHandlers` (the old handler API). NavLib imports are `NlCreate`, `NlReadValue`, `NlWriteValue` and `NlClose`.
+- So the framework is chosen by dyld at launch, by path. `sudo fs_usage` isn't needed.
+- Blender isn't installed on this Mac. It's needed later as the second data point (Phase 1.5, Phase 3).
+- API references used (names, signatures, struct layout only): Blender `GHOST_NDOFManagerCocoa.mm` (GPL-2.0+) and FreeCAD `GuiNativeEventMac.{h,cpp}` (LGPL-2.0+). spacenav-plus is **not** used: its framework ships 3Dconnexion's own SDK headers, and the repo has no licence.
 
 ### 2026-12-01: long press and screen-side keys (`captures/buttons-lcm-20261201-session2.jsonl`)
 - **Long press is implemented in the firmware.** Holding a dual-function key sends *only* its secondary bit (T → 6 BOTTOM, R → 3 LEFT, F → 7 BACK, rotate → 9 ROLL CCW, ISO1 → 11 ISO2). A short press sends the primary bit as a synthetic ~80 ms tap **on release**.
@@ -55,6 +64,7 @@ Short running log. Newest entries at the top of each section.
 
 - **2026-11-30:** Phase 0 tools are written in **Swift with IOHIDManager** (plus C with IOUSBLib for raw descriptors), not Python with hidapi. This needs no extra dependencies and uses the same API the daemon will use. Python scripts are stdlib-only.
 - **2026-11-30:** raw captures are logged as **JSONL** (every report as hex, with step markers) and committed under `docs/device/captures/` as evidence; interpretation lives in `analyze_capture.py` and `reports.md`.
+- **2026-12-01:** the Phase 1 stub reports `CFBundleVersion` 1.4.5.653 (the same as installed 3DxWare 10.8), so clients behave as they do with the real driver. It uses our own bundle ID (no impersonation). `make install-stub` refuses to overwrite an existing framework, so 3DxWare is only ever removed by its own uninstaller.
 - **2026-11-30:** USB serial numbers are never read (`usbdesc`) or are redacted (`inventory.py`), so device docs can be published.
 
 ## Open questions

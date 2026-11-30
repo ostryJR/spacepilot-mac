@@ -1,0 +1,65 @@
+# Phase 1: Fusion compatibility spike (go/no-go)
+
+Question: will Autodesk Fusion use a replacement `3DconnexionClient.framework` that isn't made by
+3Dconnexion? All findings come from public metadata (code signature, entitlements, library load commands,
+imported symbol names) and black-box observation. No disassembly.
+
+## Step 1: code signature and entitlements (2026-12-01) ✅
+
+Fusion 2706.1.17, `com.autodesk.fusion360`, universal (arm64 + x86_64), the only complete copy at
+`~/Library/Application Support/Autodesk/webdeploy/production/b43a07003c01dd54425db484d23b1c5e6248a21d/`.
+
+- Signed `Developer ID Application: Autodesk (XXKJ396S2Y)`, **hardened runtime** (`flags=0x10000(runtime)`).
+- Entitlements:
+  - **`com.apple.security.cs.disable-library-validation` = true**, so Fusion may load frameworks that aren't
+    signed by Autodesk or Apple, which includes our ad-hoc-signed one. *This removes the main Gate 1 risk.*
+  - `com.apple.security.cs.disable-executable-page-protection`, `com.apple.security.device.audio-input`,
+    `com.apple.security.get-task-allow`.
+  - No `allow-dyld-environment-variables`, so `DYLD_INSERT_LIBRARIES` and similar tricks won't work. Replacing
+    the framework at its path is the only route, which matches the plan.
+
+## Step 2: how Fusion finds the framework (2026-12-01) ✅ (static)
+
+`otool -L` over all 1,759 Mach-O files in the bundle shows two libraries **weak-linking both 3Dconnexion
+frameworks by absolute path**:
+
+| Fusion library | links (weak) |
+|---|---|
+| `NuBase10.dylib` | `/Library/Frameworks/3DconnexionClient.framework/Versions/A/3DconnexionClient` (compat 1.0.0) and `/Library/Frameworks/3DconnexionNavlib.framework/Versions/A/3DconnexionNavlib` (compat 1.0.0) |
+| `NaElectronUI10.dylib` | the same two, but imports no symbols from them |
+
+Symbols `NuBase10.dylib` imports (`nm -m -u`):
+
+- from **3DconnexionClient** (Legacy mode): `InstallConnexionHandlers`, `RegisterConnexionClient`,
+  `UnregisterConnexionClient`, `CleanupConnexionHandlers`. These are the *old* handler API: no
+  `SetConnexionHandlers`, no button mask or control calls.
+- from **3DconnexionNavlib** ("Latest" mode): `NlCreate`, `NlReadValue`, `NlWriteValue`, `NlClose`.
+
+Consequences:
+- dyld loads whatever framework sits at that path when Fusion starts. There's no `dlopen` path logic to
+  fool, and nothing to observe with `sudo fs_usage` (skipped, no sudo needed).
+- Our stub must export those four functions (it exports all 11 known ones) and have compatibility
+  version ≥ 1.0.0 (it has 1.0.0). With weak linking, a missing symbol would become NULL inside Fusion.
+- Fallback idea (not planned): Fusion loads NavLib the same way, so a NavLib replacement would be
+  technically possible too.
+
+## Step 3: logging stub ✅ (built and tested, not installed)
+
+`framework/stub/stub.c` → `make stub` → `build/stub/3DconnexionClient.framework`:
+universal arm64 + x86_64, ad-hoc signed, install name = the path above, compat/current 1.0.0,
+`CFBundleVersion` 1.4.5.653 (the value the installed 3DxWare 10.8 framework reports, so Fusion sees the same),
+our own bundle ID `io.github.ostryjr.spacepilot-mac.client-stub`. It logs every call with decoded
+arguments to `~/Library/Logs/spp-stub.log` and delivers no events.
+`make stubtest` loads it like a client does and calls all 11 functions (all pass).
+
+## Steps 3–4 on the real system (need the user)
+
+1. Keep a 3DxWare installer (`.dmg`) so it can be reinstalled at any time.
+2. Uninstall 3DxWare with `/Applications/3DconnexionUninstaller.app` (admin password; a reboot may be
+   needed for the DEXT). Don't delete files by hand.
+3. `make install-stub` (asks for your password; refuses if any `3DconnexionClient.framework` still exists).
+4. Start Fusion → Preferences → General → SpaceMouse driver = **Legacy** (if that option still exists) → restart Fusion.
+5. `cat ~/Library/Logs/spp-stub.log`
+
+**Gate 1 passes** if the log shows `LOADED … into …/Autodesk Fusion` and calls to `InstallConnexionHandlers` +
+`RegisterConnexionClient`. Undo: `make uninstall-stub`, then reinstall 3DxWare from the `.dmg`.
