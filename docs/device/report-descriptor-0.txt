@@ -1,0 +1,170 @@
+AppleUserUSBHostHIDDevice <AppleUserHIDDevice> usage 0x1:0x8
+============================================================
+226 bytes
+
+Raw:
+  0000: 05 01 09 08 a1 01 a1 00 85 01 16 0c fe 26 f4 01
+  0010: 36 00 80 46 ff 7f 09 30 09 31 09 32 75 10 95 03
+  0020: 81 02 c0 a1 00 85 02 09 33 09 34 09 35 75 10 95
+  0030: 03 81 02 c0 a1 02 85 03 05 01 05 09 19 01 29 1f
+  0040: 15 00 25 01 35 00 45 01 75 01 95 1f 81 02 95 01
+  0050: 81 03 c0 a1 02 85 04 05 08 09 4b 15 00 25 01 95
+  0060: 01 75 01 91 02 95 01 75 07 91 03 c0 06 00 ff 09
+  0070: 01 a1 02 15 80 25 7f 75 08 09 3a a1 02 85 05 09
+  0080: 20 95 01 b1 02 c0 a1 02 85 06 09 21 95 01 b1 02
+  0090: c0 a1 02 85 07 09 22 95 01 b1 02 c0 a1 02 85 08
+  00a0: 09 23 95 07 b1 02 c0 a1 02 85 09 09 24 95 07 b1
+  00b0: 02 c0 a1 02 85 0a 09 25 95 07 b1 02 c0 a1 02 85
+  00c0: 0b 09 26 95 01 b1 02 c0 a1 02 85 13 09 2e 95 01
+  00d0: b1 02 c0 a1 02 85 14 09 2f 75 10 95 0e b1 02 c0
+  00e0: c0 c0
+
+Items:
+  0000: 05 01           Usage Page (Generic Desktop)
+  0002: 09 08           Usage (Multi-axis Controller)
+  0004: a1 01           Collection (Application) [Multi-axis Controller]
+  0006: a1 00             Collection (Physical)
+  0008: 85 01               Report ID (1)
+  000a: 16 0c fe            Logical Minimum (-500)
+  000d: 26 f4 01            Logical Maximum (500)
+  0010: 36 00 80            Physical Minimum (-32768)
+  0013: 46 ff 7f            Physical Maximum (32767)
+  0016: 09 30               Usage (X)
+  0018: 09 31               Usage (Y)
+  001a: 09 32               Usage (Z)
+  001c: 75 10               Report Size (16)
+  001e: 95 03               Report Count (3)
+  0020: 81 02               Input (Data,Variable,Absolute)
+  0022: c0                End Collection
+  0023: a1 00             Collection (Physical)
+  0025: 85 02               Report ID (2)
+  0027: 09 33               Usage (Rx)
+  0029: 09 34               Usage (Ry)
+  002b: 09 35               Usage (Rz)
+  002d: 75 10               Report Size (16)
+  002f: 95 03               Report Count (3)
+  0031: 81 02               Input (Data,Variable,Absolute)
+  0033: c0                End Collection
+  0034: a1 02             Collection (Logical)
+  0036: 85 03               Report ID (3)
+  0038: 05 01               Usage Page (Generic Desktop)
+  003a: 05 09               Usage Page (Button)
+  003c: 19 01               Usage Minimum (Button 1)
+  003e: 29 1f               Usage Maximum (Button 31)
+  0040: 15 00               Logical Minimum (0)
+  0042: 25 01               Logical Maximum (1)
+  0044: 35 00               Physical Minimum (0)
+  0046: 45 01               Physical Maximum (1)
+  0048: 75 01               Report Size (1)
+  004a: 95 1f               Report Count (31)
+  004c: 81 02               Input (Data,Variable,Absolute)
+  004e: 95 01               Report Count (1)
+  0050: 81 03               Input (Constant,Variable,Absolute)
+  0052: c0                End Collection
+  0053: a1 02             Collection (Logical)
+  0055: 85 04               Report ID (4)
+  0057: 05 08               Usage Page (LED)
+  0059: 09 4b               Usage (Generic Indicator)
+  005b: 15 00               Logical Minimum (0)
+  005d: 25 01               Logical Maximum (1)
+  005f: 95 01               Report Count (1)
+  0061: 75 01               Report Size (1)
+  0063: 91 02               Output (Data,Variable,Absolute)
+  0065: 95 01               Report Count (1)
+  0067: 75 07               Report Size (7)
+  0069: 91 03               Output (Constant,Variable,Absolute)
+  006b: c0                End Collection
+  006c: 06 00 ff          Usage Page (Vendor-defined 0xFF00)
+  006f: 09 01             Usage (0x01)
+  0071: a1 02             Collection (Logical) [0x01]
+  0073: 15 80               Logical Minimum (-128)
+  0075: 25 7f               Logical Maximum (127)
+  0077: 75 08               Report Size (8)
+  0079: 09 3a               Usage (0x3A)
+  007b: a1 02               Collection (Logical) [0x3A]
+  007d: 85 05                 Report ID (5)
+  007f: 09 20                 Usage (0x20)
+  0081: 95 01                 Report Count (1)
+  0083: b1 02                 Feature (Data,Variable,Absolute)
+  0085: c0                  End Collection
+  0086: a1 02               Collection (Logical)
+  0088: 85 06                 Report ID (6)
+  008a: 09 21                 Usage (0x21)
+  008c: 95 01                 Report Count (1)
+  008e: b1 02                 Feature (Data,Variable,Absolute)
+  0090: c0                  End Collection
+  0091: a1 02               Collection (Logical)
+  0093: 85 07                 Report ID (7)
+  0095: 09 22                 Usage (0x22)
+  0097: 95 01                 Report Count (1)
+  0099: b1 02                 Feature (Data,Variable,Absolute)
+  009b: c0                  End Collection
+  009c: a1 02               Collection (Logical)
+  009e: 85 08                 Report ID (8)
+  00a0: 09 23                 Usage (0x23)
+  00a2: 95 07                 Report Count (7)
+  00a4: b1 02                 Feature (Data,Variable,Absolute)
+  00a6: c0                  End Collection
+  00a7: a1 02               Collection (Logical)
+  00a9: 85 09                 Report ID (9)
+  00ab: 09 24                 Usage (0x24)
+  00ad: 95 07                 Report Count (7)
+  00af: b1 02                 Feature (Data,Variable,Absolute)
+  00b1: c0                  End Collection
+  00b2: a1 02               Collection (Logical)
+  00b4: 85 0a                 Report ID (10)
+  00b6: 09 25                 Usage (0x25)
+  00b8: 95 07                 Report Count (7)
+  00ba: b1 02                 Feature (Data,Variable,Absolute)
+  00bc: c0                  End Collection
+  00bd: a1 02               Collection (Logical)
+  00bf: 85 0b                 Report ID (11)
+  00c1: 09 26                 Usage (0x26)
+  00c3: 95 01                 Report Count (1)
+  00c5: b1 02                 Feature (Data,Variable,Absolute)
+  00c7: c0                  End Collection
+  00c8: a1 02               Collection (Logical)
+  00ca: 85 13                 Report ID (19)
+  00cc: 09 2e                 Usage (0x2E)
+  00ce: 95 01                 Report Count (1)
+  00d0: b1 02                 Feature (Data,Variable,Absolute)
+  00d2: c0                  End Collection
+  00d3: a1 02               Collection (Logical)
+  00d5: 85 14                 Report ID (20)
+  00d7: 09 2f                 Usage (0x2F)
+  00d9: 75 10                 Report Size (16)
+  00db: 95 0e                 Report Count (14)
+  00dd: b1 02                 Feature (Data,Variable,Absolute)
+  00df: c0                  End Collection
+  00e0: c0                End Collection
+  00e1: c0              End Collection
+
+Report layout (bit offsets exclude the report-ID byte):
+  Feature report, Report ID 5 (0x05): 8 bits = 1 bytes payload (+1 byte report ID on the wire)
+      bit    0 (byte   0):   1 ×  8 bit  [-128..127]  Vendor-defined 0xFF00: 0x20  <Data,Variable,Absolute>
+  Feature report, Report ID 6 (0x06): 8 bits = 1 bytes payload (+1 byte report ID on the wire)
+      bit    0 (byte   0):   1 ×  8 bit  [-128..127]  Vendor-defined 0xFF00: 0x21  <Data,Variable,Absolute>
+  Feature report, Report ID 7 (0x07): 8 bits = 1 bytes payload (+1 byte report ID on the wire)
+      bit    0 (byte   0):   1 ×  8 bit  [-128..127]  Vendor-defined 0xFF00: 0x22  <Data,Variable,Absolute>
+  Feature report, Report ID 8 (0x08): 56 bits = 7 bytes payload (+1 byte report ID on the wire)
+      bit    0 (byte   0):   7 ×  8 bit  [-128..127]  Vendor-defined 0xFF00: 0x23  <Data,Variable,Absolute>
+  Feature report, Report ID 9 (0x09): 56 bits = 7 bytes payload (+1 byte report ID on the wire)
+      bit    0 (byte   0):   7 ×  8 bit  [-128..127]  Vendor-defined 0xFF00: 0x24  <Data,Variable,Absolute>
+  Feature report, Report ID 10 (0x0a): 56 bits = 7 bytes payload (+1 byte report ID on the wire)
+      bit    0 (byte   0):   7 ×  8 bit  [-128..127]  Vendor-defined 0xFF00: 0x25  <Data,Variable,Absolute>
+  Feature report, Report ID 11 (0x0b): 8 bits = 1 bytes payload (+1 byte report ID on the wire)
+      bit    0 (byte   0):   1 ×  8 bit  [-128..127]  Vendor-defined 0xFF00: 0x26  <Data,Variable,Absolute>
+  Feature report, Report ID 19 (0x13): 8 bits = 1 bytes payload (+1 byte report ID on the wire)
+      bit    0 (byte   0):   1 ×  8 bit  [-128..127]  Vendor-defined 0xFF00: 0x2E  <Data,Variable,Absolute>
+  Feature report, Report ID 20 (0x14): 224 bits = 28 bytes payload (+1 byte report ID on the wire)
+      bit    0 (byte   0):  14 × 16 bit  [-128..127]  Vendor-defined 0xFF00: 0x2F  <Data,Variable,Absolute>
+  Input report, Report ID 1 (0x01): 48 bits = 6 bytes payload (+1 byte report ID on the wire)
+      bit    0 (byte   0):   3 × 16 bit  [-500..500]  Generic Desktop: X, Y, Z  <Data,Variable,Absolute>
+  Input report, Report ID 2 (0x02): 48 bits = 6 bytes payload (+1 byte report ID on the wire)
+      bit    0 (byte   0):   3 × 16 bit  [-500..500]  Generic Desktop: Rx, Ry, Rz  <Data,Variable,Absolute>
+  Input report, Report ID 3 (0x03): 32 bits = 4 bytes payload (+1 byte report ID on the wire)
+      bit    0 (byte   0):  31 ×  1 bit  [0..1]  Button: Button 1, Button 2, Button 3, …, Button 30, Button 31  <Data,Variable,Absolute>
+      bit   31 (byte   3+7):   1 ×  1 bit  [0..1]  (padding)  <Constant,Variable,Absolute>
+  Output report, Report ID 4 (0x04): 8 bits = 1 bytes payload (+1 byte report ID on the wire)
+      bit    0 (byte   0):   1 ×  1 bit  [0..1]  LED: Generic Indicator  <Data,Variable,Absolute>
+      bit    1 (byte   0+1):   1 ×  7 bit  [0..1]  (padding)  <Constant,Variable,Absolute>

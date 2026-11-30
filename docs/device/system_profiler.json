@@ -1,0 +1,23 @@
+{
+  "command": "system_profiler -json -detailLevel full SPUSBHostDataType",
+  "matches": [
+    {
+      "path_from_root": [
+        "SPUSBHostDataType",
+        "USB 3.1 Bus"
+      ],
+      "entry": {
+        "_name": "SpacePilot PRO",
+        "USBDeviceKeyLinkSpeed": "480 Mb/s",
+        "USBDeviceKeyPowerAllocation": "1.5 W (300 mA)",
+        "USBDeviceKeyProductID": "0xc629",
+        "USBDeviceKeyProductVersion": "0x0411",
+        "USBDeviceKeySerialNumber": "<redacted>",
+        "USBDeviceKeyVendorID": "0x046d",
+        "USBDeviceKeyVendorName": "3Dconnexion",
+        "USBKeyHardwareType": "Removable",
+        "USBKeyLocationID": "0x00100000"
+      }
+    }
+  ]
+}

@@ -4,10 +4,21 @@ Short running log. Newest entries at the top of each section.
 
 ## Status
 
-- **Phase 0: in progress.** Tools built and tested. Waiting for the device to be plugged in to run the
-  inventory and the guided capture.
+- **Phase 0: in progress.** The USB/HID inventory is done (`docs/device/`). Next is the guided capture
+  of axes and buttons, which the user runs (`make capture`).
 
 ## Findings
+
+### 2026-12-01: device inventory (`docs/device/inventory.md`, `reports.md`)
+- **046d:c629 confirmed**: "3Dconnexion" / "SpacePilot PRO", bcdDevice 4.11, firmware string dated Mar 5 2009. It has no serial number.
+- **USB 2.0 high-speed**, bus-powered at 300 mA, **no internal hub**: it sits directly on the root XHCI.
+- It provides a device qualifier and an other-speed configuration, with **the same interfaces at full speed** (LCD bulk OUT 64 bytes, HID 7 bytes every 8 ms). So PIO-USB, being full-speed only, is not ruled out for Plan B. Only the LCD frame rate would suffer: 320×240×2 = 150 KB per frame, a few fps at full speed.
+- Interface 0 **"SpacePilot PRO LCM"** (vendor 0xff): interrupt IN 0x81 (2 bytes) and bulk OUT 0x02 (512 bytes). This is the LCD path for Phase 5.
+- Interface 1 **"SpacePilot PRO 3Dmouse"** (HID): interrupt IN 0x83, 7 bytes, interval 8 ms.
+- The report descriptor matches prior art: ID1 X/Y/Z and ID2 Rx/Ry/Rz as 3 × int16, logical **±500**; ID3 has 31 button bits; Output ID4 is a 1-bit LED; Feature IDs 5–11, 19 and 20 are vendor-defined and unknown.
+- **The 3Dconnexion DEXT does not attach to the SpacePilot Pro.** With the helper not running, Apple's `AppleUserHIDEventDriver` owns the HID interface (WindowServer turns it into pointer events) and nothing has the LCM interface open. The "driver takes it over" behaviour must come from the user-space 3DconnexionHelper.
+- `IOHIDManagerOpen` works **with and without seize** from a CLI process, with no Input Monitoring prompt. This removes a Phase 2 risk, though it still needs rechecking from a LaunchAgent.
+- Chrome and Spotify hold USB/HID user clients on the device (generic WebUSB/WebHID enumeration). That's harmless, but worth remembering if exclusive access ever fails.
 
 ### 2026-11-30: environment (Mac, before plugging the device in)
 - macOS **26.5.2** (25F84), arm64; Xcode with Swift 6.3.3 and Apple clang 21. (PLAN.md says "macOS 14 or later"; the actual system is much newer.)
@@ -28,8 +39,10 @@ Short running log. Newest entries at the top of each section.
 
 ## Open questions
 
-- Does the 3Dconnexion DEXT claim the USB interface itself? If so, no `IOHIDDevice` for 046d:c629 will exist and raw reading needs the DEXT out of the way, which means uninstalling 3DxWare (ask first). We'll find out from `ioreg-service-subtree.txt` once the device is plugged in.
-- Does reading the device need **Input Monitoring** permission for the terminal app?
-- Does the SpacePilot Pro have an internal hub (LCD and HID behind it)? Is it full-speed? (This matters for Plan B with PIO-USB.)
+- ~~Does the DEXT claim the USB interface?~~ No (2026-12-01).
+- ~~Input Monitoring needed?~~ Not from a CLI process. Recheck for the LaunchAgent in Phase 2.
+- ~~Internal hub? Full-speed?~~ No hub. High-speed, with a full-speed configuration declared. **Does the firmware actually work at full speed?** Only testable on a full-speed host (Plan B).
+- What do vendor Feature reports 5–11, 19 and 20 do (sensitivity, LED, LCD backlight?) Read them black-box later. Never write them blindly.
+- Does 3DconnexionHelper seize the HID device when it runs? (That's the likely cause of "pointer stops".)
 - Licence: GPLv3 if we borrow from spacenavd or Blender. Not decided yet.
 - The GitHub remote isn't created yet: the API call was blocked by the permission classifier (see CLAUDE.md).

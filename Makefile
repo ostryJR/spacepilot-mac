@@ -20,10 +20,11 @@ $(BUILD):
 inventory: all
 	python3 tools/inventory.py
 
-# Phase 0: interactive axis + button capture (run in your own Terminal window)
+# Phase 0: interactive axis + button capture (run in your own Terminal window).
+# --seize stops WindowServer from turning puck/buttons into pointer moves and clicks meanwhile.
 capture: all
 	mkdir -p docs/device/captures
-	$(BUILD)/hidraw guided --out docs/device/captures/capture-$(STAMP).jsonl
+	$(BUILD)/hidraw guided --seize --out docs/device/captures/capture-$(STAMP).jsonl
 
 # Live raw report dump (Ctrl-C to stop)
 read: all

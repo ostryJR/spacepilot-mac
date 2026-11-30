@@ -265,6 +265,37 @@ static void dump_device(io_service_t s) {
     } else {
         printf("  device descriptor via control request failed (0x%08x); strings unavailable\n", dr);
     }
+    // High-speed devices must describe how they behave at the other speed (USB 2.0 §9.6.2, §9.6.4).
+    if (dr == kIOReturnSuccess && got >= 18 && ((dd[3] << 8) | dd[2]) >= 0x0200) {
+        UInt8 q[10] = {0};
+        UInt32 qn = 0;
+        IOReturn qr = get_descriptor(dev, kUSBDevice, 0x06, 0, 0, q, sizeof q, &qn);
+        if (qr == kIOReturnSuccess && qn >= 10) {
+            printf("  device qualifier (other speed): bcdUSB=%x.%02x class 0x%02x maxPacket0=%u configurations=%u\n      raw: ",
+                   q[3], q[2], q[4], q[7], q[8]);
+            hexline(q, (int)qn);
+            printf("\n");
+            UInt8 os[1024] = {0};
+            UInt32 on = 0;
+            IOReturn orr = get_descriptor(dev, kUSBDevice, 0x07, 0, 0, os, sizeof os, &on);
+            if (orr == kIOReturnSuccess && on >= 9) {
+                printf("  other-speed configuration (%u bytes), endpoints as they would be at full speed:\n", on);
+                for (UInt32 off = 0; off + 2 <= on && os[off] >= 2;) {
+                    const UInt8 *d = os + off;
+                    if (d[1] == kUSBInterfaceDesc && off + 9 <= on)
+                        printf("    INTERFACE %u class 0x%02x, %u endpoint(s)\n", d[2], d[5], d[4]);
+                    else if (d[1] == kUSBEndpointDesc && off + 7 <= on)
+                        printf("      ENDPOINT 0x%02x %s type %u maxPacket=%u interval=%u\n", d[2], (d[2] & 0x80) ? "IN " : "OUT",
+                               d[3] & 3, (d[4] | (d[5] << 8)) & 0x7FF, d[6]);
+                    off += d[0];
+                }
+            } else {
+                printf("  other-speed configuration: not provided (0x%08x)\n", orr);
+            }
+        } else {
+            printf("  device qualifier: not provided (0x%08x) → device is not high-speed capable or stalls the request\n", qr);
+        }
+    }
     print_tree_position(s);
     for (UInt8 c = 0; c < ncfg; c++) dump_config(dev, c);
     (*dev)->Release(dev);

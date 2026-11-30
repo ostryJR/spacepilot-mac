@@ -25,4 +25,5 @@ Open-source user-space macOS driver for the 3Dconnexion SpacePilot Pro on Apple 
 - **No GitHub remote yet**: creating it via the API was blocked by the permission classifier. The user needs to create the private repo `ostryJR/spacepilot-mac` and `git remote add origin …`.
 
 ## Current status
-- Phase 0 tools done and tested on internal devices. The SpacePilot Pro wasn't plugged in during the first session, so the inventory and captures are still pending.
+- Phase 0: inventory done (2026-12-01, `docs/device/`). Device 046d:c629 is high-speed, with IF0 = LCD (bulk OUT 0x02) and IF1 = HID (ID1 trans, ID2 rot as int16 ±500; ID3 31 buttons). Apple's HID driver owns it, not the 3Dconnexion DEXT. Seize works without permissions.
+- Next: the user runs `make capture` (guided, seized) → analyse with `tools/analyze_capture.py` → fill `docs/device/reports.md` → Gate 0.

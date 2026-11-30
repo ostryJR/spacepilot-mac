@@ -125,7 +125,9 @@ def main():
     r = run(cmd)
     roots = plistlib.loads(r.stdout) if r.stdout.strip() else []
     devs = []
-    walk(roots, lambda n: devs.append(n) if matches(n, a.vid, a.pid) else None)
+    # interfaces carry idVendor/idProduct too, so require the device class
+    walk(roots, lambda n: devs.append(n)
+         if matches(n, a.vid, a.pid) and n.get("IOObjectClass") == "IOUSBHostDevice" else None)
     if devs:
         text = []
         for d in devs:
@@ -145,8 +147,10 @@ def main():
     hid_nodes = []
     walk(roots, lambda n: hid_nodes.append(n) if "ReportDescriptor" in n and matches(n, a.vid, a.pid) else None)
     walk(devs, lambda n: hid_nodes.append(n) if "ReportDescriptor" in n and n not in hid_nodes else None)
-    for i, n in enumerate(hid_nodes):
-        desc = bytes(n["ReportDescriptor"])
+    unique = {}
+    for n in hid_nodes:  # the same descriptor shows up on AppleUserHIDDevice and IOHIDInterface
+        unique.setdefault(bytes(n["ReportDescriptor"]), n)
+    for i, (desc, n) in enumerate(unique.items()):
         title = (f"{n.get('IORegistryEntryName')} <{n.get('IOObjectClass')}> "
                  f"usage {n.get('PrimaryUsagePage', 0):#x}:{n.get('PrimaryUsage', 0):#x}")
         name = f"report-descriptor-{i}.txt"
@@ -171,7 +175,7 @@ def main():
         summary.append(f"- {tool}: → `{name}`")
         if tool == "usbdesc":
             keep = [l.strip() for l in txt.splitlines()
-                    if re.match(r"\s*(Device |speed:|bus power|parent|child|CONFIG|INTERFACE|ENDPOINT|HID )", l)]
+                    if re.match(r"\s*(Device |speed:|bus power|device qualifier|other-speed|parent|child|CONFIG|INTERFACE|ENDPOINT|HID )", l)]
             summary += ["", "```"] + keep + ["```", ""]
 
     with open(os.path.join(a.out, "inventory.md"), "w") as f:
