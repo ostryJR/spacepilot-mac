@@ -4,9 +4,16 @@ Short running log. Newest entries at the top of each section.
 
 ## Status
 
-- **Phase 0: in progress.** The inventory and the guided capture are done, and all 6 axes are verified. Still open for Gate 0: the buttons beside the LCD, long-press behaviour and a "+" recheck. The user runs these with `make buttons`.
+- **Phase 0: done; Gate 0 is proposed as PASS** (2026-12-01), waiting for the user's OK to start Phase 1 (the Fusion go/no-go spike).
 
 ## Findings
+
+### 2026-12-01: long press and screen-side keys (`captures/buttons-lcm-20261201-session2.jsonl`)
+- **Long press is implemented in the firmware.** Holding a dual-function key sends *only* its secondary bit (T → 6 BOTTOM, R → 3 LEFT, F → 7 BACK, rotate → 9 ROLL CCW, ISO1 → 11 ISO2). A short press sends the primary bit as a synthetic ~80 ms tap **on release**.
+- Keys 1–5 show the same synthetic-tap signature, so holding them almost certainly gives bits 17–21 (6–10). That's inferred, not observed.
+- So the daemon needs **no long-press timer**: every function is already its own bit. The cost is that a short press on a dual key arrives only at release.
+- "+" is clean (3 × bit 29, 0.28–0.32 s). The earlier 20 ms blips were partial presses or bounce.
+- **The keys beside the LCD sent nothing**, neither on HID nor on LCD EP 0x81 (armed throughout). Most likely they need the LCD module to be initialised by a host, which is a Phase 5 topic. The user didn't give their labels (still to ask).
 
 ### 2026-12-01: guided capture (`docs/device/reports.md`, `captures/capture-20261201-000413.jsonl`)
 - **All 6 axes work and have clean signs.** The frame is right-handed: X right, Y toward the user, Z down; rotations follow the right-hand rule. Peaks reach ±400–509 (the descriptor says ±500).
@@ -57,7 +64,8 @@ Short running log. Newest entries at the top of each section.
 - ~~Internal hub? Full-speed?~~ No hub. High-speed, with a full-speed configuration declared. **Does the firmware actually work at full speed?** Only testable on a full-speed host (Plan B).
 - What do vendor Feature reports 5–11, 19 and 20 do (sensitivity, LED, LCD backlight?) Read them black-box later. Never write them blindly.
 - Does 3DconnexionHelper seize the HID device when it runs? (That's the likely cause of "pointer stops".)
-- **Long press ("double function" keys, user report 2026-12-01):** does the firmware send different bits (for example 6 = BOTTOM when T is held), or is it purely a driver-side timer? If it's a timer, the daemon implements it in Phase 4: short press = primary, hold > threshold = secondary, with the threshold configurable.
-- **The buttons beside the LCD:** do they report on HID ID 3 (bits 17–21?) or on LCD-interface EP 0x81?
+- ~~Long press: firmware or driver?~~ Firmware (see Findings). Still to observe: holding 1–5 → bits 17–21.
+- **The keys beside the LCD:** silent without LCD init. What enables them? (Phase 5: G19 protocol test or a USB capture of the official driver on Windows or Linux.) Their labels are still to ask.
+- Can the long-press threshold be changed (one of the vendor Feature reports)? It isn't needed.
 - Licence: GPLv3 if we borrow from spacenavd or Blender. Not decided yet.
 - The GitHub remote isn't created yet: the API call was blocked by the permission classifier (see CLAUDE.md).

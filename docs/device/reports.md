@@ -1,8 +1,10 @@
 # SpacePilot Pro: HID input reports
 
 Written from our own black-box observation of the device (PLAN.md §3).
-Status: **axes verified (all 6); 21 of 31 button bits mapped.** Still open: the buttons beside the LCD
-and long-press behaviour. Evidence: `captures/capture-20261201-000413.jsonl`.
+Status: **axes verified (all 6). All 31 button bits are mapped: 26 observed, 5 inferred (keys 6–10).
+Long press is done in the device firmware.** The keys beside the LCD send nothing to the host (deferred to
+Phase 5). Evidence: `captures/capture-20261201-000413.jsonl` (guided) and
+`captures/buttons-lcm-20261201-session2.jsonl` (long presses, "+", screen-side keys, LCD EP 0x81).
 
 ## USB facts (from `usb-descriptors.txt`, 2026-12-01)
 
@@ -66,41 +68,54 @@ Reports on the wire: `01 xx xx yy yy zz zz` and `02 xx xx yy yy zz zz` (report I
 
 Payload = 4 bytes, little-endian; bit n is pressed while set. 0 → 1 = press, 1 → 0 = release.
 
-| bit | label on the key (user) | name used here | seen |
+| bit | physical key → how | name used here | evidence |
 |---|---|---|---|
-| 0 | Menu | MENU | ✓ |
-| 1 | Fit | FIT | ✓ |
-| 2 | T (top view) | TOP | ✓ |
-| 3 | – | (LEFT?) | never |
-| 4 | R (right view) | RIGHT | ✓ |
-| 5 | F (front view) | FRONT | ✓ |
-| 6 | – | (BOTTOM?) | never |
-| 7 | – | (BACK?) | never |
-| 8 | rotate view | ROLL (CW) | ✓ |
-| 9 | – | (ROLL CCW?) | never |
-| 10 | ISO1 view | ISO1 | ✓ |
-| 11 | – | (ISO2?) | never |
-| 12–16 | 1, 2, 3, 4, 5 | 1–5 | ✓ |
-| 17–21 | – | (6–10?) | never |
-| 22 | Esc | ESC | ✓ |
-| 23 | Alt | ALT | ✓ |
-| 24 | Shift | SHIFT | ✓ |
-| 25 | Ctrl | CTRL | ✓ |
-| 26 | puck with rotating arrow | ROTATION toggle | ✓ |
-| 27 | puck with axes | PAN/ZOOM toggle (by position, verify) | ✓ |
-| 28 | puck with outside arrows | DOMINANT (by position, verify) | ✓ |
-| 29 | + | PLUS | ✓ (some presses were only 20 ms; recheck) |
-| 30 | − | MINUS | ✓ |
+| 0 | Menu | MENU | ✓ press |
+| 1 | Fit | FIT | ✓ press |
+| 2 | T, **short** press | TOP | ✓ press |
+| 3 | R, **held** | LEFT | ✓ hold |
+| 4 | R, short press | RIGHT | ✓ press |
+| 5 | F, short press | FRONT | ✓ press |
+| 6 | T, **held** | BOTTOM | ✓ hold |
+| 7 | F, **held** | BACK | ✓ hold |
+| 8 | rotate view, short press | ROLL CW | ✓ press |
+| 9 | rotate view, **held** | ROLL CCW | ✓ hold |
+| 10 | ISO1, short press | ISO1 | ✓ press |
+| 11 | ISO1, **held** | ISO2 | ✓ hold |
+| 12–16 | 1, 2, 3, 4, 5, short press | 1–5 | ✓ press |
+| 17–21 | 1, 2, 3, 4, 5, **held** | 6–10 | inferred (see below) |
+| 22 | Esc | ESC | ✓ press |
+| 23 | Alt | ALT | ✓ press |
+| 24 | Shift | SHIFT | ✓ press |
+| 25 | Ctrl | CTRL | ✓ press |
+| 26 | puck with rotating arrow | ROTATION toggle | ✓ press |
+| 27 | puck with axes | PAN/ZOOM toggle (name by position) | ✓ press |
+| 28 | puck with outside arrows | DOMINANT (name by position) | ✓ press |
+| 29 | + | PLUS | ✓ 3 clean presses, 0.28–0.32 s |
+| 30 | − | MINUS | ✓ press |
 | 31 | – | padding (constant in the descriptor) | – |
 
-The names in brackets for unseen bits follow the 3Dconnexion button order that open-source drivers use
-(Blender, spacenavd). Every bit we observed matches that order, which suggests the never-seen bits are
-**opposite views and keys 6–10 that this device has no physical key for**. They might instead be sent
-by the device on a long press. That's checked with `make buttons` (below).
+The names follow the 3Dconnexion button order that open-source drivers use (Blender, spacenavd).
+All 26 observed bits sit exactly where that order puts them.
 
-## Still to capture
+### Long press is in the firmware
 
-- the buttons beside the LCD (not pressed in the first capture; they may report on the LCD interface's
-  interrupt IN endpoint 0x81 instead of HID)
-- long press of every key that has a second function
-- "+" again (the 20 ms presses look like contact bounce)
+Dual-function keys don't report on press. The device waits to see how long the key is held:
+
+- **Short press:** on *release*, the device sends the primary bit as a synthetic tap of about 64–80 ms.
+  In the guided capture, T/R/F/rotate/ISO1/1–5 all show `held 0.06–0.08 s`, while single-function keys show
+  human-length holds of 0.14–0.52 s.
+- **Held:** after a threshold, it sends **only the secondary bit** (the primary never appears) and keeps
+  it set until the key is released. Held for "3 s": T → bit 6, R → 3, F → 7, rotate → 9, ISO1 → 11.
+  We can't measure the threshold from the host, because the moment of the physical press isn't visible.
+- **Keys 1–5 → bits 17–21 is inferred, not observed.** Keys 1–5 show the same ~80 ms synthetic tap and
+  the order predicts "6–10" there. To confirm: `make buttons` and hold 1.
+- Consequence for the driver: there's no timing logic to write, because every bit is already a distinct
+  key. A short press on a dual-function key reaches the host only on release.
+
+### Keys beside the LCD
+
+In session 2 the user pressed them during a 59 s gap (t = 173–232 s). In that gap there was **no HID
+report and nothing on LCD-interface EP 0x81** (opened read-only and armed the whole time). Most likely
+they belong to the LCD module and only report after a host has initialised the LCD (the official
+helper draws the LCD and its menu). **Deferred to Phase 5 (LCD).**

@@ -27,5 +27,6 @@ Open-source user-space macOS driver for the 3Dconnexion SpacePilot Pro on Apple 
 ## Current status
 - Phase 0: inventory done (2026-12-01, `docs/device/`). Device 046d:c629 is high-speed, with IF0 = LCD (bulk OUT 0x02) and IF1 = HID (ID1 trans, ID2 rot as int16 ±500; ID3 31 buttons). Apple's HID driver owns it, not the 3Dconnexion DEXT. Seize works without permissions.
 - Guided capture done (2026-12-01): axes verified (X right, Y toward the user, Z down, right-handed; ≈31 Hz; zero pair on release); 21/31 button bits mapped. See `docs/device/reports.md`.
-- Next: the user runs `make buttons` (live monitor, also listens on LCD EP 0x81) for the LCD-side keys, long presses and "+" → finish the button table → Gate 0 report.
+- Buttons done: all 31 bits mapped (26 seen, 6–10 inferred). Long press is in the firmware (the held key sends only its secondary bit; a short press is a synthetic ~80 ms tap on release). The keys beside the LCD send nothing without LCD init (Phase 5).
+- **Gate 0 proposed PASS (2026-12-01).** Next: Phase 1 (Fusion go/no-go). Step 1 (codesign/entitlements) is read-only. Steps 2–3 need sudo (`fs_usage`) and uninstalling 3DxWare, so ask first.
 - `make buttons` / `capture` need stdin and live feedback, so the user runs them in Terminal; Claude analyses the JSONL afterwards.

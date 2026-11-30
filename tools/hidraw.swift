@@ -512,14 +512,15 @@ func cmdGuided(_ o: Options) {
 
 // MARK: - live button monitor
 
-/// Report ID 3 payload bit → name. Observed in capture-20261201-000413; "?" = not seen yet,
-/// name taken from the common 3Dconnexion button order used by open-source drivers (verify).
+/// Report ID 3 payload bit → name (docs/device/reports.md). Dual-function keys: the firmware sends the
+/// secondary bit when the key is held. "?" = inferred, not observed yet.
 let buttonNames: [Int: String] = [
-    0: "Menu", 1: "Fit", 2: "T (top)", 3: "Left?", 4: "R (right)", 5: "F (front)", 6: "Bottom?",
-    7: "Back?", 8: "Rotate view (roll)", 9: "Roll CCW?", 10: "ISO1", 11: "ISO2?",
-    12: "1", 13: "2", 14: "3", 15: "4", 16: "5", 17: "6?", 18: "7?", 19: "8?", 20: "9?", 21: "10?",
+    0: "Menu", 1: "Fit", 2: "Top (T)", 3: "Left (R held)", 4: "Right (R)", 5: "Front (F)",
+    6: "Bottom (T held)", 7: "Back (F held)", 8: "Roll CW (rotate)", 9: "Roll CCW (rotate held)",
+    10: "ISO1", 11: "ISO2 (ISO1 held)", 12: "1", 13: "2", 14: "3", 15: "4", 16: "5",
+    17: "6 (1 held?)", 18: "7 (2 held?)", 19: "8 (3 held?)", 20: "9 (4 held?)", 21: "10 (5 held?)",
     22: "Esc", 23: "Alt", 24: "Shift", 25: "Ctrl", 26: "Rotation toggle (puck-rotating icon)",
-    27: "Pan/Zoom toggle? (puck-with-axes icon)", 28: "Dominant? (puck-outside-arrows icon)",
+    27: "Pan/Zoom toggle (puck-with-axes icon)", 28: "Dominant (puck-outside-arrows icon)",
     29: "+", 30: "−",
 ]
 
