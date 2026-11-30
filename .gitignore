@@ -1,0 +1,19 @@
+# build output
+build/
+*.o
+*.dSYM/
+__pycache__/
+
+# Claude Code worktrees (live inside the main checkout)
+.claude/worktrees/
+.claude/settings.local.json
+
+# vendor installers / binaries: never commit 3Dconnexion files (PLAN.md §3)
+*.dmg
+*.pkg
+
+# secrets / OS noise
+.env
+*.key
+*.pem
+.DS_Store

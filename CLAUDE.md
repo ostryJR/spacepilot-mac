@@ -1,0 +1,28 @@
+# spacepilot-mac: project memory
+
+Open-source user-space macOS driver for the 3Dconnexion SpacePilot Pro on Apple Silicon (the user's M3).
+**PLAN.md is the source of truth** (phases, gates, ground rules). NOTES.md holds findings, decisions and open questions. Update both as work progresses.
+
+## Hard rules (from PLAN.md §3, §8)
+- Clean-room: never decompile, disassemble, `otool -tv`, `class-dump` or patch any 3Dconnexion binary, and never copy their SDK headers or samples. Use only open-source code (check licences), public docs and black-box observation of the user's own device.
+- Never suggest disabling SIP. Ask before `sudo`, uninstalling 3DxWare, changing LaunchAgents or installing into `/Library`.
+- Phases are gated: don't start phase N+1 until gate N passes and the user has seen the evidence.
+- Physical actions (plugging in, moving the puck, pressing buttons) are the user's job: ask, then analyse the logs.
+
+## Layout
+- `tools/hidraw.swift` → `build/hidraw` (IOHIDManager: list / descriptor / read / guided capture to JSONL)
+- `tools/usbdesc.c` → `build/usbdesc` (IOUSBLib: descriptors, endpoints, hub chain; read-only, never reads the serial)
+- `tools/hidparse.py` (HID report descriptor decoder, stdlib), `tools/inventory.py` (`make inventory` → `docs/device/`), `tools/analyze_capture.py`
+- `docs/device/`: inventory output, `reports.md`, `captures/*.jsonl` (raw evidence, committed)
+
+## Build / environment
+- `make` builds both tools with Xcode's `xcrun swiftc` / `clang`. Mac: macOS 26.5.2 arm64, Swift 6.3.3. `python3` = 3.14, stdlib only.
+- Interactive capture (`make capture`) must be run by the user in their own Terminal, because it needs stdin.
+- macOS includes the report ID as byte 0 of input report buffers.
+
+## Git
+- Branch per task (`feat/phase0-device-inventory` is the Phase 0 branch). Claude background jobs work in `.claude/worktrees/<name>` (git-ignored).
+- **No GitHub remote yet**: creating it via the API was blocked by the permission classifier. The user needs to create the private repo `ostryJR/spacepilot-mac` and `git remote add origin …`.
+
+## Current status
+- Phase 0 tools done and tested on internal devices. The SpacePilot Pro wasn't plugged in during the first session, so the inventory and captures are still pending.
