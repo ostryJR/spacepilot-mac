@@ -10,7 +10,7 @@ Open-source user-space macOS driver for the 3Dconnexion SpacePilot Pro on Apple 
 - Physical actions (plugging in, moving the puck, pressing buttons) are the user's job: ask, then analyse the logs.
 
 ## Layout
-- `tools/hidraw.swift` → `build/hidraw` (IOHIDManager: list / descriptor / read / guided capture to JSONL)
+- `tools/hidraw.swift` → `build/hidraw` (IOHIDManager: list / descriptor / read / guided capture to JSONL / buttons = live monitor + IOUSBHost listener on LCD IF0 EP 0x81)
 - `tools/usbdesc.c` → `build/usbdesc` (IOUSBLib: descriptors, endpoints, hub chain; read-only, never reads the serial)
 - `tools/hidparse.py` (HID report descriptor decoder, stdlib), `tools/inventory.py` (`make inventory` → `docs/device/`), `tools/analyze_capture.py`
 - `docs/device/`: inventory output, `reports.md`, `captures/*.jsonl` (raw evidence, committed)
@@ -26,4 +26,6 @@ Open-source user-space macOS driver for the 3Dconnexion SpacePilot Pro on Apple 
 
 ## Current status
 - Phase 0: inventory done (2026-12-01, `docs/device/`). Device 046d:c629 is high-speed, with IF0 = LCD (bulk OUT 0x02) and IF1 = HID (ID1 trans, ID2 rot as int16 ±500; ID3 31 buttons). Apple's HID driver owns it, not the 3Dconnexion DEXT. Seize works without permissions.
-- Next: the user runs `make capture` (guided, seized) → analyse with `tools/analyze_capture.py` → fill `docs/device/reports.md` → Gate 0.
+- Guided capture done (2026-12-01): axes verified (X right, Y toward the user, Z down, right-handed; ≈31 Hz; zero pair on release); 21/31 button bits mapped. See `docs/device/reports.md`.
+- Next: the user runs `make buttons` (live monitor, also listens on LCD EP 0x81) for the LCD-side keys, long presses and "+" → finish the button table → Gate 0 report.
+- `make buttons` / `capture` need stdin and live feedback, so the user runs them in Terminal; Claude analyses the JSONL afterwards.

@@ -27,6 +27,7 @@ make            # builds build/hidraw and build/usbdesc
 | `build/hidraw list` | every HID device macOS sees (VID:PID, usages, report sizes) |
 | `build/hidraw read [--seize] [--duration S] [--out f.jsonl]` | prints each raw input report with a timestamp (default device 046d:c629) |
 | `build/hidraw guided` | interactive capture: walks you through all 12 puck motions and every button, then logs to JSONL |
+| `build/hidraw buttons` (`make buttons`) | live button monitor: names, press and release, hold time; also listens on the LCD interface's interrupt IN endpoint |
 | `build/usbdesc [--hid-report]` | USB device and configuration descriptors: interfaces, endpoints, speed, power, hub position |
 | `tools/hidparse.py --ioreg --vid 0x046d --pid 0xc629` | decodes the HID report descriptor into a report layout |
 | `tools/inventory.py` (`make inventory`) | runs all of the above into `docs/device/` (serial numbers redacted) |

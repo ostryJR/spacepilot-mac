@@ -86,8 +86,10 @@ def main(path):
 
     out += ["## Buttons", "", "| label | report | byte | bit | payload bit # |", "|---|---|---|---|---|"]
     for b in buttons:
-        for h in b.get("hits", []):
-            payload_bit = (h["byte"] - 1) * 8 + h["bit"] if h["byte"] >= 1 else None
+        # byte 0 is the report-ID byte; older hidraw builds wrongly counted it on the first report
+        b["hits"] = [h for h in b.get("hits", []) if h["byte"] >= 1]
+        for h in b["hits"]:
+            payload_bit = (h["byte"] - 1) * 8 + h["bit"]
             out.append(f"| {b['label']} | {h['key']} | {h['byte']} | {h['bit']} | {payload_bit} |")
     seen = collections.Counter((h["key"], h["byte"], h["bit"]) for b in buttons for h in b.get("hits", []))
     dups = [k for k, n in seen.items() if n > 1]

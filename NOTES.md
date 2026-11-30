@@ -4,10 +4,17 @@ Short running log. Newest entries at the top of each section.
 
 ## Status
 
-- **Phase 0: in progress.** The USB/HID inventory is done (`docs/device/`). Next is the guided capture
-  of axes and buttons, which the user runs (`make capture`).
+- **Phase 0: in progress.** The inventory and the guided capture are done, and all 6 axes are verified. Still open for Gate 0: the buttons beside the LCD, long-press behaviour and a "+" recheck. The user runs these with `make buttons`.
 
 ## Findings
+
+### 2026-12-01: guided capture (`docs/device/reports.md`, `captures/capture-20261201-000413.jsonl`)
+- **All 6 axes work and have clean signs.** The frame is right-handed: X right, Y toward the user, Z down; rotations follow the right-hand rule. Peaks reach ±400–509 (the descriptor says ±500).
+- **Motion rate is ≈31 Hz:** an ID 1 + ID 2 pair every 32 ms, with ID 2 eight milliseconds after ID 1. The device is silent at rest and **always ends a burst with an all-zero pair**.
+- **21 of 31 button bits mapped.** The order matches the common 3Dconnexion button order (MENU, FIT, TOP, LEFT, RIGHT, FRONT, BOTTOM, BACK, ROLL CW, ROLL CCW, ISO1, ISO2, 1–10, ESC, ALT, SHIFT, CTRL, ROTATE, PAN/ZOOM, DOMINANT, +, −) at every observed position. The never-seen bits are 3, 6, 7, 9, 11 and 17–21.
+- All presses in the capture were short (≤0.5 s), so there's no long-press evidence yet. Some "+" presses lasted 20 ms, which may be contact bounce.
+- A hidraw bug in guided mode counted report-ID bits on the first ID 3 report. It's fixed, and the analyser filters it out of old logs.
+- `IOUSBHostInterface` can open the LCD interface (IF0) from a normal user process. EP 0x81 is silent at idle.
 
 ### 2026-12-01: device inventory (`docs/device/inventory.md`, `reports.md`)
 - **046d:c629 confirmed**: "3Dconnexion" / "SpacePilot PRO", bcdDevice 4.11, firmware string dated Mar 5 2009. It has no serial number.
@@ -44,5 +51,7 @@ Short running log. Newest entries at the top of each section.
 - ~~Internal hub? Full-speed?~~ No hub. High-speed, with a full-speed configuration declared. **Does the firmware actually work at full speed?** Only testable on a full-speed host (Plan B).
 - What do vendor Feature reports 5–11, 19 and 20 do (sensitivity, LED, LCD backlight?) Read them black-box later. Never write them blindly.
 - Does 3DconnexionHelper seize the HID device when it runs? (That's the likely cause of "pointer stops".)
+- **Long press ("double function" keys, user report 2026-12-01):** does the firmware send different bits (for example 6 = BOTTOM when T is held), or is it purely a driver-side timer? If it's a timer, the daemon implements it in Phase 4: short press = primary, hold > threshold = secondary, with the threshold configurable.
+- **The buttons beside the LCD:** do they report on HID ID 3 (bits 17–21?) or on LCD-interface EP 0x81?
 - Licence: GPLv3 if we borrow from spacenavd or Blender. Not decided yet.
 - The GitHub remote isn't created yet: the API call was blocked by the permission classifier (see CLAUDE.md).

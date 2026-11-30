@@ -3,7 +3,7 @@ SWIFTC := xcrun swiftc
 CC     := xcrun clang
 STAMP  := $(shell date +%Y%m%d-%H%M%S)
 
-.PHONY: all clean inventory capture read
+.PHONY: all clean inventory capture buttons read
 
 all: $(BUILD)/hidraw $(BUILD)/usbdesc
 
@@ -25,6 +25,11 @@ inventory: all
 capture: all
 	mkdir -p docs/device/captures
 	$(BUILD)/hidraw guided --seize --out docs/device/captures/capture-$(STAMP).jsonl
+
+# Phase 0: live button monitor (seized) + LCD-interface EP 0x81 listener (Ctrl-C to stop)
+buttons: all
+	mkdir -p docs/device/captures
+	$(BUILD)/hidraw buttons --out docs/device/captures/buttons-$(STAMP).jsonl
 
 # Live raw report dump (Ctrl-C to stop)
 read: all

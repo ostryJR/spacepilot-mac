@@ -1,7 +1,8 @@
 # SpacePilot Pro: HID input reports
 
 Written from our own black-box observation of the device (PLAN.md §3).
-Status: **descriptor-level layout known; live capture still to do.**
+Status: **axes verified (all 6); 21 of 31 button bits mapped.** Still open: the buttons beside the LCD
+and long-press behaviour. Evidence: `captures/capture-20261201-000413.jsonl`.
 
 ## USB facts (from `usb-descriptors.txt`, 2026-12-01)
 
@@ -40,10 +41,66 @@ Still to verify live: axis directions and signs, the real value range, and which
 3. Follow the prompts: 13 puck steps (rest + 12 motions), then every button (press, then type its label).
 4. `python3 tools/analyze_capture.py docs/device/captures/<file>.jsonl` gives the tables below.
 
-## Axes
+## Axes (verified 2026-12-01)
 
-_to be filled from the capture_
+Reports on the wire: `01 xx xx yy yy zz zz` and `02 xx xx yy yy zz zz` (report ID, then 3 × int16 LE).
+"Toward" and "away" are relative to the user sitting in front of the device, with the LCD facing them.
 
-## Buttons
+| report | slot (payload bytes) | usage | positive when the cap is… | negative when… | peak seen |
+|---|---|---|---|---|---|
+| 1 | 0 (0–1) | X | slid **right** | slid left | +396 / −360 |
+| 1 | 1 (2–3) | Y | slid **toward** the user | slid away | +484 / −453 |
+| 1 | 2 (4–5) | Z | pushed **down** | pulled up | +456 / −393 |
+| 2 | 0 (0–1) | Rx | tilted **toward** the user (near edge down) | tilted away | +463 / −348 |
+| 2 | 1 (2–3) | Ry | tilted **left** (left edge down) | tilted right | +442 / −445 |
+| 2 | 2 (4–5) | Rz | twisted **clockwise** seen from above | counter-clockwise | +404 / −425 |
 
-_to be filled from the capture_
+- **The frame is right-handed:** X right, Y toward the user, Z down. Rotations follow the right-hand rule about the same axes; I checked all three signs against the right-hand rule. Apps usually expect Y up and Z toward the user, and the framework will do that conversion (Phase 3).
+- **Range:** the descriptor says ±500. The largest |value| seen was 509, so clamp it.
+- **Rate:** while the cap is off centre, the device sends ID 1 and then ID 2 eight milliseconds later, as a pair every **32 ms** (≈31 Hz, median; p10 24 ms). The 8 ms USB poll interval is just the transport.
+- **At rest it sends nothing.** On release it **always sends an all-zero ID 1 + ID 2 pair** before going quiet (6 of 6 bursts), so the driver doesn't need a timeout to detect release.
+- **Crosstalk:** real hand motions leak into other axes, up to about 270 counts (for example, pulling up also gave Y +270). That's for the daemon's deadzone and dominant-axis settings to handle.
+- Pressing the buttons next to the cap nudges it, producing short motion bursts.
+
+## Buttons (report ID 3, payload bit n = HID Button n+1)
+
+Payload = 4 bytes, little-endian; bit n is pressed while set. 0 → 1 = press, 1 → 0 = release.
+
+| bit | label on the key (user) | name used here | seen |
+|---|---|---|---|
+| 0 | Menu | MENU | ✓ |
+| 1 | Fit | FIT | ✓ |
+| 2 | T (top view) | TOP | ✓ |
+| 3 | – | (LEFT?) | never |
+| 4 | R (right view) | RIGHT | ✓ |
+| 5 | F (front view) | FRONT | ✓ |
+| 6 | – | (BOTTOM?) | never |
+| 7 | – | (BACK?) | never |
+| 8 | rotate view | ROLL (CW) | ✓ |
+| 9 | – | (ROLL CCW?) | never |
+| 10 | ISO1 view | ISO1 | ✓ |
+| 11 | – | (ISO2?) | never |
+| 12–16 | 1, 2, 3, 4, 5 | 1–5 | ✓ |
+| 17–21 | – | (6–10?) | never |
+| 22 | Esc | ESC | ✓ |
+| 23 | Alt | ALT | ✓ |
+| 24 | Shift | SHIFT | ✓ |
+| 25 | Ctrl | CTRL | ✓ |
+| 26 | puck with rotating arrow | ROTATION toggle | ✓ |
+| 27 | puck with axes | PAN/ZOOM toggle (by position, verify) | ✓ |
+| 28 | puck with outside arrows | DOMINANT (by position, verify) | ✓ |
+| 29 | + | PLUS | ✓ (some presses were only 20 ms; recheck) |
+| 30 | − | MINUS | ✓ |
+| 31 | – | padding (constant in the descriptor) | – |
+
+The names in brackets for unseen bits follow the 3Dconnexion button order that open-source drivers use
+(Blender, spacenavd). Every bit we observed matches that order, which suggests the never-seen bits are
+**opposite views and keys 6–10 that this device has no physical key for**. They might instead be sent
+by the device on a long press. That's checked with `make buttons` (below).
+
+## Still to capture
+
+- the buttons beside the LCD (not pressed in the first capture; they may report on the LCD interface's
+  interrupt IN endpoint 0x81 instead of HID)
+- long press of every key that has a second function
+- "+" again (the 20 ms presses look like contact bounce)

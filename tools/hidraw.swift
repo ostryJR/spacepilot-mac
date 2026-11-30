@@ -4,6 +4,9 @@
 //   hidraw descriptor [match] [--out F]  report descriptor(s) as hex
 //   hidraw read [match] [options]        print every input report with a timestamp
 //   hidraw guided [match] [--out F]      interactive axis + button capture → JSONL log
+//   hidraw buttons [--out F]             live button monitor (seized): names, press/release, hold
+//                                        time; also listens on the LCD interface's interrupt IN
+//                                        endpoint 0x81 (read-only) in case some keys report there
 //
 // match:   --vid 0x046d --pid 0xc629    (the defaults for read/guided/descriptor)
 //          --any                         drop the VID/PID filter
@@ -19,6 +22,7 @@
 import Foundation
 import IOKit
 import IOKit.hid
+import IOUSBHost
 
 setvbuf(stdout, nil, _IOLBF, 0)
 
@@ -209,6 +213,8 @@ final class Capture {
     var motionKeys = Set<String>()
     var buttonMode = false
     var rising: [(key: String, byte: Int, bit: Int)] = []
+    /// called for every input report (under the lock): report ID, raw bytes, seconds since start
+    var hook: ((UInt32, [UInt8], Double) -> Void)?
 
     func writeLog(_ line: String) {
         guard let log else { return }
@@ -254,10 +260,12 @@ final class Capture {
         }
         writeLog(String(format: "{\"t\":%.6f,\"dev\":\"%@\",\"id\":%u,\"hex\":\"%@\"%@}", t, dev, id,
                         hexString(b, separator: false), windowLabel.map { ",\"step\":\"\($0)\"" } ?? ""))
+        hook?(id, b, t)
         if windowLabel != nil { window.append((key, id, b)) }
         if buttonMode {
             let prev = last[key] ?? [UInt8](repeating: 0, count: b.count)
-            for i in 0..<b.count {
+            let first = (id != 0 && b.first == UInt8(truncatingIfNeeded: id)) ? 1 : 0  // skip the report-ID byte
+            for i in first..<b.count {
                 let up = b[i] & ~(i < prev.count ? prev[i] : 0)
                 for k in 0..<8 where up & (1 << k) != 0 { rising.append((key, i, k)) }
             }
@@ -496,6 +504,117 @@ func cmdGuided(_ o: Options) {
     CFRunLoopRun()
 }
 
+// MARK: - live button monitor
+
+/// Report ID 3 payload bit → name. Observed in capture-20261201-000413; "?" = not seen yet,
+/// name taken from the common 3Dconnexion button order used by open-source drivers (verify).
+let buttonNames: [Int: String] = [
+    0: "Menu", 1: "Fit", 2: "T (top)", 3: "Left?", 4: "R (right)", 5: "F (front)", 6: "Bottom?",
+    7: "Back?", 8: "Rotate view (roll)", 9: "Roll CCW?", 10: "ISO1", 11: "ISO2?",
+    12: "1", 13: "2", 14: "3", 15: "4", 16: "5", 17: "6?", 18: "7?", 19: "8?", 20: "9?", 21: "10?",
+    22: "Esc", 23: "Alt", 24: "Shift", 25: "Ctrl", 26: "Rotation toggle (puck-rotating icon)",
+    27: "Pan/Zoom toggle? (puck-with-axes icon)", 28: "Dominant? (puck-outside-arrows icon)",
+    29: "+", 30: "−",
+]
+
+/// Read-only listener on the LCD module interface (IF0) interrupt IN endpoint 0x81.
+final class LCMListener {
+    private var iface: IOUSBHostInterface?
+    private var pipe: IOUSBHostPipe?
+    private var buf: NSMutableData?
+    private let queue = DispatchQueue(label: "lcm-ep81")
+    private let onData: ([UInt8]) -> Void
+    init(onData: @escaping ([UInt8]) -> Void) { self.onData = onData }
+
+    func start(vid: Int, pid: Int) -> String {
+        let dict = IOUSBHostInterface.__createMatchingDictionary(
+            withVendorID: NSNumber(value: vid), productID: NSNumber(value: pid), bcdDevice: nil,
+            interfaceNumber: 0, configurationValue: 1, interfaceClass: nil, interfaceSubclass: nil,
+            interfaceProtocol: nil, speed: nil, productIDArray: nil)
+        let service = IOServiceGetMatchingService(kIOMainPortDefault, dict.takeRetainedValue())
+        guard service != 0 else { return "interface 0 not found" }
+        defer { IOObjectRelease(service) }
+        do {
+            let i = try IOUSBHostInterface(__ioService: service, options: [], queue: queue, interestHandler: nil)
+            let p = try i.copyPipe(withAddress: 0x81)
+            let d = try i.ioData(withCapacity: 64)
+            iface = i; pipe = p; buf = d
+            try enqueue()
+            return "ok"
+        } catch {
+            return "failed: \(error)"
+        }
+    }
+
+    private func enqueue() throws {
+        guard let pipe, let buf else { return }  // ioData buffers have a fixed length (= capacity)
+        try pipe.enqueueIORequest(with: buf, completionTimeout: 0) { [weak self] status, n in
+            guard let self else { return }
+            if status == kIOReturnSuccess {
+                self.onData(Array(UnsafeRawBufferPointer(start: buf.bytes, count: n)))
+            } else if status == kIOReturnAborted || status == kIOReturnNoDevice || status == kIOReturnNotResponding {
+                print("LCM ep81 stopped: \(ioErr(status))")
+                return
+            } else {
+                print("LCM ep81 status \(ioErr(status))")
+            }
+            do { try self.enqueue() } catch { print("LCM ep81 re-arm failed: \(error)") }
+        }
+    }
+
+    func stop() { iface?.destroy() }
+}
+
+func cmdButtons(_ o: Options) {
+    var o = o
+    o.seize = true
+    capture.quiet = true
+    openLog(o)
+    capture.logEvent(["event": "start", "mode": "buttons", "seize": true])
+    var prevBits: UInt32 = 0
+    var downAt = [Int: Double]()
+    capture.hook = { id, b, t in
+        let p = payload(id, b)
+        if id == 1 || id == 2 { return }
+        guard id == 3, p.count >= 4 else {
+            print(String(format: "%9.3f  unexpected report id=%u: ", t, id) + hexString(b))
+            return
+        }
+        let v = UInt32(p[0]) | UInt32(p[1]) << 8 | UInt32(p[2]) << 16 | UInt32(p[3]) << 24
+        let changed = v ^ prevBits
+        for bit in 0..<32 where changed & (1 << bit) != 0 {
+            let name = buttonNames[bit] ?? "unknown"
+            if v & (1 << bit) != 0 {
+                downAt[bit] = t
+                print(String(format: "%9.3f  ▼ bit %2d  %@", t, bit, name))
+            } else {
+                let held = downAt.removeValue(forKey: bit).map { t - $0 } ?? 0
+                print(String(format: "%9.3f  ▲ bit %2d  %@   held %.2fs%@", t, bit, name, held, held > 0.7 ? "  (LONG)" : ""))
+            }
+        }
+        prevBits = v
+    }
+    _ = openForReading(o)
+    var lastLCM: [UInt8] = []
+    let lcm = LCMListener { data in
+        capture.logEvent(["event": "lcm_ep81", "hex": hexString(data, separator: false)])
+        if data != lastLCM {
+            print(String(format: "%9.3f  LCM ep81 (%d bytes): ", seconds(mach_absolute_time()), data.count) + hexString(data))
+            lastLCM = data
+        }
+    }
+    let r = lcm.start(vid: o.vid ?? 0x046d, pid: o.pid ?? 0xc629)
+    print("LCD interface 0, interrupt IN 0x81 listener: \(r)")
+    print("""
+
+    Press buttons now: each prints ▼ on press and ▲ with its hold time on release.
+    Long holds (>0.7 s) are flagged. Ctrl-C to stop.
+
+    """)
+    installStop(o) { lcm.stop() }
+    CFRunLoopRun()
+}
+
 // MARK: - main
 
 let opts = parseArgs()
@@ -504,5 +623,6 @@ case "list": cmdList(opts)
 case "descriptor": cmdDescriptor(opts)
 case "read": cmdRead(opts)
 case "guided": cmdGuided(opts)
+case "buttons": cmdButtons(opts)
 default: usage()
 }
