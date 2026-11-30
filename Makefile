@@ -3,7 +3,7 @@ SWIFTC := xcrun swiftc
 CC     := xcrun clang
 STAMP  := $(shell date +%Y%m%d-%H%M%S)
 
-.PHONY: all clean inventory capture buttons read
+.PHONY: all clean inventory capture buttons buttons-lcm read
 
 all: $(BUILD)/hidraw $(BUILD)/usbdesc
 
@@ -26,10 +26,16 @@ capture: all
 	mkdir -p docs/device/captures
 	$(BUILD)/hidraw guided --seize --out docs/device/captures/capture-$(STAMP).jsonl
 
-# Phase 0: live button monitor (seized) + LCD-interface EP 0x81 listener (Ctrl-C to stop)
+# Phase 0: live button monitor, HID only, seized (Ctrl-C to stop)
 buttons: all
 	mkdir -p docs/device/captures
 	$(BUILD)/hidraw buttons --out docs/device/captures/buttons-$(STAMP).jsonl
+
+# Experiment: same, but also open the LCD interface and listen on EP 0x81.
+# In the first try, HID reports stopped while (or after) IF0 was open. Replug the device if they don't come back.
+buttons-lcm: all
+	mkdir -p docs/device/captures
+	$(BUILD)/hidraw buttons --lcm --out docs/device/captures/buttons-lcm-$(STAMP).jsonl
 
 # Live raw report dump (Ctrl-C to stop)
 read: all

@@ -4,9 +4,10 @@
 //   hidraw descriptor [match] [--out F]  report descriptor(s) as hex
 //   hidraw read [match] [options]        print every input report with a timestamp
 //   hidraw guided [match] [--out F]      interactive axis + button capture → JSONL log
-//   hidraw buttons [--out F]             live button monitor (seized): names, press/release, hold
-//                                        time; also listens on the LCD interface's interrupt IN
-//                                        endpoint 0x81 (read-only) in case some keys report there
+//   hidraw buttons [--lcm] [--out F]     live button monitor (seized): names, press/release, hold
+//                                        time. --lcm also opens the LCD interface (IF0) and listens
+//                                        on its interrupt IN endpoint 0x81. WARNING: in the first
+//                                        test, HID reports stopped while/after IF0 was open.
 //
 // match:   --vid 0x046d --pid 0xc629    (the defaults for read/guided/descriptor)
 //          --any                         drop the VID/PID filter
@@ -93,6 +94,7 @@ struct Options {
     var duration: Double?
     var out: String?
     var quiet = false
+    var lcm = false
 }
 
 func parseArgs() -> Options {
@@ -120,6 +122,7 @@ func parseArgs() -> Options {
             o.duration = d
         case "--out", "--jsonl": o.out = value()
         case "--quiet": o.quiet = true
+        case "--lcm": o.lcm = true
         case "-h", "--help": usage()
         default: die("unknown option \(a)")
         }
@@ -573,9 +576,16 @@ func cmdButtons(_ o: Options) {
     capture.logEvent(["event": "start", "mode": "buttons", "seize": true])
     var prevBits: UInt32 = 0
     var downAt = [Int: Double]()
+    var lastMotionNote = -10.0
     capture.hook = { id, b, t in
         let p = payload(id, b)
-        if id == 1 || id == 2 { return }
+        if id == 1 || id == 2 {
+            if t - lastMotionNote > 2 {
+                print(String(format: "%9.3f  · cap moved: motion reports arriving (device is alive)", t))
+                lastMotionNote = t
+            }
+            return
+        }
         guard id == 3, p.count >= 4 else {
             print(String(format: "%9.3f  unexpected report id=%u: ", t, id) + hexString(b))
             return
@@ -595,23 +605,30 @@ func cmdButtons(_ o: Options) {
         prevBits = v
     }
     _ = openForReading(o)
-    var lastLCM: [UInt8] = []
-    let lcm = LCMListener { data in
-        capture.logEvent(["event": "lcm_ep81", "hex": hexString(data, separator: false)])
-        if data != lastLCM {
-            print(String(format: "%9.3f  LCM ep81 (%d bytes): ", seconds(mach_absolute_time()), data.count) + hexString(data))
-            lastLCM = data
+    var lcm: LCMListener?
+    if o.lcm {
+        var lastLCM: [UInt8] = []
+        let l = LCMListener { data in
+            capture.logEvent(["event": "lcm_ep81", "hex": hexString(data, separator: false)])
+            if data != lastLCM {
+                print(String(format: "%9.3f  LCM ep81 (%d bytes): ", seconds(mach_absolute_time()), data.count) + hexString(data))
+                lastLCM = data
+            }
         }
+        let r = l.start(vid: o.vid ?? 0x046d, pid: o.pid ?? 0xc629)
+        capture.logEvent(["event": "lcm_open", "result": r])
+        print("LCD interface 0, interrupt IN 0x81 listener: \(r)")
+        lcm = l
     }
-    let r = lcm.start(vid: o.vid ?? 0x046d, pid: o.pid ?? 0xc629)
-    print("LCD interface 0, interrupt IN 0x81 listener: \(r)")
     print("""
 
-    Press buttons now: each prints ▼ on press and ▲ with its hold time on release.
+    First wiggle the cap: you should see "motion reports arriving". If you don't, unplug the
+    SpacePilot, plug it back in, and start this again.
+    Then press buttons: each prints ▼ on press and ▲ with its hold time on release.
     Long holds (>0.7 s) are flagged. Ctrl-C to stop.
 
     """)
-    installStop(o) { lcm.stop() }
+    installStop(o) { lcm?.stop() }
     CFRunLoopRun()
 }
 
