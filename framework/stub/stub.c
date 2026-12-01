@@ -1,6 +1,6 @@
 // 3DconnexionClient.framework replacement: Phase 1 STUB.
 //
-// Purpose: find out whether an app (Autodesk Fusion in "Legacy" SpaceMouse mode, Blender, ...)
+// Purpose: find out whether an app (Autodesk Fusion in "Legacy" SpaceMouse mode)
 // loads a non-3Dconnexion framework from /Library/Frameworks and which API calls it makes, in which
 // order and with which arguments. It logs every call and delivers no events.
 //

@@ -14,7 +14,7 @@ Short running log. Newest entries at the top of each section.
 - `NuBase10.dylib` **weak-links** `/Library/Frameworks/3DconnexionClient.framework/Versions/A/3DconnexionClient` and `…/3DconnexionNavlib…` by absolute path (compat 1.0.0).
 - Legacy imports are only `InstallConnexionHandlers`, `RegisterConnexionClient`, `UnregisterConnexionClient` and `CleanupConnexionHandlers` (the old handler API). NavLib imports are `NlCreate`, `NlReadValue`, `NlWriteValue` and `NlClose`.
 - So the framework is chosen by dyld at launch, by path. `sudo fs_usage` isn't needed.
-- Blender isn't installed on this Mac. It's needed later as the second data point (Phase 1.5, Phase 3).
+- **Blender dropped as a target (user, 2026-12-01): the user does not use it.** Fusion is the only target app. Blender's source stays only as an API reference.
 - API references used (names, signatures, struct layout only): Blender `GHOST_NDOFManagerCocoa.mm` (GPL-2.0+) and FreeCAD `GuiNativeEventMac.{h,cpp}` (LGPL-2.0+). spacenav-plus is **not** used: its framework ships 3Dconnexion's own SDK headers, and the repo has no licence.
 
 ### 2026-12-01: long press and screen-side keys (`captures/buttons-lcm-20261201-session2.jsonl`)

@@ -83,7 +83,7 @@ What this tells Phase 3:
 - No control or prefs calls. The framework must deliver `'3dSR'` device-state messages with axis data to the
   message handler. Struct layout and threading come next (Phase 3 risk).
 - The setting only takes effect after restarting Fusion. With "Latest" selected, Fusion doesn't call the Legacy API.
-- Blender (plan step 5) isn't installed, so that data point is deferred to Phase 3 testing.
+- The Blender step (old plan step 5) was dropped: the user does not use Blender, and Fusion is the only target.
 
 ## Steps 3–4 on the real system (need the user)
 

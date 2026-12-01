@@ -2,10 +2,10 @@
 
 An open-source, user-space driver that makes the discontinued **3Dconnexion SpacePilot Pro** usable on
 Apple Silicon Macs. 3DxWare 10.8 on Apple Silicon handles the device's buttons and LCD but ignores
-puck motion. The goal is to get 6-DoF motion working in Autodesk Fusion (Legacy SpaceMouse mode) and
-Blender, followed by button mapping, settings and, eventually, our own LCD content.
+puck motion. The goal is to get 6-DoF motion working in Autodesk Fusion (Legacy SpaceMouse mode),
+followed by button mapping, settings and, eventually, our own LCD content.
 
-**Status:** Phase 0 (device inventory and raw report capture). See [PLAN.md](PLAN.md) for the full plan
+**Status:** Phase 0 (device protocol) and Phase 1 (Fusion loads our framework) done; Phase 2 (daemon) next. See [PLAN.md](PLAN.md) for the full plan
 and [NOTES.md](NOTES.md) for findings and decisions.
 
 > Not affiliated with or endorsed by 3Dconnexion or Logitech. This project contains no 3Dconnexion

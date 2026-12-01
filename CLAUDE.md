@@ -21,7 +21,7 @@ Open-source user-space macOS driver for the 3Dconnexion SpacePilot Pro on Apple 
 - `framework/stub/`: Phase 1 logging stub of 3DconnexionClient.framework + `stubtest`. Targets: `make stub` / `stubtest` / `install-stub` (refuses to overwrite another framework) / `uninstall-stub` (only removes ours, checked by bundle ID). Log: `~/Library/Logs/spp-stub.log`.
 
 ## Build / environment
-- `make` builds with Xcode's `xcrun swiftc` / `clang`. macOS 26.5.2 arm64, Swift 6.3.3, `python3` 3.14 (stdlib only). There's no Blender on this Mac (needed later as a second test app).
+- `make` builds with Xcode's `xcrun swiftc` / `clang`. macOS 26.5.2 arm64, Swift 6.3.3, `python3` 3.14 (stdlib only). Fusion is the only target app (Blender dropped by the user; its source is only an API reference).
 - macOS puts the report ID in byte 0 of input report buffers.
 - Keep IOKit/CF objects (IOHIDManager, IOUSBHostInterface) in long-lived properties or globals. `_ = makeThing()` frees them at once, which caused the "buttons gets 0 reports" bug.
 - IOUSBHost `ioData(withCapacity:)` buffers have a fixed length, so never set `.length`. Interface matching needs `configurationValue: 1`.

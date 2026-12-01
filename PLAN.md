@@ -9,7 +9,7 @@
 
 Make a **SpacePilot Pro** (3Dconnexion, discontinued, USB) fully usable on an **Apple Silicon Mac (M3, macOS 14 or later)**:
 
-1. **Must have:** 6-DoF puck motion works in **Autodesk Fusion**, and in Blender as a secondary target.
+1. **Must have:** 6-DoF puck motion works in **Autodesk Fusion**.
 2. **Should have:** the buttons work (mapped to keystrokes or app functions) and there are adjustable settings: speed, axis invert/lock, dominant axis.
 3. **Nice to have:** the colour LCD shows our own content (button labels and the active app).
 4. **Optional:** publish the project as open source.
@@ -75,7 +75,7 @@ This is a personal project to keep working hardware out of landfill. It is not a
  │                              │  - forwards daemon events to app callbacks
  └──────────┬───────────────────┘
             ▼
-     Fusion (Legacy mode), Blender, other apps using the legacy API
+     Fusion (Legacy mode) (other legacy-API apps may work too, but are not targets)
 ```
 
 Plus a small **menu bar app** (Phase 4) for settings and status.
@@ -114,7 +114,6 @@ Before building the full driver, prove that Fusion will actually use a replaceme
    - and, with "Latest", which NavLib framework or server it uses
 3. Uninstall official 3DxWare (with the user's OK). Install a **stub** `3DconnexionClient.framework` that implements the API symbols and **only logs every call and its arguments** to a file. Sign it ad-hoc.
 4. Start Fusion in Legacy mode and check whether the stub loads and gets called (which functions, in what order).
-5. Repeat with Blender (`Preferences → Input → NDOF`) as a second data point.
 
 **Gate 1:**
 - **Pass:** Fusion loads the stub and calls `RegisterConnexionClient` or equivalent. Continue.
@@ -135,10 +134,10 @@ Before building the full driver, prove that Fusion will actually use a replaceme
 
 ### Phase 3: Replacement `3DconnexionClient.framework`
 
-1. Implement the legacy client API in our own code. Use the stub logs from Phase 1 and open-source client code (Blender, spacenav-plus) to get names, signatures, constants, callback behaviour and the device-state struct layout exactly right. **Struct layout and event semantics are the main risk, so test them carefully.**
+1. Implement the legacy client API in our own code. Use the stub logs from Phase 1 and open-source client code (Blender and FreeCAD sources, used only as API references; not spacenav-plus, which ships 3Dconnexion SDK headers) to get names, signatures, constants, callback behaviour and the device-state struct layout exactly right. **Struct layout and event semantics are the main risk, so test them carefully.**
 2. Connect over IPC to the daemon. Deliver motion events at roughly 60–120 Hz to registered clients, and only to the **frontmost** client app.
 3. Write a minimal test client app (a few lines) that registers and prints events.
-4. Test order: test client → Blender → **Fusion (Legacy)**.
+4. Test order: test client → **Fusion (Legacy)**.
 5. Tune the axis directions and scaling so Fusion's orbit, pan and zoom feel right.
 
 **Gate 3 (the must-have):** orbit, pan and zoom in Fusion Legacy work smoothly with the puck, survive app switching and reconnects, and don't crash Fusion.
@@ -176,7 +175,7 @@ Before building the full driver, prove that Fusion will actually use a replaceme
 |---|---|---|
 | Fusion refuses to load a non-Autodesk-signed framework (library validation) | Phase 1 | Plan B (hardware adapter) |
 | Fusion only works properly in "Latest" (NavLib) mode on Mac | Phase 1 / 3 | Plan B; Legacy loses some Fusion-specific features anyway |
-| Struct layout or event semantics wrong → crashes or odd motion | Phase 3 | test client first; compare with Blender's usage; defensive code |
+| Struct layout or event semantics wrong → crashes or odd motion | Phase 3 | test client first; compare with open-source client code (Blender, FreeCAD); defensive code |
 | Seizing the device needs extra permissions | Phase 2 | document the permission; fall back to non-exclusive open plus ignoring pointer events |
 | macOS or Fusion updates break things | ongoing | keep the framework API surface minimal; log everything |
 | LCD protocol differs from the G19 | Phase 5 | USB capture on Windows; LCD is optional |
