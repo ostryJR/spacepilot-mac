@@ -46,3 +46,14 @@ when that code calls functions using them (SIGSEGV at 0x10 in `pollFeatures`).
 First feature readings (at rest): 5/6/7/11 → error 0xe0005000 (not readable); 8 = 00×7; 9 = `7e 7c 83 7f 86 7f 80`;
 10 = `9f 9e a6 8f a7 a9 c0`; 19 = `14`; 20 = 14 × u16 (`01f8 01f0 020f 01ff 0218 01fe 0201 027c 0278 0298 023f 029c 02a7 0300`),
 which looks like calibration or sensor data.
+
+## LCD-key probe v2 result (2026-12-02 00:36–00:39, user pressed up, down, left, right, OK, Home, Back, LCD, LCD menu)
+
+- EP 0x81: **0 completed reads, 0 errors** in 120 s+ (armed and healthy).
+- HID input reports: none. Feature reports 5–11, 19: unchanged. Report 20 flickers in one u16 (`01fe` ↔ `01fc`, 6th value)
+  at random times, which is sensor noise and unrelated to the key presses.
+- **Conclusion: the LCD-side keys stay silent until the host enables them.** 3DxWare's helper does that (with it, the keys
+  navigated the LCD menu). The G19 reference notes "display keys … via control data in". We don't guess vendor requests
+  (they could change device state). Next for the keys: **black-box USB capture of the official driver** (PLAN.md §5, Phase 5
+  step 1): Wireshark + USBPcap on Windows with 3DxWare, or usbmon on Linux. Then replicate only what's observed.
+- LCD **output** doesn't depend on this, so Gate 5 (our own screen content) can go ahead.
