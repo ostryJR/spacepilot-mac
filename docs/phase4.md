@@ -74,3 +74,9 @@ It shares `Config` and the key table with the daemon (`daemon/Model.swift`, `dae
   reopen when a running app is opened again), and it also opens at launch unless launched as a login item.
   Verified: launch → 1 window; a second `open` → same pid, window shown.
 - Accessibility re-granted; the daemon restarted with "permission: granted".
+
+## Gate 4: PASSED (user, 2026-12-02)
+
+User after test 2: "everything works". That covers the Menu key (repeatedly), the cursor going back to normal after
+motion, smoothness at 60 Hz, Shift + click, the lock indicators in the menu bar app, and settings that are editable
+in SpacePilot Settings and persist in `config.json`.
