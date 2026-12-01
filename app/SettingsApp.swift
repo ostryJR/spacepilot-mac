@@ -74,22 +74,61 @@ final class Store: ObservableObject {
     }
 }
 
+/// Owns the settings window. It's an AppKit window (not a SwiftUI `Window` scene) so it can be shown from
+/// anywhere: the menu, a relaunch, or the SpacePilot's Menu key. The daemon "opens" the app, and if it's already
+/// running macOS sends a reopen event.
+@MainActor
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    static private(set) var shared: AppDelegate!
+    let store = Store()
+    private var window: NSWindow?
+    private var launchedAsLoginItem = false
+
+    override init() {
+        super.init()
+        AppDelegate.shared = self
+    }
+
+    func applicationWillFinishLaunching(_ notification: Notification) {
+        let ev = NSAppleEventManager.shared().currentAppleEvent
+        launchedAsLoginItem = ev?.eventID == AEEventID(kAEOpenApplication)
+            && ev?.paramDescriptor(forKeyword: AEKeyword(keyAEPropData))?.enumCodeValue == OSType(keyAELaunchedAsLogInItem)
+    }
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        if !launchedAsLoginItem { showSettings() }   // opened by the Menu key or by hand
+    }
+
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        showSettings()                               // Menu key pressed again while running
+        return false
+    }
+
+    func showSettings() {
+        if window == nil {
+            let w = NSWindow(contentViewController: NSHostingController(
+                rootView: SettingsView().environmentObject(store).frame(minWidth: 620, minHeight: 520)))
+            w.title = "SpacePilot Settings"
+            w.isReleasedWhenClosed = false
+            w.center()
+            window = w
+        }
+        NSApp.activate(ignoringOtherApps: true)
+        window?.makeKeyAndOrderFront(nil)
+    }
+}
+
 @main
 struct SpacePilotSettingsApp: App {
-    @StateObject private var store = Store()
+    @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
 
     var body: some Scene {
         MenuBarExtra {
-            MenuContent().environmentObject(store)
+            MenuContent().environmentObject(delegate.store)
         } label: {
-            Image(systemName: store.status?.paused == true ? "cube.transparent" : "cube.transparent.fill")
+            Image(systemName: "cube.transparent")
         }
         .menuBarExtraStyle(.window)
-
-        Window("SpacePilot Settings", id: "settings") {
-            SettingsView().environmentObject(store).frame(minWidth: 620, minHeight: 520)
-        }
-        .windowResizability(.contentSize)
     }
 }
 
@@ -97,7 +136,6 @@ struct SpacePilotSettingsApp: App {
 
 struct MenuContent: View {
     @EnvironmentObject var store: Store
-    @Environment(\.openWindow) private var openWindow
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -114,10 +152,7 @@ struct MenuContent: View {
             Toggle("Pause driver", isOn: store.binding(\.paused))
             Divider()
             HStack {
-                Button("Settings…") {
-                    openWindow(id: "settings")
-                    NSApp.activate(ignoringOtherApps: true)
-                }
+                Button("Settings…") { AppDelegate.shared.showSettings() }
                 Spacer()
                 Button("Quit") { NSApp.terminate(nil) }
             }

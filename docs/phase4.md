@@ -64,3 +64,13 @@ It shares `Config` and the key table with the daemon (`daemon/Model.swift`, `dae
   **Buttons** (all 31 functions grouped as on the device; action picker; shortcut recorder; profiles "All apps" + per app).
 - Saves `config.json` (debounced 0.3 s) and SIGHUPs the daemon. Reads `status.json`, which the daemon writes on change and every 2 s.
 - The daemon picks up `paused` (no motion or actions) and writes `status.json`.
+
+## User test 2 (2026-12-02 00:12)
+
+- Fit works (it already did before; the fn flag doesn't hurt).
+- The Menu key opened the settings only once. The first press launched the app, whose SwiftUI `Window` opened at launch.
+  Later presses only "opened" the running menu bar app, which had no window left to show. Fix (app only, so the daemon
+  keeps its Accessibility grant): an AppKit-owned settings window. `applicationShouldHandleReopen` shows it (macOS sends
+  reopen when a running app is opened again), and it also opens at launch unless launched as a login item.
+  Verified: launch → 1 window; a second `open` → same pid, window shown.
+- Accessibility re-granted; the daemon restarted with "permission: granted".

@@ -93,7 +93,7 @@ $(BUILD)/.app-stamp: $(APP_SRC) app/Info.plist | $(BUILD)
 
 # Per user, no sudo: copies the app to ~/Applications (where the Menu key looks for it) and starts it.
 install-app: settings-app
-	-pkill -x SpacePilotSettings
+	-pkill -f "SpacePilot Settings.app/Contents/MacOS"
 	mkdir -p "$(HOME)/Applications" && rm -rf "$(APP_DEST)" && cp -R "$(APP)" "$(APP_DEST)"
 	open "$(APP_DEST)"
 
