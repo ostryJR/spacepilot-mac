@@ -372,18 +372,18 @@ struct AxisSpec {
     let index: Int
     let title: String
     let detail: String
-    let icon: String
+    let motion: CapMotion
 }
 
 private let translationAxes = [
-    AxisSpec(index: 0, title: "Pan left / right", detail: "slide the cap sideways (X)", icon: "arrow.left.and.right"),
-    AxisSpec(index: 1, title: "Pan forward / back", detail: "slide the cap away or toward you (Y)", icon: "arrow.up.and.down"),
-    AxisSpec(index: 2, title: "Zoom", detail: "pull the cap up or push it down (Z)", icon: "arrow.up.and.down.square"),
+    AxisSpec(index: 0, title: "Pan left / right", detail: "slide the cap sideways (X)", motion: .panX),
+    AxisSpec(index: 1, title: "Pan forward / back", detail: "slide the cap away or toward you (Y)", motion: .panY),
+    AxisSpec(index: 2, title: "Zoom", detail: "pull the cap up or push it down (Z)", motion: .zoom),
 ]
 private let rotationAxes = [
-    AxisSpec(index: 3, title: "Tilt forward / back", detail: "rock the cap toward or away from you (Rx)", icon: "arrow.uturn.down"),
-    AxisSpec(index: 4, title: "Tilt left / right", detail: "rock the cap sideways (Ry)", icon: "arrow.uturn.left"),
-    AxisSpec(index: 5, title: "Twist", detail: "turn the cap clockwise or counter-clockwise (Rz)", icon: "arrow.clockwise.circle"),
+    AxisSpec(index: 3, title: "Tilt forward / back", detail: "rock the cap toward or away from you (Rx)", motion: .tiltX),
+    AxisSpec(index: 4, title: "Tilt left / right", detail: "rock the cap sideways (Ry)", motion: .tiltY),
+    AxisSpec(index: 5, title: "Twist", detail: "turn the cap clockwise or counter-clockwise (Rz)", motion: .twist),
 ]
 
 struct AxesTab: View {
@@ -442,12 +442,11 @@ struct AxisRow: View {
     var body: some View {
         let i = axis.index
         HStack(alignment: .center, spacing: 10) {
-            ZStack {
-                Circle().fill(Color.accentColor.opacity(0.15))
-                Image(systemName: axis.icon).font(.system(size: 16, weight: .semibold)).foregroundStyle(Color.accentColor)
-                    .scaleEffect(x: store.config.invert[i] ? -1 : 1)
-            }
-            .frame(width: 38, height: 38)
+            CapIcon(motion: axis.motion)
+                .scaleEffect(x: store.config.invert[i] ? -1 : 1)
+                .frame(width: 84, height: 62)
+                .background(RoundedRectangle(cornerRadius: 10).fill(Color.white.opacity(0.92)))
+                .help(store.config.invert[i] ? "inverted" : "")
             VStack(alignment: .leading, spacing: 3) {
                 Text(axis.title).font(.subheadline.weight(.medium))
                 Text(axis.detail).font(.caption2).foregroundStyle(.secondary)
@@ -463,6 +462,118 @@ struct AxisRow: View {
                     .help("Invert this axis")
                 }
             }
+        }
+    }
+}
+
+// MARK: - controller-cap motion icons (our own drawing, in the style of the device's feature guide)
+
+enum CapMotion { case panX, panY, zoom, tiltX, tiltY, twist }
+
+/// A white controller cap with blue 3D arrows showing one motion. Drawn in a 100 × 74 unit box.
+struct CapIcon: View {
+    let motion: CapMotion
+    private static let blue = Color(red: 0.14, green: 0.56, blue: 0.79)
+    private static let dark = Color(red: 0.05, green: 0.27, blue: 0.42)
+
+    var body: some View {
+        Canvas { ctx, size in
+            let s = min(size.width / 100, size.height / 74)
+            ctx.translateBy(x: (size.width - 100 * s) / 2, y: (size.height - 74 * s) / 2)
+            ctx.scaleBy(x: s, y: s)
+            func pt(_ x: Double, _ y: Double) -> CGPoint { CGPoint(x: x, y: y) }
+
+            // arrows behind the cap
+            switch motion {
+            case .panY: arrow(&ctx, from: pt(80, 13), to: pt(64, 22), width: 5)
+            case .twist: curved(&ctx, from: pt(24, 46), ctrl: pt(50, 70), to: pt(80, 50), width: 6, head: false)
+            default: break
+            }
+
+            // the cap: body with a waist, top rim, groove
+            let line = Color(white: 0.35)
+            var body = Path()
+            body.move(to: pt(28, 24))
+            body.addQuadCurve(to: pt(24, 52), control: pt(35, 38))
+            body.addQuadCurve(to: pt(76, 52), control: pt(50, 65))
+            body.addQuadCurve(to: pt(72, 24), control: pt(65, 38))
+            body.closeSubpath()
+            ctx.fill(body, with: .color(.white))
+            ctx.stroke(body, with: .color(line), lineWidth: 1.2)
+            let top = Path(ellipseIn: CGRect(x: 28, y: 19, width: 44, height: 10))
+            ctx.fill(top, with: .color(.white))
+            ctx.stroke(top, with: .color(line), lineWidth: 1.2)
+            ctx.stroke(Path(ellipseIn: CGRect(x: 33, y: 20.5, width: 34, height: 6)), with: .color(Color(white: 0.6)), lineWidth: 0.8)
+            var groove = Path()
+            groove.move(to: pt(44, 32))
+            groove.addQuadCurve(to: pt(44, 49), control: pt(42.5, 40.5))
+            ctx.stroke(groove, with: .color(line), lineWidth: 1)
+
+            // arrows in front of the cap
+            switch motion {
+            case .panX:
+                arrow(&ctx, from: pt(26, 38), to: pt(3, 38), width: 8)
+                arrow(&ctx, from: pt(74, 38), to: pt(97, 38), width: 8)
+            case .zoom:
+                arrow(&ctx, from: pt(50, 16), to: pt(50, 0), width: 8)
+                arrow(&ctx, from: pt(50, 60), to: pt(50, 74), width: 8)
+            case .panY:
+                arrow(&ctx, from: pt(38, 52), to: pt(18, 68), width: 8)
+            case .tiltX:
+                curved(&ctx, from: pt(64, 4), ctrl: pt(48, 6), to: pt(44, 34), width: 7, head: true)
+            case .tiltY:
+                curved(&ctx, from: pt(22, 30), ctrl: pt(50, -14), to: pt(78, 30), width: 6, head: true, both: true)
+            case .twist:
+                curved(&ctx, from: pt(84, 40), ctrl: pt(82, 66), to: pt(54, 66), width: 7, head: true)
+            }
+        }
+    }
+
+    /// Straight arrow with a darker offset copy for a 3D look.
+    private func arrow(_ ctx: inout GraphicsContext, from a: CGPoint, to b: CGPoint, width w: Double) {
+        let path = Self.arrowPath(from: a, to: b, width: w)
+        ctx.fill(path.offsetBy(dx: 1.2, dy: 1.4), with: .color(Self.dark))
+        ctx.fill(path, with: .color(Self.blue))
+    }
+
+    static func arrowPath(from a: CGPoint, to b: CGPoint, width w: Double) -> Path {
+        let dx = b.x - a.x, dy = b.y - a.y, len = max(0.001, hypot(dx, dy))
+        let ux = dx / len, uy = dy / len, nx = -uy, ny = ux
+        let headLen = min(len * 0.55, w * 1.5), hw = w * 1.05, sw = w * 0.42
+        let base = CGPoint(x: b.x - ux * headLen, y: b.y - uy * headLen)
+        var p = Path()
+        p.move(to: CGPoint(x: a.x + nx * sw, y: a.y + ny * sw))
+        p.addLine(to: CGPoint(x: base.x + nx * sw, y: base.y + ny * sw))
+        p.addLine(to: CGPoint(x: base.x + nx * hw, y: base.y + ny * hw))
+        p.addLine(to: b)
+        p.addLine(to: CGPoint(x: base.x - nx * hw, y: base.y - ny * hw))
+        p.addLine(to: CGPoint(x: base.x - nx * sw, y: base.y - ny * sw))
+        p.addLine(to: CGPoint(x: a.x - nx * sw, y: a.y - ny * sw))
+        p.closeSubpath()
+        return p
+    }
+
+    /// Curved band along a quadratic curve, with an arrow head at the end (and optionally the start).
+    private func curved(_ ctx: inout GraphicsContext, from a: CGPoint, ctrl c: CGPoint, to b: CGPoint, width w: Double,
+                        head: Bool, both: Bool = false) {
+        func point(_ t: Double) -> CGPoint {
+            let u = 1 - t
+            return CGPoint(x: u * u * a.x + 2 * u * t * c.x + t * t * b.x, y: u * u * a.y + 2 * u * t * c.y + t * t * b.y)
+        }
+        let t0 = both ? 0.16 : 0.0, t1 = head ? 0.84 : 1.0
+        var band = Path()
+        band.move(to: point(t0))
+        for i in 1...24 { band.addLine(to: point(t0 + (t1 - t0) * Double(i) / 24)) }
+        let stroke = StrokeStyle(lineWidth: w * 0.84, lineCap: .butt, lineJoin: .round)
+        ctx.stroke(band.offsetBy(dx: 1.2, dy: 1.4), with: .color(Self.dark), style: stroke)
+        ctx.stroke(band, with: .color(Self.blue), style: stroke)
+        var heads: [(CGPoint, CGPoint)] = []
+        if head { heads.append((point(0.80), b)) }
+        if both { heads.append((point(0.20), a)) }
+        for (from, tip) in heads {
+            let h = Self.arrowPath(from: from, to: tip, width: w)
+            ctx.fill(h.offsetBy(dx: 1.2, dy: 1.4), with: .color(Self.dark))
+            ctx.fill(h, with: .color(Self.blue))
         }
     }
 }

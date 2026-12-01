@@ -93,3 +93,7 @@ Based on the device layout in the user's feature guide (`SpacePilotPro.pdf`, ren
   a slow/fast scale slider and an invert button; "Dominant axis only" and "Reset axes".
 - **Icons** on every option in General, the menu bar popover (switches aligned) and the action pickers.
 - Dev aid: `SpacePilotSettings --snapshot DIR` renders the tabs to PNG (used to check the layout); screenshots in `docs/img/`.
+- Axis icons (user request): `CapIcon`, **our own vector drawing** in the style of the feature guide's 6DoF pictograms
+  (a white controller cap with a waist and groove, blue 3D arrows): pan X ←→, pan Y into depth, zoom ↕, tilt
+  forward/back curl over the front, tilt left/right arc over the top, twist curl around the base. The manual's artwork
+  itself is not copied into the repo. The icon mirrors when the axis is inverted.
