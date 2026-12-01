@@ -52,6 +52,18 @@ our own bundle ID `io.github.ostryjr.spacepilot-mac.client-stub`. It logs every 
 arguments to `~/Library/Logs/spp-stub.log` and delivers no events.
 `make stubtest` loads it like a client does and calls all 11 functions (all pass).
 
+## Live test, first run (2026-12-01 21:49)
+
+- 3DxWare uninstalled by the user with its own uninstaller. `tools/3dxware-footprint.sh` afterwards shows only
+  user preference files, `~/Library/Logs/3Dconnexion` and the 14 pkg receipts (records only). Apps, DEXT,
+  LaunchAgent/Daemon and **NavLib framework are gone**.
+- Stub installed (`make install-stub`). **Fusion loads it at launch:** `LOADED spp stub … into …/Autodesk Fusion`,
+  confirmed with `lsof`. No API calls yet after 5 min.
+- The user can't find the "SpaceMouse driver" option. It still exists in Fusion 2706: the English string table
+  has `SpaceMousedriver` = "SpaceMouse driver", options `Legacy` / `Latest`, tooltip "Discontinued devices
+  should use Legacy", in an option group "Spacemouse" (`UISpaceMouseOptionGroup`). Its placement isn't in any
+  text resource. No SpaceMouse option is saved in `NGlobalOptions.xml` (UTF-16), so the defaults are in use.
+
 ## Steps 3–4 on the real system (need the user)
 
 1. Keep a 3DxWare installer (`.dmg`) so it can be reinstalled at any time.
