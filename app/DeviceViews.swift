@@ -575,7 +575,6 @@ struct CapIcon: View {
             // arrows behind the cap
             switch motion {
             case .panY: arrow(&ctx, from: pt(80, 13), to: pt(64, 22), width: 9)
-            case .twist: curved(&ctx, from: pt(24, 46), ctrl: pt(50, 70), to: pt(80, 50), width: 10, head: false)
             default: break
             }
 
@@ -610,11 +609,11 @@ struct CapIcon: View {
             case .panY:
                 arrow(&ctx, from: pt(38, 52), to: pt(18, 68), width: 14)
             case .tiltX:
-                curved(&ctx, from: pt(64, 4), ctrl: pt(48, 6), to: pt(44, 34), width: 12, head: true)
+                curved(&ctx, from: pt(66, 6), ctrl: pt(98, 6), to: pt(88, 42), width: 12, head: true)
             case .tiltY:
-                curved(&ctx, from: pt(22, 30), ctrl: pt(50, -14), to: pt(78, 30), width: 11, head: true, both: true)
+                curved(&ctx, from: pt(12, 26), ctrl: pt(50, -22), to: pt(88, 26), width: 11, head: true, both: true)
             case .twist:
-                curved(&ctx, from: pt(84, 40), ctrl: pt(82, 66), to: pt(54, 66), width: 12, head: true)
+                curved(&ctx, from: pt(90, 36), ctrl: pt(90, 72), to: pt(44, 70), width: 12, head: true)
             }
         }
     }
