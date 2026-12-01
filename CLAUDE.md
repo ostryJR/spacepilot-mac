@@ -24,7 +24,7 @@ Open-source user-space macOS driver for the 3Dconnexion SpacePilot Pro on Apple 
 
 ## Git
 - Branch per task (`feat/phase0-device-inventory` is the Phase 0 branch). Claude background jobs work in `.claude/worktrees/<name>` (git-ignored).
-- Remote: private `github.com/ostryJR/spacepilot-mac` (default branch `main`). Shipping (user's `/ship`) = ff-merge into `main` in the main checkout, then push.
+- Remote: private `github.com/ostryJR/spacepilot-mac` (default branch `main`). Shipping (user's `/shp`) = ff-merge into `main` in the main checkout, then push.
 
 ## Current status
 - Phase 0: inventory done (2026-12-01, `docs/device/`). Device 046d:c629 is high-speed, with IF0 = LCD (bulk OUT 0x02) and IF1 = HID (ID1 trans, ID2 rot as int16 ±500; ID3 31 buttons). Apple's HID driver owns it, not the 3Dconnexion DEXT. Seize works without permissions.
