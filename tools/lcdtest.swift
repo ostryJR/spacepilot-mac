@@ -7,13 +7,23 @@
 //   + 320×240 pixels, RGB565 little-endian, column-major (x outer, y inner)  →  154,112 bytes per frame.
 // Only the display frame is sent (no control/vendor requests). Uses Apple's public IOUSBHost API.
 //
-// usage: lcdtest [bars | text | solid R G B] [--listen SECONDS]
+// usage: lcdtest [bars | text | solid R G B] [--listen SECONDS] [--hid]
+//   --hid  also watch the HID interface (IF1) while listening: input reports and the vendor feature reports
+//          5–11, 19, 20 (read-only GET_REPORT every 100 ms). The daemon must be stopped (it seizes IF1);
+//          `make lcd-keys` does that and restarts it afterwards.
 
 import AppKit
 import Foundation
+import IOKit.hid
 import IOUSBHost
 
 setvbuf(stdout, nil, _IOLBF, 0)
+// HID-side state. Declared up here: top-level globals in main.swift are initialised in file order as the script runs.
+var hidManager: IOHIDManager?
+var hidDevice: IOHIDDevice?
+var lastFeature: [UInt32: [UInt8]] = [:]
+var hidStart = Date()
+
 let W = 320, H = 240
 var args = Array(CommandLine.arguments.dropFirst())
 func opt(_ n: String) -> String? {
@@ -22,6 +32,8 @@ func opt(_ n: String) -> String? {
     return args[i + 1]
 }
 let listen = Double(opt("--listen") ?? "0") ?? 0
+let watchHID = args.contains("--hid")
+args.removeAll { $0 == "--hid" }
 let mode = args.first ?? "bars"
 
 // MARK: - image → RGB565 column-major
@@ -131,22 +143,82 @@ do {
         // interrupt endpoints take async requests without a timeout (a sync request with timeout → kIOReturnBadArgument)
         let start = Date()
         var last: [UInt8] = []
+        var reads = 0
         func arm() {
-            try? inPipe.enqueueIORequest(with: kbuf, completionTimeout: 0) { status, n in
-                guard status == kIOReturnSuccess else { return }
-                let d = Array(UnsafeRawBufferPointer(start: kbuf.bytes, count: Int(n)))
-                if d != last {
-                    print(String(format: "%6.2f s  EP 0x81: ", Date().timeIntervalSince(start)) + d.map { String(format: "%02x", $0) }.joined(separator: " "))
-                    last = d
+            do {
+                try inPipe.enqueueIORequest(with: kbuf, completionTimeout: 0) { status, n in
+                    guard status == kIOReturnSuccess else {
+                        if status != kIOReturnAborted {
+                            print(String(format: "%6.2f s  EP 0x81 error 0x%08x; re-arming", Date().timeIntervalSince(start), UInt32(bitPattern: status)))
+                            arm()
+                        }
+                        return
+                    }
+                    reads += 1
+                    let d = Array(UnsafeRawBufferPointer(start: kbuf.bytes, count: Int(n)))
+                    if d != last {
+                        print(String(format: "%6.2f s  EP 0x81: ", Date().timeIntervalSince(start)) + d.map { String(format: "%02x", $0) }.joined(separator: " "))
+                        last = d
+                    }
+                    arm()
                 }
-                arm()
-            }
+            } catch { print("EP 0x81 enqueue failed: \(error)") }
         }
         queue.sync { arm() }
-        Thread.sleep(forTimeInterval: listen)
+        if watchHID { startHIDWatch(start) }
+        let end = Date().addingTimeInterval(listen)
+        var nextBeat = Date().addingTimeInterval(10)
+        while Date() < end {
+            RunLoop.main.run(until: min(end, Date().addingTimeInterval(0.1)))
+            if watchHID { pollFeatures(start) }
+            if Date() >= nextBeat {
+                print(String(format: "%6.2f s  …still listening (EP 0x81 completed reads: %d)", Date().timeIntervalSince(start), reads))
+                nextBeat = Date().addingTimeInterval(10)
+            }
+        }
+        print("done. EP 0x81 completed reads: \(reads)")
     }
     iface.destroy()
 } catch {
     print("USB error: \(error)")
     exit(1)
+}
+
+// MARK: - HID side (IF1): input reports + vendor feature reports
+
+
+func startHIDWatch(_ start: Date) {
+    hidStart = start
+    let m = IOHIDManagerCreate(kCFAllocatorDefault, IOOptionBits(kIOHIDOptionsTypeNone))
+    IOHIDManagerSetDeviceMatching(m, [kIOHIDVendorIDKey: 0x046d, kIOHIDProductIDKey: 0xc629] as CFDictionary)
+    IOHIDManagerRegisterInputReportWithTimeStampCallback(m, { _, _, _, _, id, report, len, _ in
+        let b = Array(UnsafeBufferPointer(start: report, count: len))
+        if id == 3 || (id != 1 && id != 2) {   // motion is noise here; show buttons and anything unexpected
+            print(String(format: "%6.2f s  HID input id %u: ", Date().timeIntervalSince(hidStart), id) + b.map { String(format: "%02x", $0) }.joined(separator: " "))
+        }
+    }, nil)
+    // keep the device from the matching callback (casting the CopyDevices set left a dangling reference)
+    IOHIDManagerRegisterDeviceMatchingCallback(m, { _, _, _, dev in hidDevice = dev }, nil)
+    IOHIDManagerScheduleWithRunLoop(m, CFRunLoopGetMain(), CFRunLoopMode.defaultMode.rawValue)
+    let r = IOHIDManagerOpen(m, IOOptionBits(kIOHIDOptionsTypeNone))
+    hidManager = m
+    RunLoop.main.run(until: Date().addingTimeInterval(0.3))   // let the matching callback run
+    print(String(format: "HID (IF1) open: 0x%08x, device %@", UInt32(bitPattern: r), hidDevice == nil ? "not found" : "found"))
+    if r != kIOReturnSuccess { print("  (is spp-daemon running? it seizes IF1; use `make lcd-keys`)") }
+}
+
+func pollFeatures(_ start: Date) {
+    guard let d = hidDevice else { return }
+    for id: UInt32 in [5, 6, 7, 8, 9, 10, 11, 19, 20] {
+        var buf = [UInt8](repeating: 0, count: 64)
+        var len = CFIndex(buf.count)
+        let r = IOHIDDeviceGetReport(d, kIOHIDReportTypeFeature, CFIndex(id), &buf, &len)
+        let v = r == kIOReturnSuccess ? Array(buf.prefix(len)) : [UInt8(0xEE)]
+        if lastFeature[id] != v {
+            let what = r == kIOReturnSuccess ? v.map { String(format: "%02x", $0) }.joined(separator: " ")
+                                             : String(format: "error 0x%08x", UInt32(bitPattern: r))
+            print(String(format: "%6.2f s  feature %2u: ", Date().timeIntervalSince(start), id) + what)
+            lastFeature[id] = v
+        }
+    }
 }

@@ -29,3 +29,20 @@ Results (2026-12-02, no user present):
    means the pixel order or byte order differs from the G19.
 2. While `make lcd-test` listens (60 s), press each key around the LCD (arrows, OK, Home, Back, LCD light, LCD menu)
    and note the order, to see whether they report on EP 0x81 once the LCD is being driven.
+
+## User check (2026-12-02 00:30) ✅ LCD output works
+
+The user confirms the LCD showed the **bars and the text test correctly**, so the G19 frame format (512-byte header +
+320×240 RGB565 LE, column-major) works unchanged on the SpacePilot Pro. `make lcd-test` with key presses showed nothing.
+
+## LCD-key probe v2 (`make lcd-keys`)
+
+`lcdtest --hid` now watches three paths while the user presses the keys around the LCD: EP 0x81 (with error printing and
+a heartbeat; the old version dropped errors silently), HID input reports, and the vendor **feature reports**
+5–11, 19, 20 polled with GET_REPORT every 100 ms (read-only). `make lcd-keys` stops the agent for the run and restarts it.
+Bug fixed on the way: in a script-style `main.swift`, globals declared *below* the top-level code are still uninitialised
+when that code calls functions using them (SIGSEGV at 0x10 in `pollFeatures`).
+
+First feature readings (at rest): 5/6/7/11 → error 0xe0005000 (not readable); 8 = 00×7; 9 = `7e 7c 83 7f 86 7f 80`;
+10 = `9f 9e a6 8f a7 a9 c0`; 19 = `14`; 20 = 14 × u16 (`01f8 01f0 020f 01ff 0218 01fe 0201 027c 0278 0298 023f 029c 02a7 0300`),
+which looks like calibration or sensor data.

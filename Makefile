@@ -85,7 +85,14 @@ $(BUILD)/lcdtest: tools/lcdtest.swift | $(BUILD)
 lcd-test: $(BUILD)/lcdtest
 	$(BUILD)/lcdtest $(or $(PATTERN),text) --listen 60
 
-.PHONY: lcd-test
+# LCD-key probe: stops the driver's LaunchAgent for 60 s (it seizes the HID interface), watches EP 0x81 + HID
+# input + vendor feature reports while you press the keys around the LCD, then restarts the agent.
+lcd-keys: $(BUILD)/lcdtest
+	-launchctl bootout gui/$$(id -u)/$(AGENT_LABEL)
+	$(BUILD)/lcdtest text --listen 60 --hid; rc=$$?; launchctl bootstrap gui/$$(id -u) "$(AGENT_PLIST)"; \
+	  echo "driver restarted"; exit $$rc
+
+.PHONY: lcd-test lcd-keys
 
 # ── Phase 4: menu bar settings app ─────────────────────────────────────────────
 APP        := $(BUILD)/SpacePilot Settings.app
