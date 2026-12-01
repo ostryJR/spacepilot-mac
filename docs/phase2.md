@@ -28,7 +28,7 @@
 ## Gate 2 checklist
 
 - [x] live motion and buttons are correct (`captures/daemon-live-20261201.log`, 923 frames; holding 5 gave "10", which confirms 1–5 held → 6–10)
-- [ ] the pointer doesn't move while the daemon runs (seize)
+- [x] the pointer doesn't move while the daemon runs (seize), confirmed by the user 2026-12-01
 - [x] unplug and replug → removed/attached (a flicker while plugging in), motion flows again
 - [x] runs as a LaunchAgent (installed 2026-12-01 22:12): seize OK, **no Input Monitoring prompt needed**
 - [ ] after a reboot the agent starts and streams; sleep and wake survive
