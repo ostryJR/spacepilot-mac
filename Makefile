@@ -41,7 +41,7 @@ read: all
 	$(BUILD)/hidraw read
 
 # ── Phase 2: spp-daemon ──────────────────────────────────────────────────────
-DAEMON_SRC := daemon/Model.swift daemon/Device.swift daemon/main.swift
+DAEMON_SRC := daemon/Model.swift daemon/Device.swift daemon/IPC.swift daemon/main.swift
 
 daemon: $(BUILD)/spp-daemon
 
@@ -76,6 +76,48 @@ agent-log:
 	tail -f "$(AGENT_LOG)"
 
 .PHONY: daemon daemon-test install-agent uninstall-agent agent-log
+
+# ── Phase 3: real 3DconnexionClient.framework ──────────────────────────────────
+FW          := $(BUILD)/fw/3DconnexionClient.framework
+
+framework: $(FW)
+
+$(FW): framework/client/client.c framework/stub/Info.plist.in Makefile
+	rm -rf $@ && mkdir -p $@/Versions/A/Resources
+	$(CC) -O2 -Wall -Wextra -arch arm64 -arch x86_64 -mmacosx-version-min=11.0 -dynamiclib \
+	  -fvisibility=hidden -install_name /Library/Frameworks/3DconnexionClient.framework/Versions/A/3DconnexionClient \
+	  -compatibility_version 1.0.0 -current_version 1.0.0 \
+	  -DSPP_FW_VERSION='"phase3-$(STUB_VERSION)"' -o $@/Versions/A/3DconnexionClient framework/client/client.c
+	sed -e 's/@VERSION@/$(STUB_VERSION)/' -e 's/@SHORT_VERSION@/$(STUB_SHORT)/' \
+	  -e 's/client-stub/client/' -e 's/Phase 1 logging stub/driver framework/' framework/stub/Info.plist.in \
+	  > $@/Versions/A/Resources/Info.plist
+	ln -s A $@/Versions/Current
+	ln -s Versions/Current/3DconnexionClient $@/3DconnexionClient
+	ln -s Versions/Current/Resources $@/Resources
+	codesign --force --sign - --timestamp=none $@
+
+$(BUILD)/fwtest: framework/client/fwtest.c | $(BUILD)
+	$(CC) -O2 -Wall -Wextra -Wno-four-char-constants -o $@ $< -framework CoreFoundation
+
+# End-to-end without the device or the installed agent: replay the Phase 0 capture over a test socket
+# into fwtest (registered like Fusion), at 4× speed.
+fwtest: framework daemon $(BUILD)/fwtest
+	rm -f $(BUILD)/fwtest.sock $(BUILD)/fwtest-fw.log
+	$(BUILD)/spp-daemon replay-serve docs/device/captures/capture-20261201-000413.jsonl \
+	  --socket $(CURDIR)/$(BUILD)/fwtest.sock --all-clients --rate 4 --config /dev/null & \
+	  sleep 0.5; SPP_SOCKET=$(CURDIR)/$(BUILD)/fwtest.sock SPP_FW_LOG=$(CURDIR)/$(BUILD)/fwtest-fw.log \
+	  $(BUILD)/fwtest $(FW)/3DconnexionClient 35; rc=$$?; wait; echo "── framework log:"; cat $(BUILD)/fwtest-fw.log; exit $$rc
+
+# Replaces our Phase 1 stub (or an empty slot) in /Library/Frameworks. Needs admin rights; never
+# touches a framework that isn't ours.
+install-framework: framework
+	@if [ -e "$(FW_INSTALL)" ] && ! /usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$(FW_INSTALL)/Resources/Info.plist" \
+	  2>/dev/null | grep -q '^io.github.ostryjr.spacepilot-mac'; then \
+	  echo "$(FW_INSTALL) is not ours (3DxWare?). Remove it with 3DconnexionUninstaller.app first."; exit 1; fi
+	sudo rm -rf "$(FW_INSTALL)" && sudo ditto "$(FW)" "$(FW_INSTALL)"
+	@echo "installed; restart Fusion. Log: ~/Library/Logs/spp-framework.log"
+
+.PHONY: framework fwtest install-framework
 
 # ── Phase 1: logging stub of 3DconnexionClient.framework ───────────────────────
 FW_NAME      := 3DconnexionClient.framework

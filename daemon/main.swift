@@ -1,12 +1,14 @@
 // spp-daemon: user-space driver core for the SpacePilot Pro (Phase 2 MVP).
 //
-//   spp-daemon run [--debug] [--no-seize] [--config FILE] [--duration S]
+//   spp-daemon run [--debug] [--no-seize] [--config FILE] [--duration S] [--socket PATH] [--all-clients]
 //   spp-daemon replay CAPTURE.jsonl [--config FILE]   feed a hidraw capture through parser + processing
+//   spp-daemon replay-serve CAPTURE.jsonl [--socket PATH] [--all-clients] [--rate X]
+//                                                     serve a recorded capture over IPC in real time (tests)
 //   spp-daemon selftest                               check the processing maths
 //   spp-daemon print-config [--config FILE]
 //
 // Logs go to stdout; as a LaunchAgent they land in ~/Library/Logs/spp-daemon.log.
-// IPC to the framework is Phase 3, and button actions are Phase 4.
+// Frames go to our 3DconnexionClient.framework over a Unix socket (IPC.swift). Button actions are Phase 4.
 
 import Foundation
 
@@ -26,6 +28,14 @@ func option(_ name: String) -> String? {
     return args[i + 1]
 }
 let configPath = option("--config") ?? Config.defaultPath
+let socketPath = option("--socket") ?? Wire.defaultSocketPath
+
+func startIPC() -> IPCServer {
+    let s = IPCServer(path: socketPath)
+    s.sendToAll = args.contains("--all-clients")
+    do { log(try s.start()) } catch { log("IPC disabled: \(error.localizedDescription)") }
+    return s
+}
 
 // MARK: - run
 
@@ -33,6 +43,7 @@ final class Daemon {
     var config: Config
     var parser = ReportParser()
     let device: SpaceDevice
+    let ipc = startIPC()
     let debug: Bool
     var lastPrint = Date.distantPast
     var lastOut = Frame()
@@ -61,7 +72,7 @@ final class Daemon {
             frames += 1
             let out = process(raw, config)
             lastOut = out
-            // Phase 3 will send `out` to the framework here.
+            ipc.send(motion: out)
             if debug, out.isZero || Date().timeIntervalSince(lastPrint) > 0.1 {
                 lastPrint = Date()
                 log("motion  \(describe(out))   raw \(describe(raw))")
@@ -70,6 +81,7 @@ final class Daemon {
             let pressed = new & ~old, released = old & ~new
             if pressed != 0 { log("button down \(buttonList(pressed))") }
             if released != 0 { log("button up   \(buttonList(released))") }
+            ipc.send(buttons: parser.current)
         }
     }
 
@@ -152,6 +164,53 @@ func replay(_ path: String) {
     print("button presses (\(presses.count)): \(presses.joined(separator: ", "))")
 }
 
+// MARK: - replay-serve (test the IPC + framework path without the device)
+
+func replayServe(_ path: String) {
+    guard let text = try? String(contentsOfFile: path, encoding: .utf8) else {
+        print("cannot read \(path)")
+        exit(1)
+    }
+    var items: [(t: Double, id: UInt32, bytes: [UInt8])] = []
+    for line in text.split(separator: "\n") {
+        guard let o = try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any],
+              let hex = o["hex"] as? String, let id = (o["id"] as? NSNumber)?.uint32Value,
+              let t = (o["t"] as? NSNumber)?.doubleValue else { continue }
+        var bytes = [UInt8]()
+        var i = hex.startIndex
+        while let j = hex.index(i, offsetBy: 2, limitedBy: hex.endIndex), i < hex.endIndex {
+            bytes.append(UInt8(hex[i..<j], radix: 16) ?? 0)
+            i = j
+        }
+        items.append((t, id, bytes))
+    }
+    let rate = Double(option("--rate") ?? "1") ?? 1
+    let ipc = startIPC()
+    let cfg = Config.load(configPath).0
+    log("replay-serve: \(items.count) reports at \(rate)× speed; waiting 2 s for clients")
+    Thread.detachNewThread {
+        Thread.sleep(forTimeInterval: 2)
+        var parser = ReportParser()
+        var sent = 0
+        for (k, it) in items.enumerated() {
+            if k > 0 { Thread.sleep(forTimeInterval: min(0.5, max(0, (it.t - items[k - 1].t) / rate))) }
+            let ev = parser.feed(id: it.id, bytes: it.bytes)
+            DispatchQueue.main.sync {
+                switch ev {
+                case .motion(let raw)?: ipc.send(motion: process(raw, cfg)); sent += 1
+                case .buttons?: ipc.send(buttons: parser.current)
+                default: break
+                }
+            }
+        }
+        DispatchQueue.main.async {
+            log("replay-serve done: \(sent) motion frames sent to \(ipc.clients.count) client(s)")
+            exit(0)
+        }
+    }
+    withExtendedLifetime(ipc) { CFRunLoopRun() }
+}
+
 // MARK: - selftest
 
 func selftest() -> Bool {
@@ -197,6 +256,9 @@ case "run": runDaemon()
 case "replay":
     guard let f = args.first else { print("usage: spp-daemon replay CAPTURE.jsonl"); exit(2) }
     replay(f)
+case "replay-serve":
+    guard let f = args.first else { print("usage: spp-daemon replay-serve CAPTURE.jsonl"); exit(2) }
+    replayServe(f)
 case "selftest": exit(selftest() ? 0 : 1)
 case "print-config": print(Config.load(configPath).0.json())
 default:
