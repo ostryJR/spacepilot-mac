@@ -1,0 +1,689 @@
+## com.3dconnexion.viewer  (root: /Applications/3Dconnexion)
+/Applications/3Dconnexion/Viewer.app
+/Applications/3Dconnexion/Viewer.app/Contents
+/Applications/3Dconnexion/Viewer.app/Contents/Info.plist
+/Applications/3Dconnexion/Viewer.app/Contents/MacOS
+/Applications/3Dconnexion/Viewer.app/Contents/MacOS/Viewer
+/Applications/3Dconnexion/Viewer.app/Contents/PkgInfo
+/Applications/3Dconnexion/Viewer.app/Contents/Resources
+/Applications/3Dconnexion/Viewer.app/Contents/Resources/AppIcon.icns
+/Applications/3Dconnexion/Viewer.app/Contents/Resources/Assets.car
+/Applications/3Dconnexion/Viewer.app/Contents/Resources/Base.lproj
+/Applications/3Dconnexion/Viewer.app/Contents/Resources/Base.lproj/MainMenu.nib
+/Applications/3Dconnexion/Viewer.app/Contents/Resources/Pivot_Point_v0.5b-3_95.png
+/Applications/3Dconnexion/Viewer.app/Contents/Resources/de.lproj
+/Applications/3Dconnexion/Viewer.app/Contents/Resources/de.lproj/Localizable.strings
+/Applications/3Dconnexion/Viewer.app/Contents/Resources/de.lproj/MainMenu.nib
+/Applications/3Dconnexion/Viewer.app/Contents/Resources/en.lproj
+/Applications/3Dconnexion/Viewer.app/Contents/Resources/en.lproj/InfoPlist.strings
+/Applications/3Dconnexion/Viewer.app/Contents/Resources/en.lproj/Localizable.strings
+/Applications/3Dconnexion/Viewer.app/Contents/Resources/fr.lproj
+/Applications/3Dconnexion/Viewer.app/Contents/Resources/fr.lproj/Localizable.strings
+/Applications/3Dconnexion/Viewer.app/Contents/Resources/fr.lproj/MainMenu.nib
+/Applications/3Dconnexion/Viewer.app/Contents/Resources/ja.lproj
+/Applications/3Dconnexion/Viewer.app/Contents/Resources/ja.lproj/Localizable.strings
+/Applications/3Dconnexion/Viewer.app/Contents/Resources/ja.lproj/MainMenu.nib
+/Applications/3Dconnexion/Viewer.app/Contents/Resources/zh_CN.lproj
+/Applications/3Dconnexion/Viewer.app/Contents/Resources/zh_CN.lproj/Localizable.strings
+/Applications/3Dconnexion/Viewer.app/Contents/Resources/zh_CN.lproj/MainMenu.nib
+/Applications/3Dconnexion/Viewer.app/Contents/_CodeSignature
+/Applications/3Dconnexion/Viewer.app/Contents/_CodeSignature/CodeResources
+/Applications/3Dconnexion/models
+/Applications/3Dconnexion/models/3DxHouse.mtl
+/Applications/3Dconnexion/models/3DxHouse.obj
+/Applications/3Dconnexion/models/Bicycle.mtl
+/Applications/3Dconnexion/models/Bicycle.obj
+/Applications/3Dconnexion/models/Turbine4.mtl
+/Applications/3Dconnexion/models/Turbine4.obj
+## com.3dconnexion.pairing  (root: /Applications/3Dconnexion)
+/Applications/3Dconnexion/3Dconnexion Pairing.app
+/Applications/3Dconnexion/3Dconnexion Pairing.app/Contents
+/Applications/3Dconnexion/3Dconnexion Pairing.app/Contents/Info.plist
+/Applications/3Dconnexion/3Dconnexion Pairing.app/Contents/MacOS
+/Applications/3Dconnexion/3Dconnexion Pairing.app/Contents/MacOS/3Dconnexion Pairing
+/Applications/3Dconnexion/3Dconnexion Pairing.app/Contents/PkgInfo
+/Applications/3Dconnexion/3Dconnexion Pairing.app/Contents/Resources
+/Applications/3Dconnexion/3Dconnexion Pairing.app/Contents/Resources/AboutWindow.nib
+/Applications/3Dconnexion/3Dconnexion Pairing.app/Contents/Resources/AboutWindow.nib/keyedobjects-101300.nib
+/Applications/3Dconnexion/3Dconnexion Pairing.app/Contents/Resources/AboutWindow.nib/keyedobjects.nib
+/Applications/3Dconnexion/3Dconnexion Pairing.app/Contents/Resources/AppIcon.icns
+/Applications/3Dconnexion/3Dconnexion Pairing.app/Contents/Resources/Assets.car
+/Applications/3Dconnexion/3Dconnexion Pairing.app/Contents/Resources/Base.lproj
+/Applications/3Dconnexion/3Dconnexion Pairing.app/Contents/Resources/Base.lproj/Credits.rtf
+/Applications/3Dconnexion/3Dconnexion Pairing.app/Contents/Resources/Base.lproj/InfoPlist.strings
+/Applications/3Dconnexion/3Dconnexion Pairing.app/Contents/Resources/Base.lproj/Localizable.strings
+/Applications/3Dconnexion/3Dconnexion Pairing.app/Contents/Resources/MainMenu.nib
+/Applications/3Dconnexion/3Dconnexion Pairing.app/Contents/Resources/MainMenu.nib/keyedobjects-101300.nib
+/Applications/3Dconnexion/3Dconnexion Pairing.app/Contents/Resources/MainMenu.nib/keyedobjects.nib
+/Applications/3Dconnexion/3Dconnexion Pairing.app/Contents/Resources/SMPSWindowController.nib
+/Applications/3Dconnexion/3Dconnexion Pairing.app/Contents/Resources/SMPSWindowController.nib/keyedobjects-101300.nib
+/Applications/3Dconnexion/3Dconnexion Pairing.app/Contents/Resources/SMPSWindowController.nib/keyedobjects.nib
+/Applications/3Dconnexion/3Dconnexion Pairing.app/Contents/Resources/SmartUI_icon_add_device_hover.png
+/Applications/3Dconnexion/3Dconnexion Pairing.app/Contents/Resources/URDeviceBox.nib
+/Applications/3Dconnexion/3Dconnexion Pairing.app/Contents/Resources/URDeviceBox.nib/keyedobjects-101300.nib
+/Applications/3Dconnexion/3Dconnexion Pairing.app/Contents/Resources/URDeviceBox.nib/keyedobjects.nib
+/Applications/3Dconnexion/3Dconnexion Pairing.app/Contents/Resources/WarningDialog.nib
+/Applications/3Dconnexion/3Dconnexion Pairing.app/Contents/Resources/WarningDialog.nib/keyedobjects-101300.nib
+/Applications/3Dconnexion/3Dconnexion Pairing.app/Contents/Resources/WarningDialog.nib/keyedobjects.nib
+/Applications/3Dconnexion/3Dconnexion Pairing.app/Contents/Resources/WarningDialogPermission.nib
+/Applications/3Dconnexion/3Dconnexion Pairing.app/Contents/Resources/WarningDialogPermission.nib/keyedobjects-101300.nib
+/Applications/3Dconnexion/3Dconnexion Pairing.app/Contents/Resources/WarningDialogPermission.nib/keyedobjects.nib
+/Applications/3Dconnexion/3Dconnexion Pairing.app/Contents/Resources/de.lproj
+/Applications/3Dconnexion/3Dconnexion Pairing.app/Contents/Resources/de.lproj/Credits.rtf
+/Applications/3Dconnexion/3Dconnexion Pairing.app/Contents/Resources/de.lproj/InfoPlist.strings
+/Applications/3Dconnexion/3Dconnexion Pairing.app/Contents/Resources/de.lproj/Localizable.strings
+/Applications/3Dconnexion/3Dconnexion Pairing.app/Contents/Resources/en.lproj
+/Applications/3Dconnexion/3Dconnexion Pairing.app/Contents/Resources/en.lproj/Credits.rtf
+/Applications/3Dconnexion/3Dconnexion Pairing.app/Contents/Resources/en.lproj/InfoPlist.strings
+/Applications/3Dconnexion/3Dconnexion Pairing.app/Contents/Resources/en.lproj/Localizable.strings
+/Applications/3Dconnexion/3Dconnexion Pairing.app/Contents/Resources/fr.lproj
+/Applications/3Dconnexion/3Dconnexion Pairing.app/Contents/Resources/fr.lproj/Credits.rtf
+/Applications/3Dconnexion/3Dconnexion Pairing.app/Contents/Resources/fr.lproj/InfoPlist.strings
+/Applications/3Dconnexion/3Dconnexion Pairing.app/Contents/Resources/fr.lproj/Localizable.strings
+/Applications/3Dconnexion/3Dconnexion Pairing.app/Contents/Resources/ja.lproj
+/Applications/3Dconnexion/3Dconnexion Pairing.app/Contents/Resources/ja.lproj/Credits.rtf
+/Applications/3Dconnexion/3Dconnexion Pairing.app/Contents/Resources/ja.lproj/InfoPlist.strings
+/Applications/3Dconnexion/3Dconnexion Pairing.app/Contents/Resources/ja.lproj/Localizable.strings
+/Applications/3Dconnexion/3Dconnexion Pairing.app/Contents/Resources/zh-Hans.lproj
+/Applications/3Dconnexion/3Dconnexion Pairing.app/Contents/Resources/zh-Hans.lproj/InfoPlist.strings
+/Applications/3Dconnexion/3Dconnexion Pairing.app/Contents/Resources/zh-Hans.lproj/Localizable.strings
+/Applications/3Dconnexion/3Dconnexion Pairing.app/Contents/_CodeSignature
+/Applications/3Dconnexion/3Dconnexion Pairing.app/Contents/_CodeSignature/CodeResources
+## com.3dconnexion.3dxsketchup  (root: /Users/Shared/3DxSketchUp)
+/Users/Shared/3DxSketchUp/SketchUp 2019
+/Users/Shared/3DxSketchUp/SketchUp 2019/3DxSketchUp
+/Users/Shared/3DxSketchUp/SketchUp 2019/3DxSketchUp/3DxSketchUp.bundle.plugin
+/Users/Shared/3DxSketchUp/SketchUp 2019/3DxSketchUp/3DxSketchUp.bundle.plugin/Contents
+/Users/Shared/3DxSketchUp/SketchUp 2019/3DxSketchUp/3DxSketchUp.bundle.plugin/Contents/Info.plist
+/Users/Shared/3DxSketchUp/SketchUp 2019/3DxSketchUp/3DxSketchUp.bundle.plugin/Contents/MacOS
+/Users/Shared/3DxSketchUp/SketchUp 2019/3DxSketchUp/3DxSketchUp.bundle.plugin/Contents/MacOS/3DxSketchUp.bundle
+/Users/Shared/3DxSketchUp/SketchUp 2019/3DxSketchUp/3DxSketchUp.bundle.plugin/Contents/_CodeSignature
+/Users/Shared/3DxSketchUp/SketchUp 2019/3DxSketchUp/3DxSketchUp.bundle.plugin/Contents/_CodeSignature/CodeResources
+/Users/Shared/3DxSketchUp/SketchUp 2019/3DxSketchUp/3DxSketchUp.susig
+/Users/Shared/3DxSketchUp/SketchUp 2019/3DxSketchUp/3DxSketchUpExt.rbe
+/Users/Shared/3DxSketchUp/SketchUp 2019/3DxSketchUp.rb
+/Users/Shared/3DxSketchUp/SketchUp 2020
+/Users/Shared/3DxSketchUp/SketchUp 2020/3DxSketchUp
+/Users/Shared/3DxSketchUp/SketchUp 2020/3DxSketchUp/3DxSketchUp.bundle.plugin
+/Users/Shared/3DxSketchUp/SketchUp 2020/3DxSketchUp/3DxSketchUp.bundle.plugin/Contents
+/Users/Shared/3DxSketchUp/SketchUp 2020/3DxSketchUp/3DxSketchUp.bundle.plugin/Contents/Info.plist
+/Users/Shared/3DxSketchUp/SketchUp 2020/3DxSketchUp/3DxSketchUp.bundle.plugin/Contents/MacOS
+/Users/Shared/3DxSketchUp/SketchUp 2020/3DxSketchUp/3DxSketchUp.bundle.plugin/Contents/MacOS/3DxSketchUp.bundle
+/Users/Shared/3DxSketchUp/SketchUp 2020/3DxSketchUp/3DxSketchUp.bundle.plugin/Contents/_CodeSignature
+/Users/Shared/3DxSketchUp/SketchUp 2020/3DxSketchUp/3DxSketchUp.bundle.plugin/Contents/_CodeSignature/CodeResources
+/Users/Shared/3DxSketchUp/SketchUp 2020/3DxSketchUp/3DxSketchUp.susig
+/Users/Shared/3DxSketchUp/SketchUp 2020/3DxSketchUp/3DxSketchUpExt.rbe
+/Users/Shared/3DxSketchUp/SketchUp 2020/3DxSketchUp.rb
+/Users/Shared/3DxSketchUp/SketchUp 2022
+/Users/Shared/3DxSketchUp/SketchUp 2022/3DxSketchUp
+/Users/Shared/3DxSketchUp/SketchUp 2022/3DxSketchUp/3DxSketchUp.bundle.plugin
+/Users/Shared/3DxSketchUp/SketchUp 2022/3DxSketchUp/3DxSketchUp.bundle.plugin/Contents
+/Users/Shared/3DxSketchUp/SketchUp 2022/3DxSketchUp/3DxSketchUp.bundle.plugin/Contents/Info.plist
+/Users/Shared/3DxSketchUp/SketchUp 2022/3DxSketchUp/3DxSketchUp.bundle.plugin/Contents/MacOS
+/Users/Shared/3DxSketchUp/SketchUp 2022/3DxSketchUp/3DxSketchUp.bundle.plugin/Contents/MacOS/3DxSketchUp.bundle
+/Users/Shared/3DxSketchUp/SketchUp 2022/3DxSketchUp/3DxSketchUp.bundle.plugin/Contents/Resources
+/Users/Shared/3DxSketchUp/SketchUp 2022/3DxSketchUp/3DxSketchUp.bundle.plugin/Contents/Resources/3dx_pivot.png
+/Users/Shared/3DxSketchUp/SketchUp 2022/3DxSketchUp/3DxSketchUp.bundle.plugin/Contents/_CodeSignature
+/Users/Shared/3DxSketchUp/SketchUp 2022/3DxSketchUp/3DxSketchUp.bundle.plugin/Contents/_CodeSignature/CodeResources
+/Users/Shared/3DxSketchUp/SketchUp 2022/3DxSketchUp/3DxSketchUp.susig
+/Users/Shared/3DxSketchUp/SketchUp 2022/3DxSketchUp/3DxSketchUpExt.rbe
+/Users/Shared/3DxSketchUp/SketchUp 2022/3DxSketchUp.rb
+/Users/Shared/3DxSketchUp/SketchUp 2024
+/Users/Shared/3DxSketchUp/SketchUp 2024/3DxSketchUp
+/Users/Shared/3DxSketchUp/SketchUp 2024/3DxSketchUp/3DxSketchUp.bundle.plugin
+/Users/Shared/3DxSketchUp/SketchUp 2024/3DxSketchUp/3DxSketchUp.bundle.plugin/Contents
+/Users/Shared/3DxSketchUp/SketchUp 2024/3DxSketchUp/3DxSketchUp.bundle.plugin/Contents/Info.plist
+/Users/Shared/3DxSketchUp/SketchUp 2024/3DxSketchUp/3DxSketchUp.bundle.plugin/Contents/MacOS
+/Users/Shared/3DxSketchUp/SketchUp 2024/3DxSketchUp/3DxSketchUp.bundle.plugin/Contents/MacOS/3DxSketchUp.bundle
+/Users/Shared/3DxSketchUp/SketchUp 2024/3DxSketchUp/3DxSketchUp.bundle.plugin/Contents/Resources
+/Users/Shared/3DxSketchUp/SketchUp 2024/3DxSketchUp/3DxSketchUp.bundle.plugin/Contents/Resources/3dx_pivot.png
+/Users/Shared/3DxSketchUp/SketchUp 2024/3DxSketchUp/3DxSketchUp.bundle.plugin/Contents/_CodeSignature
+/Users/Shared/3DxSketchUp/SketchUp 2024/3DxSketchUp/3DxSketchUp.bundle.plugin/Contents/_CodeSignature/CodeResources
+/Users/Shared/3DxSketchUp/SketchUp 2024/3DxSketchUp/3DxSketchUp.susig
+/Users/Shared/3DxSketchUp/SketchUp 2024/3DxSketchUp/3DxSketchUpExt.rbe
+/Users/Shared/3DxSketchUp/SketchUp 2024/3DxSketchUp.rb
+/Users/Shared/3DxSketchUp/SketchUp 2027
+/Users/Shared/3DxSketchUp/SketchUp 2027/3DxSketchUp
+/Users/Shared/3DxSketchUp/SketchUp 2027/3DxSketchUp/3DxSketchUp.bundle.plugin
+/Users/Shared/3DxSketchUp/SketchUp 2027/3DxSketchUp/3DxSketchUp.bundle.plugin/Contents
+/Users/Shared/3DxSketchUp/SketchUp 2027/3DxSketchUp/3DxSketchUp.bundle.plugin/Contents/Info.plist
+/Users/Shared/3DxSketchUp/SketchUp 2027/3DxSketchUp/3DxSketchUp.bundle.plugin/Contents/MacOS
+/Users/Shared/3DxSketchUp/SketchUp 2027/3DxSketchUp/3DxSketchUp.bundle.plugin/Contents/MacOS/3DxSketchUp.bundle
+/Users/Shared/3DxSketchUp/SketchUp 2027/3DxSketchUp/3DxSketchUp.bundle.plugin/Contents/Resources
+/Users/Shared/3DxSketchUp/SketchUp 2027/3DxSketchUp/3DxSketchUp.bundle.plugin/Contents/Resources/3dx_pivot.png
+/Users/Shared/3DxSketchUp/SketchUp 2027/3DxSketchUp/3DxSketchUp.bundle.plugin/Contents/_CodeSignature
+/Users/Shared/3DxSketchUp/SketchUp 2027/3DxSketchUp/3DxSketchUp.bundle.plugin/Contents/_CodeSignature/CodeResources
+/Users/Shared/3DxSketchUp/SketchUp 2027/3DxSketchUp/3DxSketchUp.susig
+/Users/Shared/3DxSketchUp/SketchUp 2027/3DxSketchUp/3DxSketchUpExt.rbe
+/Users/Shared/3DxSketchUp/SketchUp 2027/3DxSketchUp.rb
+## com.3dconnexion.plugin.3dxcinema4d  (root: /Users/Shared/3DxCinema4D_temp)
+/Users/Shared/3DxCinema4D_temp/3DxCinema4D
+/Users/Shared/3DxCinema4D_temp/3DxCinema4D/2023
+/Users/Shared/3DxCinema4D_temp/3DxCinema4D/2023/3DxCinema4D
+/Users/Shared/3DxCinema4D_temp/3DxCinema4D/2023/3DxCinema4D/3DxCinema4D.xlib
+/Users/Shared/3DxCinema4D_temp/3DxCinema4D/2023/3DxCinema4D/3dx_pivot_mirrored.png
+/Users/Shared/3DxCinema4D_temp/3DxCinema4D/2024
+/Users/Shared/3DxCinema4D_temp/3DxCinema4D/2024/3DxCinema4D
+/Users/Shared/3DxCinema4D_temp/3DxCinema4D/2024/3DxCinema4D/3DxCinema4D.xlib
+/Users/Shared/3DxCinema4D_temp/3DxCinema4D/2024/3DxCinema4D/3dx_pivot_mirrored.png
+/Users/Shared/3DxCinema4D_temp/3DxCinema4D/2025
+/Users/Shared/3DxCinema4D_temp/3DxCinema4D/2025/3DxCinema4D
+/Users/Shared/3DxCinema4D_temp/3DxCinema4D/2025/3DxCinema4D/3DxCinema4D.xlib
+/Users/Shared/3DxCinema4D_temp/3DxCinema4D/2025/3DxCinema4D/3dx_pivot_mirrored.png
+/Users/Shared/3DxCinema4D_temp/3DxCinema4D/2026
+/Users/Shared/3DxCinema4D_temp/3DxCinema4D/2026/3DxCinema4D
+/Users/Shared/3DxCinema4D_temp/3DxCinema4D/2026/3DxCinema4D/3DxCinema4D.xlib
+/Users/Shared/3DxCinema4D_temp/3DxCinema4D/2026/3DxCinema4D/3dx_pivot_mirrored.png
+/Users/Shared/3DxCinema4D_temp/3DxCinema4D/2027
+/Users/Shared/3DxCinema4D_temp/3DxCinema4D/2027/3DxCinema4D
+/Users/Shared/3DxCinema4D_temp/3DxCinema4D/2027/3DxCinema4D/3DxCinema4D.xlib
+/Users/Shared/3DxCinema4D_temp/3DxCinema4D/2027/3DxCinema4D/3dx_pivot_mirrored.png
+## com.3dconnexion.pluginpkg.installer  (root: /Applications/3Dconnexion)
+/Applications/3Dconnexion/._Install 3Dconnexion plug-ins.pkg
+/Applications/3Dconnexion/Install 3Dconnexion plug-ins.pkg
+## com.3dconnexion.Trainer  (root: /Applications/3Dconnexion)
+/Applications/3Dconnexion/Trainer.app
+/Applications/3Dconnexion/Trainer.app/Contents
+/Applications/3Dconnexion/Trainer.app/Contents/Info.plist
+/Applications/3Dconnexion/Trainer.app/Contents/MacOS
+/Applications/3Dconnexion/Trainer.app/Contents/MacOS/Trainer
+/Applications/3Dconnexion/Trainer.app/Contents/PkgInfo
+/Applications/3Dconnexion/Trainer.app/Contents/Resources
+/Applications/3Dconnexion/Trainer.app/Contents/Resources/1-en.png
+/Applications/3Dconnexion/Trainer.app/Contents/Resources/2-en.png
+/Applications/3Dconnexion/Trainer.app/Contents/Resources/3-en.png
+/Applications/3Dconnexion/Trainer.app/Contents/Resources/3DxLogo.png
+/Applications/3Dconnexion/Trainer.app/Contents/Resources/3dgame1.bin
+/Applications/3Dconnexion/Trainer.app/Contents/Resources/3dgame2.bin
+/Applications/3Dconnexion/Trainer.app/Contents/Resources/3dgame3.bin
+/Applications/3Dconnexion/Trainer.app/Contents/Resources/4-en.png
+/Applications/3Dconnexion/Trainer.app/Contents/Resources/5-en.png
+/Applications/3Dconnexion/Trainer.app/Contents/Resources/6-en.png
+/Applications/3Dconnexion/Trainer.app/Contents/Resources/7-en.png
+/Applications/3Dconnexion/Trainer.app/Contents/Resources/AllActive.wav
+/Applications/3Dconnexion/Trainer.app/Contents/Resources/AppIcon.icns
+/Applications/3Dconnexion/Trainer.app/Contents/Resources/Assets.car
+/Applications/3Dconnexion/Trainer.app/Contents/Resources/Congratulations-en.bmp
+/Applications/3Dconnexion/Trainer.app/Contents/Resources/English.lproj
+/Applications/3Dconnexion/Trainer.app/Contents/Resources/English.lproj/InfoPlist.strings
+/Applications/3Dconnexion/Trainer.app/Contents/Resources/English.lproj/Localizable.strings
+/Applications/3Dconnexion/Trainer.app/Contents/Resources/English.lproj/MainMenu.nib
+/Applications/3Dconnexion/Trainer.app/Contents/Resources/Finish.wav
+/Applications/3Dconnexion/Trainer.app/Contents/Resources/PanFB.wav
+/Applications/3Dconnexion/Trainer.app/Contents/Resources/PanLR.wav
+/Applications/3Dconnexion/Trainer.app/Contents/Resources/PanUD.wav
+/Applications/3Dconnexion/Trainer.app/Contents/Resources/RotX.wav
+/Applications/3Dconnexion/Trainer.app/Contents/Resources/RotY.wav
+/Applications/3Dconnexion/Trainer.app/Contents/Resources/RotZ.wav
+/Applications/3Dconnexion/Trainer.app/Contents/Resources/SpaceBall-AllActive.png
+/Applications/3Dconnexion/Trainer.app/Contents/Resources/SpaceBall-PanLR.png
+/Applications/3Dconnexion/Trainer.app/Contents/Resources/SpaceBall-PanUD.png
+/Applications/3Dconnexion/Trainer.app/Contents/Resources/SpaceBall-RotX.png
+/Applications/3Dconnexion/Trainer.app/Contents/Resources/SpaceBall-RotY.png
+/Applications/3Dconnexion/Trainer.app/Contents/Resources/SpaceBall-RotZ.png
+/Applications/3Dconnexion/Trainer.app/Contents/Resources/SpaceBall-Zoom.png
+/Applications/3Dconnexion/Trainer.app/Contents/Resources/Trainer-175x312.png
+/Applications/3Dconnexion/Trainer.app/Contents/Resources/dialog_info_FB.bmp
+/Applications/3Dconnexion/Trainer.app/Contents/Resources/dialog_info_LR.bmp
+/Applications/3Dconnexion/Trainer.app/Contents/Resources/getting_started.png
+/Applications/3Dconnexion/Trainer.app/Contents/Resources/guy_proficiency_0.bmp
+/Applications/3Dconnexion/Trainer.app/Contents/Resources/guy_proficiency_1.bmp
+/Applications/3Dconnexion/Trainer.app/Contents/Resources/guy_proficiency_2.bmp
+/Applications/3Dconnexion/Trainer.app/Contents/Resources/guy_proficiency_3.bmp
+/Applications/3Dconnexion/Trainer.app/Contents/Resources/info_guy.bmp
+/Applications/3Dconnexion/Trainer.app/Contents/Resources/info_match.bmp
+/Applications/3Dconnexion/Trainer.app/Contents/Resources/matchthis.bmp
+/Applications/3Dconnexion/Trainer.app/Contents/Resources/proficiency_level_0.png
+/Applications/3Dconnexion/Trainer.app/Contents/Resources/proficiency_level_1.png
+/Applications/3Dconnexion/Trainer.app/Contents/Resources/proficiency_level_2.png
+/Applications/3Dconnexion/Trainer.app/Contents/Resources/proficiency_level_3.png
+/Applications/3Dconnexion/Trainer.app/Contents/Resources/thumb.bmp
+/Applications/3Dconnexion/Trainer.app/Contents/_CodeSignature
+/Applications/3Dconnexion/Trainer.app/Contents/_CodeSignature/CodeResources
+## com.3dconnexion.3dxwaremacinfo.installer  (root: /Library/Application Support)
+/Library/Application Support/3Dconnexion
+/Library/Application Support/3Dconnexion/3DxWare
+/Library/Application Support/3Dconnexion/3DxWare/3DxWare.plist
+## com.3dconnexion.3dxunreal  (root: /Library/Application Support/3Dconnexion/Plugins/3DxUnreal)
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/LicenseAgreement.txt
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/ReadMe.txt
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_4.27
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_4.27/3Dconnexion
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_4.27/3Dconnexion/TDxUnrealEditor
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_4.27/3Dconnexion/TDxUnrealEditor/Binaries
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_4.27/3Dconnexion/TDxUnrealEditor/Binaries/Mac
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_4.27/3Dconnexion/TDxUnrealEditor/Binaries/Mac/UE4Editor-TDxUnrealEditor.dylib
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_4.27/3Dconnexion/TDxUnrealEditor/Binaries/Mac/UE4Editor.modules
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_4.27/3Dconnexion/TDxUnrealEditor/Content
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_4.27/3Dconnexion/TDxUnrealEditor/Content/3dx_pivot.png
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_4.27/3Dconnexion/TDxUnrealEditor/Resources
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_4.27/3Dconnexion/TDxUnrealEditor/Resources/Icon128.png
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_4.27/3Dconnexion/TDxUnrealEditor/Source
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_4.27/3Dconnexion/TDxUnrealEditor/Source/TDxUnrealEditor
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_4.27/3Dconnexion/TDxUnrealEditor/Source/TDxUnrealEditor/TDxUnrealEditor.Build.cs
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_4.27/3Dconnexion/TDxUnrealEditor/TDxUnrealEditor.uplugin
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.0
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.0/3Dconnexion
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.0/3Dconnexion/TDxUnrealEditor
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.0/3Dconnexion/TDxUnrealEditor/Binaries
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.0/3Dconnexion/TDxUnrealEditor/Binaries/Mac
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.0/3Dconnexion/TDxUnrealEditor/Binaries/Mac/UnrealEditor-TDxUnrealEditor.dylib
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.0/3Dconnexion/TDxUnrealEditor/Binaries/Mac/UnrealEditor.modules
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.0/3Dconnexion/TDxUnrealEditor/Content
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.0/3Dconnexion/TDxUnrealEditor/Content/3dx_pivot.png
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.0/3Dconnexion/TDxUnrealEditor/Resources
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.0/3Dconnexion/TDxUnrealEditor/Resources/Icon128.png
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.0/3Dconnexion/TDxUnrealEditor/Source
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.0/3Dconnexion/TDxUnrealEditor/Source/TDxUnrealEditor
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.0/3Dconnexion/TDxUnrealEditor/Source/TDxUnrealEditor/TDxUnrealEditor.Build.cs
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.0/3Dconnexion/TDxUnrealEditor/TDxUnrealEditor.uplugin
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.1
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.1/3Dconnexion
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.1/3Dconnexion/TDxUnrealEditor
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.1/3Dconnexion/TDxUnrealEditor/Binaries
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.1/3Dconnexion/TDxUnrealEditor/Binaries/Mac
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.1/3Dconnexion/TDxUnrealEditor/Binaries/Mac/UnrealEditor-TDxUnrealEditor.dylib
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.1/3Dconnexion/TDxUnrealEditor/Binaries/Mac/UnrealEditor.modules
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.1/3Dconnexion/TDxUnrealEditor/Content
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.1/3Dconnexion/TDxUnrealEditor/Content/3dx_pivot.png
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.1/3Dconnexion/TDxUnrealEditor/Resources
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.1/3Dconnexion/TDxUnrealEditor/Resources/Icon128.png
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.1/3Dconnexion/TDxUnrealEditor/Source
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.1/3Dconnexion/TDxUnrealEditor/Source/TDxUnrealEditor
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.1/3Dconnexion/TDxUnrealEditor/Source/TDxUnrealEditor/TDxUnrealEditor.Build.cs
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.1/3Dconnexion/TDxUnrealEditor/TDxUnrealEditor.uplugin
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.2
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.2/3Dconnexion
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.2/3Dconnexion/TDxUnrealEditor
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.2/3Dconnexion/TDxUnrealEditor/Binaries
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.2/3Dconnexion/TDxUnrealEditor/Binaries/Mac
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.2/3Dconnexion/TDxUnrealEditor/Binaries/Mac/UnrealEditor-TDxUnrealEditor.dylib
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.2/3Dconnexion/TDxUnrealEditor/Binaries/Mac/UnrealEditor.modules
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.2/3Dconnexion/TDxUnrealEditor/Content
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.2/3Dconnexion/TDxUnrealEditor/Content/3dx_pivot.png
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.2/3Dconnexion/TDxUnrealEditor/Resources
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.2/3Dconnexion/TDxUnrealEditor/Resources/Icon128.png
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.2/3Dconnexion/TDxUnrealEditor/Source
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.2/3Dconnexion/TDxUnrealEditor/Source/TDxUnrealEditor
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.2/3Dconnexion/TDxUnrealEditor/Source/TDxUnrealEditor/TDxUnrealEditor.Build.cs
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.2/3Dconnexion/TDxUnrealEditor/TDxUnrealEditor.uplugin
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.3
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.3/3Dconnexion
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.3/3Dconnexion/TDxUnrealEditor
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.3/3Dconnexion/TDxUnrealEditor/Binaries
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.3/3Dconnexion/TDxUnrealEditor/Binaries/Mac
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.3/3Dconnexion/TDxUnrealEditor/Binaries/Mac/UnrealEditor-TDxUnrealEditor.dylib
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.3/3Dconnexion/TDxUnrealEditor/Binaries/Mac/UnrealEditor.modules
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.3/3Dconnexion/TDxUnrealEditor/Content
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.3/3Dconnexion/TDxUnrealEditor/Content/3dx_pivot.png
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.3/3Dconnexion/TDxUnrealEditor/Resources
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.3/3Dconnexion/TDxUnrealEditor/Resources/Icon128.png
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.3/3Dconnexion/TDxUnrealEditor/Source
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.3/3Dconnexion/TDxUnrealEditor/Source/TDxUnrealEditor
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.3/3Dconnexion/TDxUnrealEditor/Source/TDxUnrealEditor/TDxUnrealEditor.Build.cs
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.3/3Dconnexion/TDxUnrealEditor/TDxUnrealEditor.uplugin
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.4
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.4/3Dconnexion
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.4/3Dconnexion/TDxUnrealEditor
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.4/3Dconnexion/TDxUnrealEditor/Binaries
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.4/3Dconnexion/TDxUnrealEditor/Binaries/Mac
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.4/3Dconnexion/TDxUnrealEditor/Binaries/Mac/UnrealEditor-TDxUnrealEditor.dylib
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.4/3Dconnexion/TDxUnrealEditor/Binaries/Mac/UnrealEditor.modules
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.4/3Dconnexion/TDxUnrealEditor/Content
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.4/3Dconnexion/TDxUnrealEditor/Content/3dx_pivot.png
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.4/3Dconnexion/TDxUnrealEditor/Resources
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.4/3Dconnexion/TDxUnrealEditor/Resources/Icon128.png
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.4/3Dconnexion/TDxUnrealEditor/Source
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.4/3Dconnexion/TDxUnrealEditor/Source/TDxUnrealEditor
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.4/3Dconnexion/TDxUnrealEditor/Source/TDxUnrealEditor/TDxUnrealEditor.Build.cs
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.4/3Dconnexion/TDxUnrealEditor/TDxUnrealEditor.uplugin
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.5
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.5/3Dconnexion
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.5/3Dconnexion/TDxUnrealEditor
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.5/3Dconnexion/TDxUnrealEditor/Binaries
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.5/3Dconnexion/TDxUnrealEditor/Binaries/Mac
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.5/3Dconnexion/TDxUnrealEditor/Binaries/Mac/UnrealEditor-TDxUnrealEditor.dylib
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.5/3Dconnexion/TDxUnrealEditor/Binaries/Mac/UnrealEditor.modules
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.5/3Dconnexion/TDxUnrealEditor/Content
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.5/3Dconnexion/TDxUnrealEditor/Content/3dx_pivot.png
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.5/3Dconnexion/TDxUnrealEditor/Resources
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.5/3Dconnexion/TDxUnrealEditor/Resources/Icon128.png
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.5/3Dconnexion/TDxUnrealEditor/Source
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.5/3Dconnexion/TDxUnrealEditor/Source/TDxUnrealEditor
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.5/3Dconnexion/TDxUnrealEditor/Source/TDxUnrealEditor/TDxUnrealEditor.Build.cs
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.5/3Dconnexion/TDxUnrealEditor/TDxUnrealEditor.uplugin
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.6
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.6/3Dconnexion
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.6/3Dconnexion/TDxUnrealEditor
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.6/3Dconnexion/TDxUnrealEditor/Binaries
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.6/3Dconnexion/TDxUnrealEditor/Binaries/Mac
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.6/3Dconnexion/TDxUnrealEditor/Binaries/Mac/UnrealEditor-TDxUnrealEditor.dylib
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.6/3Dconnexion/TDxUnrealEditor/Binaries/Mac/UnrealEditor.modules
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.6/3Dconnexion/TDxUnrealEditor/Content
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.6/3Dconnexion/TDxUnrealEditor/Content/3dx_pivot.png
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.6/3Dconnexion/TDxUnrealEditor/Resources
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.6/3Dconnexion/TDxUnrealEditor/Resources/Icon128.png
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.6/3Dconnexion/TDxUnrealEditor/Source
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.6/3Dconnexion/TDxUnrealEditor/Source/TDxUnrealEditor
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.6/3Dconnexion/TDxUnrealEditor/Source/TDxUnrealEditor/TDxUnrealEditor.Build.cs
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.6/3Dconnexion/TDxUnrealEditor/TDxUnrealEditor.uplugin
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.7
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.7/3Dconnexion
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.7/3Dconnexion/TDxUnrealEditor
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.7/3Dconnexion/TDxUnrealEditor/Binaries
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.7/3Dconnexion/TDxUnrealEditor/Binaries/Mac
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.7/3Dconnexion/TDxUnrealEditor/Binaries/Mac/UnrealEditor-TDxUnrealEditor.dylib
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.7/3Dconnexion/TDxUnrealEditor/Binaries/Mac/UnrealEditor.modules
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.7/3Dconnexion/TDxUnrealEditor/Content
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.7/3Dconnexion/TDxUnrealEditor/Content/3dx_pivot.png
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.7/3Dconnexion/TDxUnrealEditor/Resources
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.7/3Dconnexion/TDxUnrealEditor/Resources/Icon128.png
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.7/3Dconnexion/TDxUnrealEditor/Source
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.7/3Dconnexion/TDxUnrealEditor/Source/TDxUnrealEditor
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.7/3Dconnexion/TDxUnrealEditor/Source/TDxUnrealEditor/TDxUnrealEditor.Build.cs
+/Library/Application Support/3Dconnexion/Plugins/3DxUnreal/UE_5.7/3Dconnexion/TDxUnrealEditor/TDxUnrealEditor.uplugin
+## com.3dconnexion.driver.installcheck  (root: /Users/Shared/3DxInstallCheck)
+/Users/Shared/3DxInstallCheck/._Install 3Dconnexion software.pkg
+/Users/Shared/3DxInstallCheck/3DxInstallCheck.app
+/Users/Shared/3DxInstallCheck/3DxInstallCheck.app/Contents
+/Users/Shared/3DxInstallCheck/3DxInstallCheck.app/Contents/Info.plist
+/Users/Shared/3DxInstallCheck/3DxInstallCheck.app/Contents/MacOS
+/Users/Shared/3DxInstallCheck/3DxInstallCheck.app/Contents/MacOS/3DxInstallCheck
+/Users/Shared/3DxInstallCheck/3DxInstallCheck.app/Contents/PkgInfo
+/Users/Shared/3DxInstallCheck/3DxInstallCheck.app/Contents/Resources
+/Users/Shared/3DxInstallCheck/3DxInstallCheck.app/Contents/Resources/Assets.car
+/Users/Shared/3DxInstallCheck/3DxInstallCheck.app/Contents/Resources/Base.lproj
+/Users/Shared/3DxInstallCheck/3DxInstallCheck.app/Contents/Resources/Base.lproj/MainMenu.nib
+/Users/Shared/3DxInstallCheck/3DxInstallCheck.app/Contents/Resources/en.lproj
+/Users/Shared/3DxInstallCheck/3DxInstallCheck.app/Contents/Resources/en.lproj/Localizable.strings
+/Users/Shared/3DxInstallCheck/3DxInstallCheck.app/Contents/Resources/en.lproj/MainMenu.nib
+/Users/Shared/3DxInstallCheck/3DxInstallCheck.app/Contents/Resources/postinstall
+/Users/Shared/3DxInstallCheck/3DxInstallCheck.app/Contents/Resources/preinstall
+/Users/Shared/3DxInstallCheck/3DxInstallCheck.app/Contents/_CodeSignature
+/Users/Shared/3DxInstallCheck/3DxInstallCheck.app/Contents/_CodeSignature/CodeResources
+/Users/Shared/3DxInstallCheck/Install 3Dconnexion software.pkg
+## com.3dconnexion.puzzle  (root: /Applications/3Dconnexion)
+/Applications/3Dconnexion/Puzzle.app
+/Applications/3Dconnexion/Puzzle.app/Contents
+/Applications/3Dconnexion/Puzzle.app/Contents/Info.plist
+/Applications/3Dconnexion/Puzzle.app/Contents/MacOS
+/Applications/3Dconnexion/Puzzle.app/Contents/MacOS/Puzzle
+/Applications/3Dconnexion/Puzzle.app/Contents/PkgInfo
+/Applications/3Dconnexion/Puzzle.app/Contents/Resources
+/Applications/3Dconnexion/Puzzle.app/Contents/Resources/AppIcon.icns
+/Applications/3Dconnexion/Puzzle.app/Contents/Resources/Assets.car
+/Applications/3Dconnexion/Puzzle.app/Contents/Resources/English.lproj
+/Applications/3Dconnexion/Puzzle.app/Contents/Resources/English.lproj/InfoPlist.strings
+/Applications/3Dconnexion/Puzzle.app/Contents/Resources/English.lproj/Localizable.strings
+/Applications/3Dconnexion/Puzzle.app/Contents/Resources/English.lproj/MainMenu.nib
+/Applications/3Dconnexion/Puzzle.app/Contents/Resources/French.lproj
+/Applications/3Dconnexion/Puzzle.app/Contents/Resources/French.lproj/Localizable.strings
+/Applications/3Dconnexion/Puzzle.app/Contents/Resources/French.lproj/MainMenu.nib
+/Applications/3Dconnexion/Puzzle.app/Contents/Resources/German.lproj
+/Applications/3Dconnexion/Puzzle.app/Contents/Resources/German.lproj/Localizable.strings
+/Applications/3Dconnexion/Puzzle.app/Contents/Resources/German.lproj/MainMenu.nib
+/Applications/3Dconnexion/Puzzle.app/Contents/Resources/Japanese.lproj
+/Applications/3Dconnexion/Puzzle.app/Contents/Resources/Japanese.lproj/Localizable.strings
+/Applications/3Dconnexion/Puzzle.app/Contents/Resources/Japanese.lproj/MainMenu.nib
+/Applications/3Dconnexion/Puzzle.app/Contents/Resources/zh_CN.lproj
+/Applications/3Dconnexion/Puzzle.app/Contents/Resources/zh_CN.lproj/Localizable.strings
+/Applications/3Dconnexion/Puzzle.app/Contents/Resources/zh_CN.lproj/MainMenu.nib
+/Applications/3Dconnexion/Puzzle.app/Contents/_CodeSignature
+/Applications/3Dconnexion/Puzzle.app/Contents/_CodeSignature/CodeResources
+## com.3dconnexion.3dxmaya  (root: /Users/Shared/3DxMaya)
+/Users/Shared/3DxMaya/Contents
+/Users/Shared/3DxMaya/Contents/2020
+/Users/Shared/3DxMaya/Contents/2020/3DxMaya.bundle
+/Users/Shared/3DxMaya/Contents/2022
+/Users/Shared/3DxMaya/Contents/2022/3DxMaya.bundle
+/Users/Shared/3DxMaya/Contents/2023
+/Users/Shared/3DxMaya/Contents/2023/3DxMaya.bundle
+/Users/Shared/3DxMaya/Contents/2024
+/Users/Shared/3DxMaya/Contents/2024/3DxMaya.bundle
+/Users/Shared/3DxMaya/Contents/2025
+/Users/Shared/3DxMaya/Contents/2025/3DxMaya.bundle
+/Users/Shared/3DxMaya/Contents/2026
+/Users/Shared/3DxMaya/Contents/2026/3DxMaya.bundle
+/Users/Shared/3DxMaya/Contents/2027
+/Users/Shared/3DxMaya/Contents/2027/3DxMaya.bundle
+/Users/Shared/3DxMaya/Contents/docs
+/Users/Shared/3DxMaya/Contents/docs/index.html
+/Users/Shared/3DxMaya/Contents/icons
+/Users/Shared/3DxMaya/Contents/icons/3DxPivot.png
+/Users/Shared/3DxMaya/Contents/icons/3dxicon.icns
+/Users/Shared/3DxMaya/Contents/icons/3dxicon.ico
+/Users/Shared/3DxMaya/Contents/scripts
+/Users/Shared/3DxMaya/Contents/scripts/3DxMaya_load.mel
+/Users/Shared/3DxMaya/Contents/scripts/C3Dconnexion.mel
+/Users/Shared/3DxMaya/PackageContents.xml
+## com.3dconnexion.3dxphotoshop.installer  (root: /Users/Shared)
+/Users/Shared/3DConnexion Photoshop Installer
+/Users/Shared/3DConnexion Photoshop Installer/Adobe Photoshop 2021
+/Users/Shared/3DConnexion Photoshop Installer/Adobe Photoshop 2021/3Dconnexion
+/Users/Shared/3DConnexion Photoshop Installer/Adobe Photoshop 2021/3Dconnexion/3DxPhotoshop2021.plugin
+/Users/Shared/3DConnexion Photoshop Installer/Adobe Photoshop 2021/3Dconnexion/3DxPhotoshop2021.plugin/Contents
+/Users/Shared/3DConnexion Photoshop Installer/Adobe Photoshop 2021/3Dconnexion/3DxPhotoshop2021.plugin/Contents/Info.plist
+/Users/Shared/3DConnexion Photoshop Installer/Adobe Photoshop 2021/3Dconnexion/3DxPhotoshop2021.plugin/Contents/MacOS
+/Users/Shared/3DConnexion Photoshop Installer/Adobe Photoshop 2021/3Dconnexion/3DxPhotoshop2021.plugin/Contents/MacOS/3DxPhotoshop2021
+/Users/Shared/3DConnexion Photoshop Installer/Adobe Photoshop 2021/3Dconnexion/3DxPhotoshop2021.plugin/Contents/PkgInfo
+/Users/Shared/3DConnexion Photoshop Installer/Adobe Photoshop 2021/3Dconnexion/3DxPhotoshop2021.plugin/Contents/Resources
+/Users/Shared/3DConnexion Photoshop Installer/Adobe Photoshop 2021/3Dconnexion/3DxPhotoshop2021.plugin/Contents/Resources/3DxPhotoshop2021.rsrc
+/Users/Shared/3DConnexion Photoshop Installer/Adobe Photoshop 2021/3Dconnexion/3DxPhotoshop2021.plugin/Contents/_CodeSignature
+/Users/Shared/3DConnexion Photoshop Installer/Adobe Photoshop 2021/3Dconnexion/3DxPhotoshop2021.plugin/Contents/_CodeSignature/CodeResources
+/Users/Shared/3DConnexion Photoshop Installer/Adobe Photoshop 2022
+/Users/Shared/3DConnexion Photoshop Installer/Adobe Photoshop 2022/3Dconnexion
+/Users/Shared/3DConnexion Photoshop Installer/Adobe Photoshop 2022/3Dconnexion/3DxPhotoshop2022.plugin
+/Users/Shared/3DConnexion Photoshop Installer/Adobe Photoshop 2022/3Dconnexion/3DxPhotoshop2022.plugin/Contents
+/Users/Shared/3DConnexion Photoshop Installer/Adobe Photoshop 2022/3Dconnexion/3DxPhotoshop2022.plugin/Contents/Info.plist
+/Users/Shared/3DConnexion Photoshop Installer/Adobe Photoshop 2022/3Dconnexion/3DxPhotoshop2022.plugin/Contents/MacOS
+/Users/Shared/3DConnexion Photoshop Installer/Adobe Photoshop 2022/3Dconnexion/3DxPhotoshop2022.plugin/Contents/MacOS/3DxPhotoshop2022
+/Users/Shared/3DConnexion Photoshop Installer/Adobe Photoshop 2022/3Dconnexion/3DxPhotoshop2022.plugin/Contents/PkgInfo
+/Users/Shared/3DConnexion Photoshop Installer/Adobe Photoshop 2022/3Dconnexion/3DxPhotoshop2022.plugin/Contents/Resources
+/Users/Shared/3DConnexion Photoshop Installer/Adobe Photoshop 2022/3Dconnexion/3DxPhotoshop2022.plugin/Contents/Resources/3DxPhotoshop2022.rsrc
+/Users/Shared/3DConnexion Photoshop Installer/Adobe Photoshop 2022/3Dconnexion/3DxPhotoshop2022.plugin/Contents/_CodeSignature
+/Users/Shared/3DConnexion Photoshop Installer/Adobe Photoshop 2022/3Dconnexion/3DxPhotoshop2022.plugin/Contents/_CodeSignature/CodeResources
+/Users/Shared/3DConnexion Photoshop Installer/Adobe Photoshop CC
+/Users/Shared/3DConnexion Photoshop Installer/Adobe Photoshop CC/3Dconnexion
+/Users/Shared/3DConnexion Photoshop Installer/Adobe Photoshop CC/3Dconnexion/3DxPhotoshopCC.plugin
+/Users/Shared/3DConnexion Photoshop Installer/Adobe Photoshop CC/3Dconnexion/3DxPhotoshopCC.plugin/Contents
+/Users/Shared/3DConnexion Photoshop Installer/Adobe Photoshop CC/3Dconnexion/3DxPhotoshopCC.plugin/Contents/Info.plist
+/Users/Shared/3DConnexion Photoshop Installer/Adobe Photoshop CC/3Dconnexion/3DxPhotoshopCC.plugin/Contents/MacOS
+/Users/Shared/3DConnexion Photoshop Installer/Adobe Photoshop CC/3Dconnexion/3DxPhotoshopCC.plugin/Contents/MacOS/3DxPhotoshopCC
+/Users/Shared/3DConnexion Photoshop Installer/Adobe Photoshop CC/3Dconnexion/3DxPhotoshopCC.plugin/Contents/PkgInfo
+/Users/Shared/3DConnexion Photoshop Installer/Adobe Photoshop CC/3Dconnexion/3DxPhotoshopCC.plugin/Contents/Resources
+/Users/Shared/3DConnexion Photoshop Installer/Adobe Photoshop CC/3Dconnexion/3DxPhotoshopCC.plugin/Contents/Resources/3DxPhotoshopCC.rsrc
+/Users/Shared/3DConnexion Photoshop Installer/Adobe Photoshop CC/3Dconnexion/3DxPhotoshopCC.plugin/Contents/_CodeSignature
+/Users/Shared/3DConnexion Photoshop Installer/Adobe Photoshop CC/3Dconnexion/3DxPhotoshopCC.plugin/Contents/_CodeSignature/CodeResources
+/Users/Shared/3DConnexion Photoshop Installer/Adobe Photoshop CC 2015
+/Users/Shared/3DConnexion Photoshop Installer/Adobe Photoshop CC 2015/3Dconnexion
+/Users/Shared/3DConnexion Photoshop Installer/Adobe Photoshop CC 2015/3Dconnexion/3DxPhotoshopCC2015.plugin
+/Users/Shared/3DConnexion Photoshop Installer/Adobe Photoshop CC 2015/3Dconnexion/3DxPhotoshopCC2015.plugin/Contents
+/Users/Shared/3DConnexion Photoshop Installer/Adobe Photoshop CC 2015/3Dconnexion/3DxPhotoshopCC2015.plugin/Contents/Info.plist
+/Users/Shared/3DConnexion Photoshop Installer/Adobe Photoshop CC 2015/3Dconnexion/3DxPhotoshopCC2015.plugin/Contents/MacOS
+/Users/Shared/3DConnexion Photoshop Installer/Adobe Photoshop CC 2015/3Dconnexion/3DxPhotoshopCC2015.plugin/Contents/MacOS/3DxPhotoshopCC2015
+/Users/Shared/3DConnexion Photoshop Installer/Adobe Photoshop CC 2015/3Dconnexion/3DxPhotoshopCC2015.plugin/Contents/PkgInfo
+/Users/Shared/3DConnexion Photoshop Installer/Adobe Photoshop CC 2015/3Dconnexion/3DxPhotoshopCC2015.plugin/Contents/Resources
+/Users/Shared/3DConnexion Photoshop Installer/Adobe Photoshop CC 2015/3Dconnexion/3DxPhotoshopCC2015.plugin/Contents/Resources/3DxPhotoshopCC2015.rsrc
+/Users/Shared/3DConnexion Photoshop Installer/Adobe Photoshop CC 2015/3Dconnexion/3DxPhotoshopCC2015.plugin/Contents/_CodeSignature
+/Users/Shared/3DConnexion Photoshop Installer/Adobe Photoshop CC 2015/3Dconnexion/3DxPhotoshopCC2015.plugin/Contents/_CodeSignature/CodeResources
+/Users/Shared/3DConnexion Photoshop Installer/Adobe Photoshop CC 2015.5
+/Users/Shared/3DConnexion Photoshop Installer/Adobe Photoshop CC 2015.5/3Dconnexion
+/Users/Shared/3DConnexion Photoshop Installer/Adobe Photoshop CC 2015.5/3Dconnexion/3DxPhotoshopCC2015_5.plugin
+/Users/Shared/3DConnexion Photoshop Installer/Adobe Photoshop CC 2015.5/3Dconnexion/3DxPhotoshopCC2015_5.plugin/Contents
+/Users/Shared/3DConnexion Photoshop Installer/Adobe Photoshop CC 2015.5/3Dconnexion/3DxPhotoshopCC2015_5.plugin/Contents/Info.plist
+/Users/Shared/3DConnexion Photoshop Installer/Adobe Photoshop CC 2015.5/3Dconnexion/3DxPhotoshopCC2015_5.plugin/Contents/MacOS
+/Users/Shared/3DConnexion Photoshop Installer/Adobe Photoshop CC 2015.5/3Dconnexion/3DxPhotoshopCC2015_5.plugin/Contents/MacOS/3DxPhotoshopCC2015_5
+/Users/Shared/3DConnexion Photoshop Installer/Adobe Photoshop CC 2015.5/3Dconnexion/3DxPhotoshopCC2015_5.plugin/Contents/PkgInfo
+/Users/Shared/3DConnexion Photoshop Installer/Adobe Photoshop CC 2015.5/3Dconnexion/3DxPhotoshopCC2015_5.plugin/Contents/Resources
+/Users/Shared/3DConnexion Photoshop Installer/Adobe Photoshop CC 2015.5/3Dconnexion/3DxPhotoshopCC2015_5.plugin/Contents/Resources/3DxPhotoshopCC2015_5.rsrc
+/Users/Shared/3DConnexion Photoshop Installer/Adobe Photoshop CC 2015.5/3Dconnexion/3DxPhotoshopCC2015_5.plugin/Contents/_CodeSignature
+/Users/Shared/3DConnexion Photoshop Installer/Adobe Photoshop CC 2015.5/3Dconnexion/3DxPhotoshopCC2015_5.plugin/Contents/_CodeSignature/CodeResources
+/Users/Shared/3DConnexion Photoshop Installer/Adobe Photoshop CC 2017
+/Users/Shared/3DConnexion Photoshop Installer/Adobe Photoshop CC 2017/3Dconnexion
+/Users/Shared/3DConnexion Photoshop Installer/Adobe Photoshop CC 2017/3Dconnexion/3DxPhotoshopCC2017.plugin
+/Users/Shared/3DConnexion Photoshop Installer/Adobe Photoshop CC 2017/3Dconnexion/3DxPhotoshopCC2017.plugin/Contents
+/Users/Shared/3DConnexion Photoshop Installer/Adobe Photoshop CC 2017/3Dconnexion/3DxPhotoshopCC2017.plugin/Contents/Info.plist
+/Users/Shared/3DConnexion Photoshop Installer/Adobe Photoshop CC 2017/3Dconnexion/3DxPhotoshopCC2017.plugin/Contents/MacOS
+/Users/Shared/3DConnexion Photoshop Installer/Adobe Photoshop CC 2017/3Dconnexion/3DxPhotoshopCC2017.plugin/Contents/MacOS/3DxPhotoshopCC2017
+/Users/Shared/3DConnexion Photoshop Installer/Adobe Photoshop CC 2017/3Dconnexion/3DxPhotoshopCC2017.plugin/Contents/PkgInfo
+/Users/Shared/3DConnexion Photoshop Installer/Adobe Photoshop CC 2017/3Dconnexion/3DxPhotoshopCC2017.plugin/Contents/Resources
+/Users/Shared/3DConnexion Photoshop Installer/Adobe Photoshop CC 2017/3Dconnexion/3DxPhotoshopCC2017.plugin/Contents/Resources/3DxPhotoshopCC2017.rsrc
+/Users/Shared/3DConnexion Photoshop Installer/Adobe Photoshop CC 2017/3Dconnexion/3DxPhotoshopCC2017.plugin/Contents/_CodeSignature
+/Users/Shared/3DConnexion Photoshop Installer/Adobe Photoshop CC 2017/3Dconnexion/3DxPhotoshopCC2017.plugin/Contents/_CodeSignature/CodeResources
+## com.3dconnexion.nlserver  (root: /)
+/Applications
+/Applications/3Dconnexion
+/Applications/3Dconnexion/3DxNLServer
+/Applications/3Dconnexion/3DxNLServer/3DxNLServer.app
+/Applications/3Dconnexion/3DxNLServer/3DxNLServer.app/Contents
+/Applications/3Dconnexion/3DxNLServer/3DxNLServer.app/Contents/Frameworks
+/Applications/3Dconnexion/3DxNLServer/3DxNLServer.app/Contents/Frameworks/libcrypto.3.dylib
+/Applications/3Dconnexion/3DxNLServer/3DxNLServer.app/Contents/Frameworks/libfreebl3.dylib
+/Applications/3Dconnexion/3DxNLServer/3DxNLServer.app/Contents/Frameworks/libnspr4.dylib
+/Applications/3Dconnexion/3DxNLServer/3DxNLServer.app/Contents/Frameworks/libnss3.dylib
+/Applications/3Dconnexion/3DxNLServer/3DxNLServer.app/Contents/Frameworks/libnssutil3.dylib
+/Applications/3Dconnexion/3DxNLServer/3DxNLServer.app/Contents/Frameworks/libplc4.dylib
+/Applications/3Dconnexion/3DxNLServer/3DxNLServer.app/Contents/Frameworks/libplds4.dylib
+/Applications/3Dconnexion/3DxNLServer/3DxNLServer.app/Contents/Frameworks/libsoftokn3.dylib
+/Applications/3Dconnexion/3DxNLServer/3DxNLServer.app/Contents/Frameworks/libssl.3.dylib
+/Applications/3Dconnexion/3DxNLServer/3DxNLServer.app/Contents/Info.plist
+/Applications/3Dconnexion/3DxNLServer/3DxNLServer.app/Contents/MacOS
+/Applications/3Dconnexion/3DxNLServer/3DxNLServer.app/Contents/MacOS/3DxNLServer
+/Applications/3Dconnexion/3DxNLServer/3DxNLServer.app/Contents/PkgInfo
+/Applications/3Dconnexion/3DxNLServer/3DxNLServer.app/Contents/Resources
+/Applications/3Dconnexion/3DxNLServer/3DxNLServer.app/Contents/Resources/3DxUIElement.icns
+/Applications/3Dconnexion/3DxNLServer/3DxNLServer.app/Contents/Resources/Base.lproj
+/Applications/3Dconnexion/3DxNLServer/3DxNLServer.app/Contents/Resources/Base.lproj/MainMenu.nib
+/Applications/3Dconnexion/3DxNLServer/3DxNLServer.app/Contents/_CodeSignature
+/Applications/3Dconnexion/3DxNLServer/3DxNLServer.app/Contents/_CodeSignature/CodeResources
+/Library
+/Library/LaunchDaemons
+/Library/LaunchDaemons/com.3dconnexion.nlserverIPalias.plist
+## com.3dconnexion.3dxmaccore.installer  (root: /)
+/Applications
+/Applications/3Dconnexion
+/Applications/3Dconnexion/3Dconnexion Home.app
+/Applications/3Dconnexion/3Dconnexion Home.app/Contents
+/Applications/3Dconnexion/3Dconnexion Home.app/Contents/Info.plist
+/Applications/3Dconnexion/3Dconnexion Home.app/Contents/MacOS
+/Applications/3Dconnexion/3Dconnexion Home.app/Contents/MacOS/3Dconnexion Home
+/Applications/3Dconnexion/3Dconnexion Home.app/Contents/PkgInfo
+/Applications/3Dconnexion/3Dconnexion Home.app/Contents/Resources
+/Applications/3Dconnexion/3Dconnexion Home.app/Contents/Resources/AppIcon.icns
+/Applications/3Dconnexion/3Dconnexion Home.app/Contents/Resources/Assets.car
+/Applications/3Dconnexion/3Dconnexion Home.app/Contents/Resources/Base.lproj
+/Applications/3Dconnexion/3Dconnexion Home.app/Contents/Resources/Base.lproj/MainMenu.nib
+/Applications/3Dconnexion/3Dconnexion Home.app/Contents/Resources/de.lproj
+/Applications/3Dconnexion/3Dconnexion Home.app/Contents/Resources/de.lproj/InfoPlist.strings
+/Applications/3Dconnexion/3Dconnexion Home.app/Contents/Resources/de.lproj/Localizable.strings
+/Applications/3Dconnexion/3Dconnexion Home.app/Contents/Resources/de.lproj/MainMenu.nib
+/Applications/3Dconnexion/3Dconnexion Home.app/Contents/Resources/en.lproj
+/Applications/3Dconnexion/3Dconnexion Home.app/Contents/Resources/en.lproj/InfoPlist.strings
+/Applications/3Dconnexion/3Dconnexion Home.app/Contents/Resources/en.lproj/Localizable.strings
+/Applications/3Dconnexion/3Dconnexion Home.app/Contents/Resources/fr.lproj
+/Applications/3Dconnexion/3Dconnexion Home.app/Contents/Resources/fr.lproj/InfoPlist.strings
+/Applications/3Dconnexion/3Dconnexion Home.app/Contents/Resources/fr.lproj/Localizable.strings
+/Applications/3Dconnexion/3Dconnexion Home.app/Contents/Resources/fr.lproj/MainMenu.nib
+/Applications/3Dconnexion/3Dconnexion Home.app/Contents/Resources/ja.lproj
+/Applications/3Dconnexion/3Dconnexion Home.app/Contents/Resources/ja.lproj/InfoPlist.strings
+/Applications/3Dconnexion/3Dconnexion Home.app/Contents/Resources/ja.lproj/Localizable.strings
+/Applications/3Dconnexion/3Dconnexion Home.app/Contents/Resources/ja.lproj/MainMenu.nib
+/Applications/3Dconnexion/3Dconnexion Home.app/Contents/Resources/zh_CN.lproj
+/Applications/3Dconnexion/3Dconnexion Home.app/Contents/Resources/zh_CN.lproj/InfoPlist.strings
+/Applications/3Dconnexion/3Dconnexion Home.app/Contents/Resources/zh_CN.lproj/Localizable.strings
+/Applications/3Dconnexion/3Dconnexion Home.app/Contents/Resources/zh_CN.lproj/MainMenu.nib
+/Applications/3Dconnexion/3Dconnexion Home.app/Contents/_CodeSignature
+/Applications/3Dconnexion/3Dconnexion Home.app/Contents/_CodeSignature/CodeResources
+/Applications/3Dconnexion/3DconnexionHelper.zip
+/Applications/3Dconnexion/3DconnexionSettings.zip
+/Applications/3Dconnexion/3DconnexionUninstaller.zip
+/Applications/3Dconnexion/Demos
+/Applications/3Dconnexion/Demos/3DxDemo.app
+/Applications/3Dconnexion/Demos/3DxDemo.app/Contents
+/Applications/3Dconnexion/Demos/3DxDemo.app/Contents/Info.plist
+/Applications/3Dconnexion/Demos/3DxDemo.app/Contents/MacOS
+/Applications/3Dconnexion/Demos/3DxDemo.app/Contents/MacOS/3DxDemo
+/Applications/3Dconnexion/Demos/3DxDemo.app/Contents/PkgInfo
+/Applications/3Dconnexion/Demos/3DxDemo.app/Contents/Resources
+/Applications/3Dconnexion/Demos/3DxDemo.app/Contents/Resources/3DxDemoIcon.icns
+/Applications/3Dconnexion/Demos/3DxDemo.app/Contents/Resources/Base.lproj
+/Applications/3Dconnexion/Demos/3DxDemo.app/Contents/Resources/Base.lproj/MainMenu.nib
+/Applications/3Dconnexion/Demos/3DxDemo.app/Contents/Resources/Crate.bmp
+/Applications/3Dconnexion/Demos/3DxDemo.app/Contents/Resources/en.lproj
+/Applications/3Dconnexion/Demos/3DxDemo.app/Contents/Resources/en.lproj/InfoPlist.strings
+/Applications/3Dconnexion/Demos/3DxDemo.app/Contents/_CodeSignature
+/Applications/3Dconnexion/Demos/3DxDemo.app/Contents/_CodeSignature/CodeResources
+/Applications/3Dconnexion/Demos/3DxDemos.app
+/Applications/3Dconnexion/Demos/3DxDemos.app/Contents
+/Applications/3Dconnexion/Demos/3DxDemos.app/Contents/Info.plist
+/Applications/3Dconnexion/Demos/3DxDemos.app/Contents/MacOS
+/Applications/3Dconnexion/Demos/3DxDemos.app/Contents/MacOS/3DxDemos
+/Applications/3Dconnexion/Demos/3DxDemos.app/Contents/PkgInfo
+/Applications/3Dconnexion/Demos/3DxDemos.app/Contents/Resources
+/Applications/3Dconnexion/Demos/3DxDemos.app/Contents/Resources/Assets.car
+/Applications/3Dconnexion/Demos/3DxDemos.app/Contents/Resources/Base.lproj
+/Applications/3Dconnexion/Demos/3DxDemos.app/Contents/Resources/Base.lproj/MainMenu.nib
+/Applications/3Dconnexion/Demos/3DxDemos.app/Contents/Resources/DemoLauncher.icns
+/Applications/3Dconnexion/Demos/3DxDemos.app/Contents/Resources/English.lproj
+/Applications/3Dconnexion/Demos/3DxDemos.app/Contents/Resources/English.lproj/InfoPlist.strings
+/Applications/3Dconnexion/Demos/3DxDemos.app/Contents/_CodeSignature
+/Applications/3Dconnexion/Demos/3DxDemos.app/Contents/_CodeSignature/CodeResources
+/Applications/3Dconnexion/Demos/3DxSNAxisDemo.app
+/Applications/3Dconnexion/Demos/3DxSNAxisDemo.app/Contents
+/Applications/3Dconnexion/Demos/3DxSNAxisDemo.app/Contents/Info.plist
+/Applications/3Dconnexion/Demos/3DxSNAxisDemo.app/Contents/MacOS
+/Applications/3Dconnexion/Demos/3DxSNAxisDemo.app/Contents/MacOS/3DxSNAxisDemo
+/Applications/3Dconnexion/Demos/3DxSNAxisDemo.app/Contents/PkgInfo
+/Applications/3Dconnexion/Demos/3DxSNAxisDemo.app/Contents/Resources
+/Applications/3Dconnexion/Demos/3DxSNAxisDemo.app/Contents/Resources/3DxSNAxisIcon.icns
+/Applications/3Dconnexion/Demos/3DxSNAxisDemo.app/Contents/Resources/Base.lproj
+/Applications/3Dconnexion/Demos/3DxSNAxisDemo.app/Contents/Resources/Base.lproj/MainMenu.nib
+/Applications/3Dconnexion/Demos/3DxSNAxisDemo.app/Contents/Resources/en.lproj
+/Applications/3Dconnexion/Demos/3DxSNAxisDemo.app/Contents/Resources/en.lproj/InfoPlist.strings
+/Applications/3Dconnexion/Demos/3DxSNAxisDemo.app/Contents/_CodeSignature
+/Applications/3Dconnexion/Demos/3DxSNAxisDemo.app/Contents/_CodeSignature/CodeResources
+/Library
+/Library/Application Support
+/Library/Application Support/3Dconnexion
+/Library/Application Support/3Dconnexion/3DxWare
+/Library/Application Support/3Dconnexion/3DxWare/Settings.zip
+/Library/Frameworks
+/Library/Frameworks/3DconnexionClient.framework
+/Library/Frameworks/3DconnexionClient.framework/3DconnexionClient
+/Library/Frameworks/3DconnexionClient.framework/Headers
+/Library/Frameworks/3DconnexionClient.framework/Resources
+/Library/Frameworks/3DconnexionClient.framework/Versions
+/Library/Frameworks/3DconnexionClient.framework/Versions/A
+/Library/Frameworks/3DconnexionClient.framework/Versions/A/3DconnexionClient
+/Library/Frameworks/3DconnexionClient.framework/Versions/A/Headers
+/Library/Frameworks/3DconnexionClient.framework/Versions/A/Headers/ConnexionClient.h
+/Library/Frameworks/3DconnexionClient.framework/Versions/A/Headers/ConnexionClientAPI.h
+/Library/Frameworks/3DconnexionClient.framework/Versions/A/Headers/ConnexionClientCmdExport.h
+/Library/Frameworks/3DconnexionClient.framework/Versions/A/Resources
+/Library/Frameworks/3DconnexionClient.framework/Versions/A/Resources/Info.plist
+/Library/Frameworks/3DconnexionClient.framework/Versions/A/_CodeSignature
+/Library/Frameworks/3DconnexionClient.framework/Versions/A/_CodeSignature/CodeResources
+/Library/Frameworks/3DconnexionClient.framework/Versions/Current
+/Library/Frameworks/3DconnexionNavlib.framework
+/Library/Frameworks/3DconnexionNavlib.framework/3DconnexionNavlib
+/Library/Frameworks/3DconnexionNavlib.framework/Headers
+/Library/Frameworks/3DconnexionNavlib.framework/Resources
+/Library/Frameworks/3DconnexionNavlib.framework/Versions
+/Library/Frameworks/3DconnexionNavlib.framework/Versions/A
+/Library/Frameworks/3DconnexionNavlib.framework/Versions/A/3DconnexionNavlib
+/Library/Frameworks/3DconnexionNavlib.framework/Versions/A/Headers
+/Library/Frameworks/3DconnexionNavlib.framework/Versions/A/Headers/navlib.h
+/Library/Frameworks/3DconnexionNavlib.framework/Versions/A/Headers/navlib_defines.h
+/Library/Frameworks/3DconnexionNavlib.framework/Versions/A/Headers/navlib_error.h
+/Library/Frameworks/3DconnexionNavlib.framework/Versions/A/Headers/navlib_operators.h
+/Library/Frameworks/3DconnexionNavlib.framework/Versions/A/Headers/navlib_templates.h
+/Library/Frameworks/3DconnexionNavlib.framework/Versions/A/Headers/navlib_types.h
+/Library/Frameworks/3DconnexionNavlib.framework/Versions/A/Headers/siappcmd_types.h
+/Library/Frameworks/3DconnexionNavlib.framework/Versions/A/Resources
+/Library/Frameworks/3DconnexionNavlib.framework/Versions/A/Resources/Info.plist
+/Library/Frameworks/3DconnexionNavlib.framework/Versions/A/Resources/lib3DxNavLib.a
+/Library/Frameworks/3DconnexionNavlib.framework/Versions/A/_CodeSignature
+/Library/Frameworks/3DconnexionNavlib.framework/Versions/A/_CodeSignature/CodeResources
+/Library/Frameworks/3DconnexionNavlib.framework/Versions/Current
+/Library/LaunchAgents
+/Library/LaunchAgents/com.3dconnexion.helper.plist

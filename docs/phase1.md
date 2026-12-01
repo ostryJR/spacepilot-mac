@@ -56,7 +56,10 @@ arguments to `~/Library/Logs/spp-stub.log` and delivers no events.
 
 1. Keep a 3DxWare installer (`.dmg`) so it can be reinstalled at any time.
 2. Uninstall 3DxWare with `/Applications/3DconnexionUninstaller.app` (admin password; a reboot may be
-   needed for the DEXT). Don't delete files by hand.
+   needed for the DEXT). One uninstaller covers the whole suite the `.dmg` installed (14 packages plus
+   script-created apps, the DEXT and the LaunchAgent: see [3dxware-footprint.md](3dxware-footprint.md)).
+   Don't delete files by hand. Afterwards run `sh tools/3dxware-footprint.sh` and compare; report any leftovers
+   before touching them.
 3. `make install-stub` (asks for your password; refuses if any `3DconnexionClient.framework` still exists).
 4. Start Fusion → Preferences → General → SpaceMouse driver = **Legacy** (if that option still exists) → restart Fusion.
 5. `cat ~/Library/Logs/spp-stub.log`
