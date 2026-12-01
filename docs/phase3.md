@@ -51,3 +51,10 @@ After `make install-framework` and a Fusion restart (Legacy), the log shows `LOA
 So `version` 1 and `time` in ms are accepted. Feedback: "a bit too fast", so `config.json` `speed` was set to 0.5
 (reloaded via SIGHUP). Still to check for Gate 3: the direction of each axis, smoothness, app switching, replugging,
 and that nothing crashes. Speed ± on the +/− buttons comes in Phase 4.
+
+## Gate 3: PASSED (user, 2026-12-01)
+
+User: "speed is good now, directions feel fine, go onto next phase". Orbit, pan and zoom work in Fusion
+(Legacy) at `speed` 0.5 with no axis inversions needed. App switching, replugging and smoothness weren't explicitly
+re-tested by the user. They're covered by design (frontmost-only routing with a zero frame on focus loss,
+IOHIDManager hot-plug, framework reconnect) and stay on the watch list.
