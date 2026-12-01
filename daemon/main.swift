@@ -44,6 +44,8 @@ final class Daemon {
     var parser = ReportParser()
     let device: SpaceDevice
     let ipc = startIPC()
+    let actions = ButtonActions()
+    var saveWork: DispatchWorkItem?
     let debug: Bool
     var lastPrint = Date.distantPast
     var lastOut = Frame()
@@ -59,8 +61,11 @@ final class Daemon {
         device.onAttach = { log("device attached: \($0)") }
         device.onDetach = { [weak self] in
             log("device removed")
+            self?.actions.releaseAll()      // never leave a modifier key stuck down
             self?.parser = ReportParser()   // forget a half-pair / held buttons
         }
+        actions.onFunction = { [weak self] in self?.driverFunction($0) ?? $0 }
+        log("keystroke permission (Accessibility): \(ButtonActions.hasPermission() ? "granted" : "not granted yet")")
         device.onReport = { [weak self] id, bytes in self?.handle(id, bytes) }
         log(device.start())
     }
@@ -82,7 +87,28 @@ final class Daemon {
             if pressed != 0 { log("button down \(buttonList(pressed))") }
             if released != 0 { log("button up   \(buttonList(released))") }
             ipc.send(buttons: parser.current)
+            actions.handle(old: old, new: new, mapping: config.mapping(for: ipc.frontBundleID))
         }
+    }
+
+    /// Driver functions bound to buttons. Changes are saved to config.json (debounced).
+    func driverFunction(_ name: String) -> String {
+        switch name {
+        case "speedUp": config.speed = min(5, (config.speed * 1.25 * 100).rounded() / 100)
+        case "speedDown": config.speed = max(0.05, (config.speed / 1.25 * 100).rounded() / 100)
+        case "speedReset": config.speed = 1
+        case "toggleRotation": config.lockRotation.toggle()
+        case "toggleTranslation": config.lockTranslation.toggle()
+        case "toggleDominant": config.dominant.toggle()
+        default: return "unknown action '\(name)'"
+        }
+        saveWork?.cancel()
+        let snapshot = config
+        let w = DispatchWorkItem { log("config \(snapshot.save(configPath))") }
+        saveWork = w
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1, execute: w)
+        return "\(name): speed \(config.speed), rotation \(config.lockRotation ? "locked" : "on"), "
+            + "pan/zoom \(config.lockTranslation ? "locked" : "on"), dominant \(config.dominant ? "on" : "off")"
     }
 
     func reloadConfig() {
@@ -246,6 +272,16 @@ func selftest() -> Bool {
     let json = #"{"speed": 2, "invert": [true]}"#
     let decoded = try? JSONDecoder().decode(Config.self, from: Data(json.utf8))
     check("config: partial JSON keeps defaults, bad array ignored", decoded?.speed == 2 && decoded?.invert == Config().invert)
+    check("buttons: defaults present", Config().buttons["+"] == .fn("speedUp") && Config().buttons["Shift"] == .key("shift"))
+    let bj = #"{"buttons": {"Top": {"action": "key", "key": "t", "modifiers": ["cmd"]}, "Fit": {"action": "none"}},"#
+        + #" "apps": {"com.autodesk.fusion360": {"buttons": {"Top": {"action": "key", "key": "f5"}}}}}"#
+    let bc = try? JSONDecoder().decode(Config.self, from: Data(bj.utf8))
+    check("buttons: file entries overlay defaults", bc?.buttons["Top"] == .key("t", ["cmd"]) && bc?.buttons["Shift"] == .key("shift")
+          && bc?.buttons["Fit"] == .fn("none"))
+    check("buttons: per-app override wins, others inherited",
+          bc?.mapping(for: "com.autodesk.fusion360")["Top"] == .key("f5") && bc?.mapping(for: "com.autodesk.fusion360")["+"] == .fn("speedUp")
+          && bc?.mapping(for: "other.app")["Top"] == .key("t", ["cmd"]))
+    check("keys: every default key name is known", Config.defaultButtons.values.allSatisfy { $0.action != "key" || keyCodes[$0.key!] != nil })
     return ok
 }
 

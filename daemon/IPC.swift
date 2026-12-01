@@ -43,6 +43,7 @@ final class IPCServer {
     private(set) var clients: [Int32: Client] = [:]
     private(set) var frontPID: pid_t = 0
     private var frontName = "?"
+    private(set) var frontBundleID: String?
     private var lastTargets = Set<Int32>()
     private var lastFrameWasZero = true
 
@@ -93,6 +94,7 @@ final class IPCServer {
     private func setFront(_ app: NSRunningApplication) {
         frontPID = app.processIdentifier
         frontName = app.localizedName ?? "?"
+        frontBundleID = app.bundleIdentifier
         if clients.values.contains(where: { $0.pid == frontPID }) { log("focus → client \(frontName) [\(frontPID)]") }
     }
 

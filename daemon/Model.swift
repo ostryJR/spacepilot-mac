@@ -63,8 +63,51 @@ struct ReportParser {
     }
 }
 
+/// What a button does. `action`: "key" (press `key` with optional `modifiers` while the button is held),
+/// "speedUp", "speedDown", "speedReset", "toggleRotation", "toggleTranslation", "toggleDominant", "none".
+struct ButtonAction: Codable, Equatable {
+    var action: String
+    var key: String?
+    var modifiers: [String]?
+
+    static func key(_ k: String, _ mods: [String]? = nil) -> ButtonAction { ButtonAction(action: "key", key: k, modifiers: mods) }
+    static func fn(_ a: String) -> ButtonAction { ButtonAction(action: a, key: nil, modifiers: nil) }
+}
+
+struct AppProfile: Codable, Equatable {
+    var name: String?
+    var buttons: [String: ButtonAction]
+}
+
 /// User settings, stored as JSON in ~/Library/Application Support/spp/config.json.
 struct Config: Codable, Equatable {
+    /// Defaults for every app. Keys are button names (`buttonNames`). Views and 1–10 have no default
+    /// keystroke because Fusion has no fixed shortcuts for them; assign your own.
+    static let defaultButtons: [String: ButtonAction] = [
+        "Esc": .key("escape"), "Ctrl": .key("control"), "Alt": .key("option"), "Shift": .key("shift"),
+        "+": .fn("speedUp"), "−": .fn("speedDown"),
+        "Rotation": .fn("toggleRotation"), "Pan/Zoom": .fn("toggleTranslation"), "Dominant": .fn("toggleDominant"),
+        "Fit": .key("f6"),   // Fusion: "Fit" (verify; reassign if your shortcut differs)
+    ]
+
+    var buttons = Config.defaultButtons                      // global mapping
+    var apps: [String: AppProfile] = [:]                     // per bundle ID, overrides `buttons`
+
+    /// Effective mapping for an app: global defaults, overridden by the app's own entries.
+    func mapping(for bundleID: String?) -> [String: ButtonAction] {
+        guard let id = bundleID, let p = apps[id] else { return buttons }
+        return buttons.merging(p.buttons) { _, app in app }
+    }
+
+    func save(_ path: String) -> String {
+        do {
+            try FileManager.default.createDirectory(atPath: (path as NSString).deletingLastPathComponent,
+                                                    withIntermediateDirectories: true)
+            try json().write(toFile: path, atomically: true, encoding: .utf8)
+            return "saved \(path)"
+        } catch { return "save failed: \(error)" }
+    }
+
     var speed = 1.0                                          // global multiplier
     var deadzone = 15                                        // raw counts (of ±500), per axis
     var scale = [Double](repeating: 1, count: 6)             // per axis: tx ty tz rx ry rz
@@ -85,6 +128,10 @@ struct Config: Codable, Equatable {
         lockTranslation = try c.decodeIfPresent(Bool.self, forKey: .lockTranslation) ?? def.lockTranslation
         lockRotation = try c.decodeIfPresent(Bool.self, forKey: .lockRotation) ?? def.lockRotation
         dominant = try c.decodeIfPresent(Bool.self, forKey: .dominant) ?? def.dominant
+        // file entries overlay the defaults, so adding one mapping doesn't drop the others
+        let fileButtons = try c.decodeIfPresent([String: ButtonAction].self, forKey: .buttons) ?? [:]
+        buttons = def.buttons.merging(fileButtons) { _, f in f }
+        apps = try c.decodeIfPresent([String: AppProfile].self, forKey: .apps) ?? [:]
         if scale.count != 6 { scale = def.scale }
         if invert.count != 6 { invert = def.invert }
         deadzone = max(0, min(400, deadzone))
