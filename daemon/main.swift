@@ -1,0 +1,205 @@
+// spp-daemon: user-space driver core for the SpacePilot Pro (Phase 2 MVP).
+//
+//   spp-daemon run [--debug] [--no-seize] [--config FILE] [--duration S]
+//   spp-daemon replay CAPTURE.jsonl [--config FILE]   feed a hidraw capture through parser + processing
+//   spp-daemon selftest                               check the processing maths
+//   spp-daemon print-config [--config FILE]
+//
+// Logs go to stdout; as a LaunchAgent they land in ~/Library/Logs/spp-daemon.log.
+// IPC to the framework is Phase 3, and button actions are Phase 4.
+
+import Foundation
+
+setvbuf(stdout, nil, _IOLBF, 0)
+
+let isoFmt: DateFormatter = {
+    let f = DateFormatter()
+    f.dateFormat = "yyyy-MM-dd HH:mm:ss.SSS"
+    return f
+}()
+func log(_ s: String) { print("\(isoFmt.string(from: Date())) \(s)") }
+
+var args = Array(CommandLine.arguments.dropFirst())
+let command = args.isEmpty ? "run" : args.removeFirst()
+func option(_ name: String) -> String? {
+    guard let i = args.firstIndex(of: name), i + 1 < args.count else { return nil }
+    return args[i + 1]
+}
+let configPath = option("--config") ?? Config.defaultPath
+
+// MARK: - run
+
+final class Daemon {
+    var config: Config
+    var parser = ReportParser()
+    let device: SpaceDevice
+    let debug: Bool
+    var lastPrint = Date.distantPast
+    var lastOut = Frame()
+    var frames = 0
+
+    init(config: Config, seize: Bool, debug: Bool) {
+        self.config = config
+        self.debug = debug
+        device = SpaceDevice(seize: seize)
+    }
+
+    func start() {
+        device.onAttach = { log("device attached: \($0)") }
+        device.onDetach = { [weak self] in
+            log("device removed")
+            self?.parser = ReportParser()   // forget a half-pair / held buttons
+        }
+        device.onReport = { [weak self] id, bytes in self?.handle(id, bytes) }
+        log(device.start())
+    }
+
+    func handle(_ id: UInt32, _ bytes: [UInt8]) {
+        guard let ev = parser.feed(id: id, bytes: bytes) else { return }
+        switch ev {
+        case .motion(let raw):
+            frames += 1
+            let out = process(raw, config)
+            lastOut = out
+            // Phase 3 will send `out` to the framework here.
+            if debug, out.isZero || Date().timeIntervalSince(lastPrint) > 0.1 {
+                lastPrint = Date()
+                log("motion  \(describe(out))   raw \(describe(raw))")
+            }
+        case .buttons(let old, let new):
+            let pressed = new & ~old, released = old & ~new
+            if pressed != 0 { log("button down \(buttonList(pressed))") }
+            if released != 0 { log("button up   \(buttonList(released))") }
+        }
+    }
+
+    func reloadConfig() {
+        let (c, msg) = Config.load(configPath)
+        config = c
+        log("config: \(msg)")
+    }
+}
+
+func runDaemon() {
+    let (cfg, msg) = Config.load(configPath)
+    log("spp-daemon starting (pid \(getpid())); config: \(msg)")
+    let d = Daemon(config: cfg, seize: !args.contains("--no-seize"), debug: args.contains("--debug"))
+    d.start()
+
+    // SIGHUP reloads the config, SIGINT/SIGTERM exit cleanly (the seize ends with the process).
+    var sources: [DispatchSourceSignal] = []
+    for sig in [SIGHUP, SIGINT, SIGTERM] {
+        signal(sig, SIG_IGN)
+        let s = DispatchSource.makeSignalSource(signal: sig, queue: .main)
+        s.setEventHandler {
+            if sig == SIGHUP { d.reloadConfig(); return }
+            log("exiting (\(sig == SIGINT ? "SIGINT" : "SIGTERM")); frames seen: \(d.frames)")
+            exit(0)
+        }
+        s.resume()
+        sources.append(s)
+    }
+    if let s = option("--duration"), let t = Double(s) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + t) {
+            log("duration reached; frames seen: \(d.frames)")
+            exit(0)
+        }
+    }
+    withExtendedLifetime((d, sources)) { CFRunLoopRun() }
+}
+
+// MARK: - replay
+
+func replay(_ path: String) {
+    guard let text = try? String(contentsOfFile: path, encoding: .utf8) else {
+        print("cannot read \(path)")
+        exit(1)
+    }
+    let (cfg, _) = Config.load(configPath)
+    var parser = ReportParser()
+    var step = "-"
+    var peaks: [String: [Int]] = [:]
+    var order: [String] = []
+    var presses: [String] = []
+    for line in text.split(separator: "\n") {
+        guard let obj = try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any],
+              let hex = obj["hex"] as? String, let id = (obj["id"] as? NSNumber)?.uint32Value else { continue }
+        step = (obj["step"] as? String) ?? "-"
+        var bytes = [UInt8]()
+        var i = hex.startIndex
+        while i < hex.endIndex, let j = hex.index(i, offsetBy: 2, limitedBy: hex.endIndex) {
+            bytes.append(UInt8(hex[i..<j], radix: 16) ?? 0)
+            i = j
+        }
+        switch parser.feed(id: id, bytes: bytes) {
+        case .motion(let raw)?:
+            let out = process(raw, cfg)
+            if peaks[step] == nil { peaks[step] = [Int](repeating: 0, count: 6); order.append(step) }
+            for k in 0..<6 where abs(out.axes[k]) > abs(peaks[step]![k]) { peaks[step]![k] = out.axes[k] }
+        case .buttons(let old, let new)?:
+            let p = new & ~old
+            if p != 0 { presses.append(buttonList(p)) }
+        default: break
+        }
+    }
+    print("step            peak processed  tx    ty    tz    rx    ry    rz   dominant")
+    for s in order where s != "-" {
+        let p = peaks[s]!
+        let m = (0..<6).max(by: { abs(p[$0]) < abs(p[$1]) })!
+        print(s.padding(toLength: 30, withPad: " ", startingAt: 0) + p.map { String(format: "%+6d", $0) }.joined()
+              + "   \(p[m] >= 0 ? "+" : "-")\(Axis(rawValue: m)!.name)")
+    }
+    print("button presses (\(presses.count)): \(presses.joined(separator: ", "))")
+}
+
+// MARK: - selftest
+
+func selftest() -> Bool {
+    var ok = true
+    func check(_ name: String, _ cond: Bool) {
+        print("\(cond ? "ok  " : "FAIL") \(name)")
+        ok = ok && cond
+    }
+    var p = ReportParser()
+    check("ID1 alone emits nothing", p.feed(id: 1, bytes: [1, 0x2c, 0x01, 0xf6, 0xff, 0, 0]) == nil)
+    let e = p.feed(id: 2, bytes: [2, 0, 0, 0, 0, 0x0a, 0])
+    check("ID2 completes pair: tx=300 ty=-10 rz=10", e == .motion(Frame(axes: [300, -10, 0, 0, 0, 10], buttons: 0)))
+    check("buttons: Fit pressed", p.feed(id: 3, bytes: [3, 0x02, 0, 0, 0]) == .buttons(old: 0, new: 2))
+    check("buttons: unchanged report emits nothing", p.feed(id: 3, bytes: [3, 0x02, 0, 0, 0]) == nil)
+    check("button names: +/−", buttonList(1 << 29 | 1 << 30) == "+" + "+" + "−")
+
+    var c = Config()
+    c.deadzone = 20
+    check("deadzone zeroes small values", process(Frame(axes: [20, -19, 0, 0, 0, 0]), c).axes == [0, 0, 0, 0, 0, 0])
+    check("deadzone rescales: 500 stays 500", process(Frame(axes: [500, 0, 0, 0, 0, -500]), c).axes == [500, 0, 0, 0, 0, -500])
+    c.invert[1] = true
+    c.scale[3] = 2
+    c.speed = 0.5
+    check("invert + scale + speed", process(Frame(axes: [0, 260, 0, 260, 0, 0]), c).axes == [0, -125, 0, 250, 0, 0])
+    c = Config()
+    c.deadzone = 0
+    c.dominant = true
+    check("dominant keeps only the largest axis", process(Frame(axes: [100, -300, 50, 0, 200, 0]), c).axes == [0, -300, 0, 0, 0, 0])
+    c = Config()
+    c.deadzone = 0
+    c.lockRotation = true
+    check("rotation lock", process(Frame(axes: [1, 2, 3, 4, 5, 6]), c).axes == [1, 2, 3, 0, 0, 0])
+    let json = #"{"speed": 2, "invert": [true]}"#
+    let decoded = try? JSONDecoder().decode(Config.self, from: Data(json.utf8))
+    check("config: partial JSON keeps defaults, bad array ignored", decoded?.speed == 2 && decoded?.invert == Config().invert)
+    return ok
+}
+
+// MARK: - dispatch
+
+switch command {
+case "run": runDaemon()
+case "replay":
+    guard let f = args.first else { print("usage: spp-daemon replay CAPTURE.jsonl"); exit(2) }
+    replay(f)
+case "selftest": exit(selftest() ? 0 : 1)
+case "print-config": print(Config.load(configPath).0.json())
+default:
+    print("usage: spp-daemon run [--debug] [--no-seize] [--config FILE] [--duration S] | replay FILE | selftest | print-config")
+    exit(2)
+}

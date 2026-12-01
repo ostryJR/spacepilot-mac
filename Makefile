@@ -40,6 +40,43 @@ buttons-lcm: all
 read: all
 	$(BUILD)/hidraw read
 
+# ── Phase 2: spp-daemon ──────────────────────────────────────────────────────
+DAEMON_SRC := daemon/Model.swift daemon/Device.swift daemon/main.swift
+
+daemon: $(BUILD)/spp-daemon
+
+$(BUILD)/spp-daemon: $(DAEMON_SRC) | $(BUILD)
+	$(SWIFTC) -O -o $@ $(DAEMON_SRC)
+
+daemon-test: $(BUILD)/spp-daemon
+	$(BUILD)/spp-daemon selftest
+	$(BUILD)/spp-daemon replay docs/device/captures/capture-20261201-000413.jsonl --config /dev/null
+
+# LaunchAgent (per user, no sudo). Ask the user before running install-agent (PLAN.md §8).
+AGENT_LABEL := io.github.ostryjr.spp-daemon
+AGENT_PLIST := $(HOME)/Library/LaunchAgents/$(AGENT_LABEL).plist
+AGENT_DIR   := $(HOME)/Library/Application Support/spp/bin
+AGENT_BIN   := $(AGENT_DIR)/spp-daemon
+AGENT_LOG   := $(HOME)/Library/Logs/spp-daemon.log
+
+install-agent: $(BUILD)/spp-daemon
+	-launchctl bootout gui/$$(id -u)/$(AGENT_LABEL) 2>/dev/null
+	mkdir -p "$(AGENT_DIR)" "$(HOME)/Library/LaunchAgents"
+	cp $(BUILD)/spp-daemon "$(AGENT_BIN)"
+	codesign --force --sign - "$(AGENT_BIN)"
+	sed -e 's|@BIN@|$(AGENT_BIN)|' -e 's|@LOG@|$(AGENT_LOG)|' daemon/$(AGENT_LABEL).plist.in > "$(AGENT_PLIST)"
+	launchctl bootstrap gui/$$(id -u) "$(AGENT_PLIST)"
+	@sleep 1; launchctl print gui/$$(id -u)/$(AGENT_LABEL) | grep -E "state|pid" | head -3; tail -3 "$(AGENT_LOG)"
+
+uninstall-agent:
+	-launchctl bootout gui/$$(id -u)/$(AGENT_LABEL)
+	rm -f "$(AGENT_PLIST)" "$(AGENT_BIN)"
+
+agent-log:
+	tail -f "$(AGENT_LOG)"
+
+.PHONY: daemon daemon-test install-agent uninstall-agent agent-log
+
 # ── Phase 1: logging stub of 3DconnexionClient.framework ───────────────────────
 FW_NAME      := 3DconnexionClient.framework
 FW_INSTALL   := /Library/Frameworks/$(FW_NAME)
