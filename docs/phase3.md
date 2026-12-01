@@ -42,3 +42,12 @@ SpacePilot Pro ─HID (seized)─▶ spp-daemon ─Unix socket, 32-byte "SPP1" m
 
 Unknowns that could make Fusion ignore the messages: the `version` value (1) and the units of `time` (ms).
 Both are logged and easy to change.
+
+## Live in Fusion (2026-12-01 22:31) ✅ motion works
+
+After `make install-framework` and a Fusion restart (Legacy), the log shows `LOADED` → `InstallConnexionHandlers` →
+`RegisterConnexionClient(… "Autodesk Fusion", mode 1, mask 0x3f00)` → `connected to spp-daemon`; daemon:
+`client connected: Fusion`, `focus → client Fusion`. **The user confirms the view moves in Fusion.**
+So `version` 1 and `time` in ms are accepted. Feedback: "a bit too fast", so `config.json` `speed` was set to 0.5
+(reloaded via SIGHUP). Still to check for Gate 3: the direction of each axis, smoothness, app switching, replugging,
+and that nothing crashes. Speed ± on the +/− buttons comes in Phase 4.
