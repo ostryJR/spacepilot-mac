@@ -39,3 +39,28 @@ Legacy mode the original 3DxWare also acted on buttons itself (keystrokes, drive
 SwiftUI menu bar app: device and daemon status, speed slider, invert/lock/dominant toggles, button mapping per app,
 pause. It writes `config.json` and SIGHUPs the daemon. Gate 4: everything configurable without editing files,
 settings persist.
+
+## User test 1 (2026-12-01 23:16–23:23) → fixes
+
+| report | finding (from logs and the manual) | fix |
+|---|---|---|
+| cursor stays as Fusion's orbit-centre mark | the daemon sent a frame for every device report, including a stream of zeros while the cap rested with noise | one zero frame after motion, then silence (`IPCServer.send`) |
+| Shift doesn't work | a synthetic Shift key event doesn't add Shift to the user's real mouse clicks | while a modifier button is held, a session **event tap** ORs the flag into mouse/key events, plus a `flagsChanged` event |
+| slight stutter | the device reports unevenly every 24–32 ms (~31 Hz) | the daemon re-sends the latest frame on a steady clock while moving, `outputHz` (default 60) |
+| Fit (F6) does nothing in Fusion | synthetic F-keys lacked the fn flag that real Mac F-keys carry | F-keys and arrow keys get `.maskSecondaryFn`; still to verify |
+| Menu: open driver settings? | manual: "Menu key opens the 3DxWare … control panel" | default Menu → `openSettings` (opens SpacePilot Settings.app) |
+| lock buttons "mismatched" | the manual says **Dominant = top, Pan & Zoom = middle, Rotation = bottom**; the log shows top→bottom = bits 28/27/26 = exactly that. The session ended with all three on + speed 0.06, so the puck barely moved, and there was no feedback | mapping unchanged; state is now shown in the menu bar app; config reset to speed 0.5, no locks |
+| wants a UI | — | **SpacePilot Settings.app** (below) |
+
+Manual (user-provided `SpacePilotPro.pdf`, 3DX-500157 3-2009): the LCD control keys (arrows, OK, Home, Back, LCD, LCD Menu)
+belong to the LCD module → Phase 5. QuickView: T/B, F/Bk, R/L, ISO1/ISO2 and 90° rotation (CW/CCW) as short/long press.
+
+## Step 2: SpacePilot Settings.app ✅ built and installed (23:32)
+
+`app/SettingsApp.swift` (SwiftUI, macOS 14+, LSUIElement) → `make settings-app` / `install-app` → `~/Applications/SpacePilot Settings.app`.
+It shares `Config` and the key table with the daemon (`daemon/Model.swift`, `daemon/Keys.swift`).
+- Menu bar: driver, device and permission status, connected apps; speed slider; Rotation, Pan/Zoom, Dominant and Pause toggles; Settings…
+- Window: **General** (speed, deadzone, update rate, toggles, open at login), **Axes** (scale and invert per axis),
+  **Buttons** (all 31 functions grouped as on the device; action picker; shortcut recorder; profiles "All apps" + per app).
+- Saves `config.json` (debounced 0.3 s) and SIGHUPs the daemon. Reads `status.json`, which the daemon writes on change and every 2 s.
+- The daemon picks up `paused` (no motion or actions) and writes `status.json`.

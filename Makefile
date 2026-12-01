@@ -41,7 +41,7 @@ read: all
 	$(BUILD)/hidraw read
 
 # ── Phase 2: spp-daemon ──────────────────────────────────────────────────────
-DAEMON_SRC := daemon/Model.swift daemon/Device.swift daemon/IPC.swift daemon/Buttons.swift daemon/main.swift
+DAEMON_SRC := daemon/Model.swift daemon/Keys.swift daemon/Device.swift daemon/IPC.swift daemon/Buttons.swift daemon/main.swift
 
 daemon: $(BUILD)/spp-daemon
 
@@ -76,6 +76,28 @@ agent-log:
 	tail -f "$(AGENT_LOG)"
 
 .PHONY: daemon daemon-test install-agent uninstall-agent agent-log
+
+# ── Phase 4: menu bar settings app ─────────────────────────────────────────────
+APP        := $(BUILD)/SpacePilot Settings.app
+APP_SRC    := app/SettingsApp.swift daemon/Model.swift daemon/Keys.swift
+APP_DEST   := $(HOME)/Applications/SpacePilot Settings.app
+
+settings-app: $(BUILD)/.app-stamp
+
+$(BUILD)/.app-stamp: $(APP_SRC) app/Info.plist | $(BUILD)
+	rm -rf "$(APP)" && mkdir -p "$(APP)/Contents/MacOS"
+	cp app/Info.plist "$(APP)/Contents/Info.plist"
+	$(SWIFTC) -O -parse-as-library -target arm64-apple-macos14.0 -o "$(APP)/Contents/MacOS/SpacePilotSettings" $(APP_SRC)
+	codesign --force --sign - "$(APP)"
+	touch $@
+
+# Per user, no sudo: copies the app to ~/Applications (where the Menu key looks for it) and starts it.
+install-app: settings-app
+	-pkill -x SpacePilotSettings
+	mkdir -p "$(HOME)/Applications" && rm -rf "$(APP_DEST)" && cp -R "$(APP)" "$(APP_DEST)"
+	open "$(APP_DEST)"
+
+.PHONY: settings-app install-app
 
 # ── Phase 3: real 3DconnexionClient.framework ──────────────────────────────────
 FW          := $(BUILD)/fw/3DconnexionClient.framework

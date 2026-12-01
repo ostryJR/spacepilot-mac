@@ -7,7 +7,8 @@ Short running log. Newest entries at the top of each section.
 - **Phase 0: done. Gate 0 PASSED** (user approved 2026-12-01; shipped to `main`).
 - **Phase 1: Gate 1 PASSED (2026-12-01).** Fusion (Legacy mode) loads our stub and calls InstallConnexionHandlers + RegisterConnexionClient(mode 1, mask 0x3f00 = axes only). See docs/phase1.md. Next: Phase 2 (daemon MVP), after the user OKs it.
 - **Phase 2: in progress.** Everything in Gate 2 passes except the **reboot + sleep/wake check, which the user will do later**. The LaunchAgent is installed and running. See `docs/phase2.md`.
-- **Phase 3: in progress** (`docs/phase3.md`; started with the user's OK while the Gate 2 reboot check is deferred). IPC daemon + real framework are built; `make fwtest` passes end to end. Waiting for the user to `make install-framework` and test in Fusion.
+- **Phase 3: Gate 3 PASSED** (user, 2026-12-01).
+- **Phase 4: in progress** on `feat/phase4-buttons` (`docs/phase4.md`). Button actions + SpacePilot Settings.app are built and installed; fixes from user test 1 are installed and awaiting the user's retest.
 
 ## Findings
 

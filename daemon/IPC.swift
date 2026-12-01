@@ -132,6 +132,9 @@ final class IPCServer {
     /// zero frame so the app stops moving.
     func send(motion f: Frame) {
         let targets = Set(clients.values.filter { sendToAll || $0.pid == frontPID }.map(\.fd))
+        // At rest the device keeps sending small noise that the deadzone turns into zeros. Apps (Fusion shows its
+        // orbit cursor while "navigating") must get exactly one zero frame after motion, then nothing.
+        if f.isZero && lastFrameWasZero && targets == lastTargets { return }
         if !lastFrameWasZero {
             for fd in lastTargets.subtracting(targets) { write(fd, Wire.encode(type: Wire.motion, frame: Frame())) }
         }

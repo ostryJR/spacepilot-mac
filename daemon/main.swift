@@ -58,9 +58,13 @@ final class Daemon {
     }
 
     func start() {
-        device.onAttach = { log("device attached: \($0)") }
+        device.onAttach = { [weak self] in
+            log("device attached: \($0)")
+            self?.writeStatus()
+        }
         device.onDetach = { [weak self] in
             log("device removed")
+            defer { self?.writeStatus() }
             self?.actions.releaseAll()      // never leave a modifier key stuck down
             self?.parser = ReportParser()   // forget a half-pair / held buttons
         }
@@ -68,6 +72,27 @@ final class Daemon {
         log("keystroke permission (Accessibility): \(ButtonActions.hasPermission() ? "granted" : "not granted yet")")
         device.onReport = { [weak self] id, bytes in self?.handle(id, bytes) }
         log(device.start())
+        // status.json for the settings app: written on changes and as a 2 s heartbeat
+        let hb = DispatchSource.makeTimerSource(queue: .main)
+        hb.schedule(deadline: .now() + 1, repeating: 2, leeway: .milliseconds(200))
+        hb.setEventHandler { [weak self] in self?.writeStatus() }
+        hb.resume()
+        heartbeat = hb
+    }
+
+    private var heartbeat: DispatchSourceTimer?
+    static let statusPath = NSHomeDirectory() + "/Library/Application Support/spp/status.json"
+
+    func writeStatus() {
+        let s: [String: Any] = [
+            "pid": Int(getpid()), "updated": Date().timeIntervalSince1970, "device": device.connected > 0,
+            "permission": ButtonActions.hasPermission(), "frontApp": ipc.frontBundleID ?? "",
+            "clients": ipc.clients.values.map { "\($0.name) [\($0.pid)]" }.sorted(),
+            "speed": config.speed, "lockRotation": config.lockRotation, "lockTranslation": config.lockTranslation,
+            "dominant": config.dominant, "paused": config.paused,
+        ]
+        guard let data = try? JSONSerialization.data(withJSONObject: s, options: [.sortedKeys]) else { return }
+        try? data.write(to: URL(fileURLWithPath: Self.statusPath), options: .atomic)
     }
 
     func handle(_ id: UInt32, _ bytes: [UInt8]) {
@@ -75,9 +100,9 @@ final class Daemon {
         switch ev {
         case .motion(let raw):
             frames += 1
-            let out = process(raw, config)
+            let out = config.paused ? Frame() : process(raw, config)
             lastOut = out
-            ipc.send(motion: out)
+            emit(out)
             if debug, out.isZero || Date().timeIntervalSince(lastPrint) > 0.1 {
                 lastPrint = Date()
                 log("motion  \(describe(out))   raw \(describe(raw))")
@@ -87,12 +112,39 @@ final class Daemon {
             if pressed != 0 { log("button down \(buttonList(pressed))") }
             if released != 0 { log("button up   \(buttonList(released))") }
             ipc.send(buttons: parser.current)
-            actions.handle(old: old, new: new, mapping: config.mapping(for: ipc.frontBundleID))
+            if !config.paused || new & ~old == 0 {   // paused: no new actions, but still release held keys
+                actions.handle(old: old, new: new, mapping: config.mapping(for: ipc.frontBundleID))
+            }
         }
+    }
+
+    /// The device reports at an uneven ~31 Hz (24–32 ms apart). While the cap is off-centre we re-send the latest
+    /// frame on a steady clock (config.outputHz), so apps get evenly spaced updates. At rest: one zero frame, then
+    /// silence (IPCServer drops repeated zeros).
+    private var outTimer: DispatchSourceTimer?
+
+    func emit(_ f: Frame) {
+        ipc.send(motion: f)
+        if f.isZero || config.outputHz <= 0 {
+            outTimer?.cancel()
+            outTimer = nil
+            return
+        }
+        guard outTimer == nil else { return }
+        let t = DispatchSource.makeTimerSource(queue: .main)
+        let period = 1.0 / config.outputHz
+        t.schedule(deadline: .now() + period, repeating: period, leeway: .milliseconds(1))
+        t.setEventHandler { [weak self] in
+            guard let self else { return }
+            self.ipc.send(motion: self.lastOut)
+        }
+        t.resume()
+        outTimer = t
     }
 
     /// Driver functions bound to buttons. Changes are saved to config.json (debounced).
     func driverFunction(_ name: String) -> String {
+        if name == "openSettings" { return openSettingsApp() }
         switch name {
         case "speedUp": config.speed = min(5, (config.speed * 1.25 * 100).rounded() / 100)
         case "speedDown": config.speed = max(0.05, (config.speed / 1.25 * 100).rounded() / 100)
@@ -107,6 +159,7 @@ final class Daemon {
         let w = DispatchWorkItem { log("config \(snapshot.save(configPath))") }
         saveWork = w
         DispatchQueue.main.asyncAfter(deadline: .now() + 1, execute: w)
+        writeStatus()
         return "\(name): speed \(config.speed), rotation \(config.lockRotation ? "locked" : "on"), "
             + "pan/zoom \(config.lockTranslation ? "locked" : "on"), dominant \(config.dominant ? "on" : "off")"
     }
@@ -115,6 +168,7 @@ final class Daemon {
         let (c, msg) = Config.load(configPath)
         config = c
         log("config: \(msg)")
+        writeStatus()
     }
 }
 

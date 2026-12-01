@@ -88,6 +88,7 @@ struct Config: Codable, Equatable {
         "+": .fn("speedUp"), "−": .fn("speedDown"),
         "Rotation": .fn("toggleRotation"), "Pan/Zoom": .fn("toggleTranslation"), "Dominant": .fn("toggleDominant"),
         "Fit": .key("f6"),   // Fusion: "Fit" (verify; reassign if your shortcut differs)
+        "Menu": .fn("openSettings"),   // like 3DxWare: Menu opens the driver settings
     ]
 
     var buttons = Config.defaultButtons                      // global mapping
@@ -115,6 +116,8 @@ struct Config: Codable, Equatable {
     var lockTranslation = false
     var lockRotation = false
     var dominant = false                                     // only the strongest axis passes
+    var outputHz = 60.0                                      // steady re-send rate while moving (0 = device rate)
+    var paused = false                                       // no motion or button actions while paused
 
     init() {}
 
@@ -128,6 +131,8 @@ struct Config: Codable, Equatable {
         lockTranslation = try c.decodeIfPresent(Bool.self, forKey: .lockTranslation) ?? def.lockTranslation
         lockRotation = try c.decodeIfPresent(Bool.self, forKey: .lockRotation) ?? def.lockRotation
         dominant = try c.decodeIfPresent(Bool.self, forKey: .dominant) ?? def.dominant
+        outputHz = max(0, min(240, try c.decodeIfPresent(Double.self, forKey: .outputHz) ?? def.outputHz))
+        paused = try c.decodeIfPresent(Bool.self, forKey: .paused) ?? def.paused
         // file entries overlay the defaults, so adding one mapping doesn't drop the others
         let fileButtons = try c.decodeIfPresent([String: ButtonAction].self, forKey: .buttons) ?? [:]
         buttons = def.buttons.merging(fileButtons) { _, f in f }
