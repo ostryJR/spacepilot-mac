@@ -1,0 +1,31 @@
+# Phase 5: LCD (optional)
+
+Started 2026-12-02 (first probe). Plan step 1: does the G19 LCD protocol work as-is on the LCD interface?
+
+## Reference (open source, LGPL-3.0)
+
+`MultiCoreNop/Logitech-G19-Linux-Daemon`, `logitech/g19.py`. The G19's LCD device (046d:c229) has **IF0 with EP 0x81
+interrupt IN (display keys, 2-byte reads) and EP 0x02 bulk OUT (display)**. That's the same layout as the SpacePilot
+Pro's IF0 "SpacePilot PRO LCM" (`docs/device/reports.md`), which supports the "same LCD module" claim in PLAN.md.
+
+Frame = 512-byte header `10 0F 00 58 02 00 00 00 00 00 00 3F 01 EF 00 0F` + bytes 0x10…0xFF + 0x00…0xFF, then
+320×240 RGB565 **little-endian, column-major** (x outer, y inner) = 154,112 bytes. The G19 code also sets brightness
+with a control transfer; we don't send that (we send no control or vendor requests).
+
+## Probe: `tools/lcdtest.swift` (`make lcd-test [PATTERN=bars|text]`)
+
+Opens IF0 with IOUSBHost (the daemon only uses the HID interface IF1, so it isn't affected), renders a test image with
+CoreGraphics, converts it to the G19 frame, sends it on bulk OUT 0x02, then optionally listens on EP 0x81.
+
+Results (2026-12-02, no user present):
+- `bars`: **bulk OUT accepted all 154,112 bytes in 10 ms**, no stall or error.
+- `text`: accepted, 154,112 bytes in 7 ms.
+- EP 0x81: a synchronous request with a timeout gives kIOReturnBadArgument on this interrupt pipe. An async request without
+  a timeout arms fine. No key data in 2 s (nobody pressing).
+
+**Still open (needs the user's eyes and hands):**
+1. Does the LCD show the image? `bars` = white, yellow, cyan, green, magenta, red, blue, black from left to right.
+   `text` = "spacepilot-mac" with a red square top-left, green bottom-centre, blue bottom-right. A garbled or rotated image
+   means the pixel order or byte order differs from the G19.
+2. While `make lcd-test` listens (60 s), press each key around the LCD (arrows, OK, Home, Back, LCD light, LCD menu)
+   and note the order, to see whether they report on EP 0x81 once the LCD is being driven.

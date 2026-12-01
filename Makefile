@@ -77,6 +77,16 @@ agent-log:
 
 .PHONY: daemon daemon-test install-agent uninstall-agent agent-log
 
+# ── Phase 5: LCD probe (G19 frame format on IF0 bulk OUT 0x02) ─────────────────
+$(BUILD)/lcdtest: tools/lcdtest.swift | $(BUILD)
+	$(SWIFTC) -O -o $@ $<
+
+# Sends one test frame (bars | text | solid R G B) and listens 60 s for the keys around the LCD.
+lcd-test: $(BUILD)/lcdtest
+	$(BUILD)/lcdtest $(or $(PATTERN),text) --listen 60
+
+.PHONY: lcd-test
+
 # ── Phase 4: menu bar settings app ─────────────────────────────────────────────
 APP        := $(BUILD)/SpacePilot Settings.app
 APP_SRC    := app/SettingsApp.swift app/DeviceViews.swift daemon/Model.swift daemon/Keys.swift
