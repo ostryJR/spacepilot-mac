@@ -5,7 +5,7 @@ Short running log. Newest entries at the top of each section.
 ## Status
 
 - **Phase 0: done. Gate 0 PASSED** (user approved 2026-12-01; shipped to `main`).
-- **Phase 1: in progress** (`docs/phase1.md`). The static checks all point to a Gate 1 pass. Waiting for the user to uninstall 3DxWare, install the stub and start Fusion in Legacy mode.
+- **Phase 1: Gate 1 PASSED (2026-12-01).** Fusion (Legacy mode) loads our stub and calls InstallConnexionHandlers + RegisterConnexionClient(mode 1, mask 0x3f00 = axes only). See docs/phase1.md. Next: Phase 2 (daemon MVP), after the user OKs it.
 
 ## Findings
 

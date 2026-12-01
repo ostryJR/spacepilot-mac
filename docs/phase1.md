@@ -64,6 +64,27 @@ arguments to `~/Library/Logs/spp-stub.log` and delivers no events.
   should use Legacy", in an option group "Spacemouse" (`UISpaceMouseOptionGroup`). Its placement isn't in any
   text resource. No SpaceMouse option is saved in `NGlobalOptions.xml` (UTF-16), so the defaults are in use.
 
+## Live test, Legacy mode: GATE 1 PASSED (2026-12-01 21:59)
+
+The user found the option, set SpaceMouse driver = Legacy (Fusion: "driver needs to be restarted") and
+restarted Fusion. `~/Library/Logs/spp-stub.log`:
+
+```
+21:59:28.908 Autodesk Fusion[3298] LOADED spp stub phase1-1.4.5.653 into …/Autodesk Fusion.app/Contents/MacOS/Autodesk Fusion
+21:59:53.858 Autodesk Fusion[3298] InstallConnexionHandlers(message=0x10ada3c44, added=0x0, removed=0x0) -> 0
+21:59:53.858 Autodesk Fusion[3298] RegisterConnexionClient(signature=0x00000000, name=pascal "Autodesk Fusion", mode=1, mask=0x00003f00) -> clientID 1
+```
+
+What this tells Phase 3:
+- The handlers are installed about 25 s after launch (probably once the UI or viewport is up). Only a **message handler**
+  is set: no device-added or device-removed callbacks.
+- Fusion registers with signature 0, a Pascal-string name, **mode 1 (take over)** and **mask 0x3f00**, which means
+  axes only. Fusion asks for no button events, so the buttons have to become keystrokes in the daemon (Phase 4).
+- No control or prefs calls. The framework must deliver `'3dSR'` device-state messages with axis data to the
+  message handler. Struct layout and threading come next (Phase 3 risk).
+- The setting only takes effect after restarting Fusion. With "Latest" selected, Fusion doesn't call the Legacy API.
+- Blender (plan step 5) isn't installed, so that data point is deferred to Phase 3 testing.
+
 ## Steps 3–4 on the real system (need the user)
 
 1. Keep a 3DxWare installer (`.dmg`) so it can be reinstalled at any time.
