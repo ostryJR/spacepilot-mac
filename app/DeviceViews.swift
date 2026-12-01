@@ -115,7 +115,7 @@ struct ButtonsTab: View {
             }
             HStack(spacing: 14) {
                 Label("press and hold", systemImage: "timer").foregroundStyle(Color(red: 0.25, green: 0.6, blue: 1))
-                Text("Click a line to change it. Keys around the LCD aren't available yet.").foregroundStyle(.secondary)
+                Text("Click any action to change it. Keys around the LCD aren't available yet.").foregroundStyle(.secondary)
             }
             .font(.caption)
             Spacer(minLength: 0)
@@ -267,20 +267,23 @@ struct KeyLine: View {
     let spec: KeySpec
     let profile: String
     @State private var editing = false
+    @State private var hover = false
 
     var body: some View {
         Button { editing = true } label: {
             HStack(spacing: 6) {
                 Text(spec.symbol == nil ? spec.label : "90°").font(.caption.weight(.bold)).frame(width: 34, alignment: .leading)
-                ActionSummary(name: spec.press, profile: profile, hold: false).frame(width: 88, alignment: .leading)
-                if let h = spec.hold { ActionSummary(name: h, profile: profile, hold: true) }
+                ActionPill(name: spec.press, profile: profile, hold: false, hover: hover).frame(width: 104, alignment: .leading)
+                if let h = spec.hold { ActionPill(name: h, profile: profile, hold: true, hover: hover) }
                 Spacer(minLength: 0)
             }
             .contentShape(Rectangle())
             .padding(.horizontal, 4)
-            .background(RoundedRectangle(cornerRadius: 5).fill(editing ? Color.accentColor.opacity(0.15) : .clear))
+            .background(RoundedRectangle(cornerRadius: 5).fill(editing ? Color.accentColor.opacity(0.15) : hover ? Color.primary.opacity(0.05) : .clear))
         }
         .buttonStyle(.plain)
+        .modifier(Hoverable(hover: $hover))
+        .help("Click to change what this key does")
         .popover(isPresented: $editing, arrowEdge: .trailing) { KeyEditor(spec: spec, profile: profile, caption: nil) }
     }
 }
@@ -291,20 +294,23 @@ struct KeyRow: View {
     let profile: String
     var caption: String? = nil
     @State private var editing = false
+    @State private var hover = false
 
     var body: some View {
         Button { editing = true } label: {
             HStack(spacing: 8) {
                 KeyCap(spec: spec, small: true)
                 if let caption { Text(caption).font(.caption).frame(width: 70, alignment: .leading) }
-                ActionSummary(name: spec.press, profile: profile, hold: false)
+                ActionPill(name: spec.press, profile: profile, hold: false, hover: hover)
                 Spacer(minLength: 0)
             }
             .contentShape(Rectangle())
             .padding(.horizontal, 4).padding(.vertical, 1)
-            .background(RoundedRectangle(cornerRadius: 5).fill(editing ? Color.accentColor.opacity(0.15) : .clear))
+            .background(RoundedRectangle(cornerRadius: 5).fill(editing ? Color.accentColor.opacity(0.15) : hover ? Color.primary.opacity(0.05) : .clear))
         }
         .buttonStyle(.plain)
+        .modifier(Hoverable(hover: $hover))
+        .help("Click to change what this key does")
         .popover(isPresented: $editing, arrowEdge: .trailing) { KeyEditor(spec: spec, profile: profile, caption: caption) }
     }
 }
@@ -358,6 +364,34 @@ struct KeyCap: View {
 }
 
 /// One line: icon + what a button does in this profile.
+/// An action shown as a small button-like pill with a chevron, so it's obvious it can be clicked.
+struct ActionPill: View {
+    let name: String
+    let profile: String
+    let hold: Bool
+    let hover: Bool
+    var body: some View {
+        HStack(spacing: 3) {
+            ActionSummary(name: name, profile: profile, hold: hold)
+            Image(systemName: "chevron.down").font(.system(size: 7, weight: .bold)).foregroundStyle(.secondary)
+        }
+        .padding(.horizontal, 6).padding(.vertical, 2)
+        .background(RoundedRectangle(cornerRadius: 5).fill(Color.primary.opacity(hover ? 0.16 : 0.07)))
+        .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(Color.primary.opacity(hover ? 0.3 : 0.15)))
+    }
+}
+
+/// Hover highlight + pointing-hand cursor for clickable rows.
+struct Hoverable: ViewModifier {
+    @Binding var hover: Bool
+    func body(content: Content) -> some View {
+        content.onHover { inside in
+            hover = inside
+            if inside { NSCursor.pointingHand.push() } else { NSCursor.pop() }
+        }
+    }
+}
+
 struct ActionSummary: View {
     @EnvironmentObject var store: Store
     let name: String
@@ -372,7 +406,7 @@ struct ActionSummary: View {
         HStack(spacing: 3) {
             if hold { Image(systemName: "timer").font(.caption2).foregroundStyle(Color(red: 0.25, green: 0.6, blue: 1)).help("press and hold") }
             if a.action != "none" { Image(systemName: c.icon).font(.caption).frame(width: 14) }
-            Text(a.action == "key" ? shortcutText(a) : a.action == "none" ? "—" : c.title).font(.caption).lineLimit(1)
+            Text(a.action == "key" ? shortcutText(a) : a.action == "none" ? "Assign…" : c.title).font(.caption).lineLimit(1)
                 .truncationMode(.middle)
             if !profile.isEmpty && own == nil {
                 Image(systemName: "arrow.uturn.backward").font(.caption2).foregroundStyle(.tertiary).help("Same as All apps")
@@ -499,7 +533,7 @@ struct AxisRow: View {
         HStack(alignment: .center, spacing: 10) {
             CapIcon(motion: axis.motion)
                 .scaleEffect(x: store.config.invert[i] ? -1 : 1)
-                .frame(width: 36, height: 27)
+                .frame(width: 44, height: 33)
                 .help(store.config.invert[i] ? "inverted" : "")
             VStack(alignment: .leading, spacing: 3) {
                 Text(axis.title).font(.subheadline.weight(.medium))
@@ -540,43 +574,47 @@ struct CapIcon: View {
 
             // arrows behind the cap
             switch motion {
-            case .panY: arrow(&ctx, from: pt(80, 13), to: pt(64, 22), width: 5)
-            case .twist: curved(&ctx, from: pt(24, 46), ctrl: pt(50, 70), to: pt(80, 50), width: 6, head: false)
+            case .panY: arrow(&ctx, from: pt(80, 13), to: pt(64, 22), width: 9)
+            case .twist: curved(&ctx, from: pt(24, 46), ctrl: pt(50, 70), to: pt(80, 50), width: 10, head: false)
             default: break
             }
 
-            // the cap: body with a waist, top rim, groove
-            let line = Color.primary.opacity(0.75)
-            var body = Path()
-            body.move(to: pt(28, 24))
-            body.addQuadCurve(to: pt(24, 52), control: pt(35, 38))
-            body.addQuadCurve(to: pt(76, 52), control: pt(50, 65))
-            body.addQuadCurve(to: pt(72, 24), control: pt(65, 38))
-            body.closeSubpath()
-            ctx.stroke(body, with: .color(line), lineWidth: 2.4)
-            let top = Path(ellipseIn: CGRect(x: 28, y: 19, width: 44, height: 10))
-            ctx.stroke(top, with: .color(line), lineWidth: 2.4)
-            var groove = Path()
-            groove.move(to: pt(44, 32))
-            groove.addQuadCurve(to: pt(44, 49), control: pt(42.5, 40.5))
-            ctx.stroke(groove, with: .color(line), lineWidth: 1.6)
-
+            // the cap (drawn at 80 % around its centre, so the arrows read clearly at small sizes)
+            ctx.drawLayer { c in
+                c.translateBy(x: 50, y: 40)
+                c.scaleBy(x: 0.8, y: 0.8)
+                c.translateBy(x: -50, y: -40)
+                let line = Color.primary.opacity(0.75)
+                var body = Path()
+                body.move(to: pt(28, 24))
+                body.addQuadCurve(to: pt(24, 52), control: pt(35, 38))
+                body.addQuadCurve(to: pt(76, 52), control: pt(50, 65))
+                body.addQuadCurve(to: pt(72, 24), control: pt(65, 38))
+                body.closeSubpath()
+                c.stroke(body, with: .color(line), lineWidth: 2.4)
+                let top = Path(ellipseIn: CGRect(x: 28, y: 19, width: 44, height: 10))
+                c.stroke(top, with: .color(line), lineWidth: 2.4)
+                var groove = Path()
+                groove.move(to: pt(44, 32))
+                groove.addQuadCurve(to: pt(44, 49), control: pt(42.5, 40.5))
+                c.stroke(groove, with: .color(line), lineWidth: 1.6)
+            }
             // arrows in front of the cap
             switch motion {
             case .panX:
-                arrow(&ctx, from: pt(26, 38), to: pt(3, 38), width: 8)
-                arrow(&ctx, from: pt(74, 38), to: pt(97, 38), width: 8)
+                arrow(&ctx, from: pt(26, 38), to: pt(3, 38), width: 14)
+                arrow(&ctx, from: pt(74, 38), to: pt(97, 38), width: 14)
             case .zoom:
-                arrow(&ctx, from: pt(50, 16), to: pt(50, 0), width: 8)
-                arrow(&ctx, from: pt(50, 60), to: pt(50, 74), width: 8)
+                arrow(&ctx, from: pt(50, 16), to: pt(50, 0), width: 14)
+                arrow(&ctx, from: pt(50, 60), to: pt(50, 74), width: 14)
             case .panY:
-                arrow(&ctx, from: pt(38, 52), to: pt(18, 68), width: 8)
+                arrow(&ctx, from: pt(38, 52), to: pt(18, 68), width: 14)
             case .tiltX:
-                curved(&ctx, from: pt(64, 4), ctrl: pt(48, 6), to: pt(44, 34), width: 7, head: true)
+                curved(&ctx, from: pt(64, 4), ctrl: pt(48, 6), to: pt(44, 34), width: 12, head: true)
             case .tiltY:
-                curved(&ctx, from: pt(22, 30), ctrl: pt(50, -14), to: pt(78, 30), width: 6, head: true, both: true)
+                curved(&ctx, from: pt(22, 30), ctrl: pt(50, -14), to: pt(78, 30), width: 11, head: true, both: true)
             case .twist:
-                curved(&ctx, from: pt(84, 40), ctrl: pt(82, 66), to: pt(54, 66), width: 7, head: true)
+                curved(&ctx, from: pt(84, 40), ctrl: pt(82, 66), to: pt(54, 66), width: 12, head: true)
             }
         }
     }

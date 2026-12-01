@@ -102,3 +102,4 @@ Based on the device layout in the user's feature guide (`SpacePilotPro.pdf`, ren
   top-left, top-right, centre, bottom-right, bottom-left, the outer two routed around the block as in the sketch. Each line
   shows the press action and ⏱ hold action; click to edit. Menu and Fit moved into the **Keys** card (ESC/CTRL/ALT/SHIFT/MENU/FIT);
   Navigation = Dominant, Pan & Zoom, Rotation, −, +. Axis cap icons are now small (36×27) and single-colour (`Color.primary`).
+- Affordance + readability (2026-12-02): every action is a pill button with a ⌄ chevron ("Assign…" when empty); rows highlight on hover with a pointing-hand cursor and a tooltip. Axis icons: arrows ~1.7× thicker, cap drawn at 80 %, icon 44×33.
