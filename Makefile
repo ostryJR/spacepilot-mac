@@ -79,7 +79,7 @@ agent-log:
 
 # ── Phase 4: menu bar settings app ─────────────────────────────────────────────
 APP        := $(BUILD)/SpacePilot Settings.app
-APP_SRC    := app/SettingsApp.swift daemon/Model.swift daemon/Keys.swift
+APP_SRC    := app/SettingsApp.swift app/DeviceViews.swift daemon/Model.swift daemon/Keys.swift
 APP_DEST   := $(HOME)/Applications/SpacePilot Settings.app
 
 settings-app: $(BUILD)/.app-stamp

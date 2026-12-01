@@ -96,7 +96,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        if let i = CommandLine.arguments.firstIndex(of: "--snapshot"), i + 1 < CommandLine.arguments.count {
+            snapshot(to: CommandLine.arguments[i + 1])   // developer aid: render each tab to PNG, then quit
+            return
+        }
         if !launchedAsLoginItem { showSettings() }   // opened by the Menu key or by hand
+    }
+
+    private func snapshot(to dir: String) {
+        let tabs: [(String, AnyView)] = [("general", AnyView(GeneralTab())), ("axes", AnyView(AxesTab())),
+                                          ("buttons", AnyView(ButtonsTab())), ("menu", AnyView(MenuContent()))]
+        for (name, view) in tabs {
+            let size = name == "menu" ? NSSize(width: 300, height: 330) : NSSize(width: 900, height: 680)
+            let host = NSHostingView(rootView: view.environmentObject(store).padding().frame(width: size.width, height: size.height)
+                .background(Color(nsColor: .windowBackgroundColor)))
+            let w = NSWindow(contentRect: NSRect(origin: .zero, size: size), styleMask: [.titled], backing: .buffered, defer: false)
+            w.contentView = host
+            w.layoutIfNeeded()
+            host.layoutSubtreeIfNeeded()
+            RunLoop.main.run(until: Date().addingTimeInterval(0.4))
+            guard let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { continue }
+            host.cacheDisplay(in: host.bounds, to: rep)
+            try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: "\(dir)/\(name).png"))
+        }
+        NSApp.terminate(nil)
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
@@ -107,7 +130,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func showSettings() {
         if window == nil {
             let w = NSWindow(contentViewController: NSHostingController(
-                rootView: SettingsView().environmentObject(store).frame(minWidth: 620, minHeight: 520)))
+                rootView: SettingsView().environmentObject(store).frame(minWidth: 900, minHeight: 680)))
             w.title = "SpacePilot Settings"
             w.isReleasedWhenClosed = false
             w.center()
@@ -142,24 +165,40 @@ struct MenuContent: View {
             StatusLines()
             Divider()
             HStack {
-                Text("Speed")
+                Image(systemName: "speedometer")
                 Slider(value: store.binding(\.speed), in: 0.05...2)
                 Text(String(format: "%.2f", store.config.speed)).monospacedDigit().frame(width: 36)
             }
-            Toggle("Rotation", isOn: Binding(get: { !store.config.lockRotation }, set: { v in store.update { $0.lockRotation = !v } }))
-            Toggle("Pan / Zoom", isOn: Binding(get: { !store.config.lockTranslation }, set: { v in store.update { $0.lockTranslation = !v } }))
-            Toggle("Dominant axis", isOn: store.binding(\.dominant))
-            Toggle("Pause driver", isOn: store.binding(\.paused))
+            MenuSwitch(title: "Rotation", icon: "arrow.triangle.2.circlepath",
+                       isOn: Binding(get: { !store.config.lockRotation }, set: { v in store.update { $0.lockRotation = !v } }))
+            MenuSwitch(title: "Pan / Zoom", icon: "move.3d",
+                       isOn: Binding(get: { !store.config.lockTranslation }, set: { v in store.update { $0.lockTranslation = !v } }))
+            MenuSwitch(title: "Dominant axis", icon: "scope", isOn: store.binding(\.dominant))
+            MenuSwitch(title: "Pause driver", icon: "pause.circle", isOn: store.binding(\.paused))
             Divider()
             HStack {
-                Button("Settings…") { AppDelegate.shared.showSettings() }
+                Button { AppDelegate.shared.showSettings() } label: { Label("Settings…", systemImage: "gearshape") }
                 Spacer()
-                Button("Quit") { NSApp.terminate(nil) }
+                Button { NSApp.terminate(nil) } label: { Label("Quit", systemImage: "power") }
             }
         }
         .toggleStyle(.switch)
         .padding(14)
         .frame(width: 300)
+    }
+}
+
+/// Icon + title on the left, switch on the right (keeps the popover's switches in one column).
+struct MenuSwitch: View {
+    let title: String
+    let icon: String
+    @Binding var isOn: Bool
+    var body: some View {
+        HStack {
+            Label(title, systemImage: icon)
+            Spacer()
+            Toggle("", isOn: $isOn).labelsHidden().toggleStyle(.switch).controlSize(.small)
+        }
     }
 }
 
@@ -200,183 +239,43 @@ struct GeneralTab: View {
     @EnvironmentObject var store: Store
     var body: some View {
         Form {
-            Section("Status") { StatusLines() }
-            Section("Motion") {
-                LabeledContent("Speed") {
+            Section { StatusLines() } header: { Label("Status", systemImage: "info.circle") }
+            Section {
+                LabeledContent {
+                    Image(systemName: "tortoise").foregroundStyle(.secondary)
                     Slider(value: store.binding(\.speed), in: 0.05...2)
+                    Image(systemName: "hare").foregroundStyle(.secondary)
                     Text(String(format: "%.2f", store.config.speed)).monospacedDigit().frame(width: 40)
-                }
-                LabeledContent("Deadzone") {
+                } label: { Label("Speed", systemImage: "speedometer") }
+                LabeledContent {
                     Slider(value: Binding(get: { Double(store.config.deadzone) }, set: { v in store.update { $0.deadzone = Int(v) } }),
                            in: 0...100, step: 1)
                     Text("\(store.config.deadzone)").monospacedDigit().frame(width: 40)
-                }
-                LabeledContent("Update rate") {
+                } label: { Label("Deadzone", systemImage: "circle.dotted") }
+                LabeledContent {
                     Picker("", selection: store.binding(\.outputHz)) {
                         Text("Device (~31 Hz)").tag(0.0)
                         Text("60 Hz").tag(60.0)
                         Text("90 Hz").tag(90.0)
                         Text("120 Hz").tag(120.0)
                     }.labelsHidden()
-                }
-                Toggle("Rotation enabled", isOn: Binding(get: { !store.config.lockRotation }, set: { v in store.update { $0.lockRotation = !v } }))
-                Toggle("Pan / Zoom enabled", isOn: Binding(get: { !store.config.lockTranslation }, set: { v in store.update { $0.lockTranslation = !v } }))
-                Toggle("Dominant axis only", isOn: store.binding(\.dominant))
-                Toggle("Pause driver", isOn: store.binding(\.paused))
-            }
-            Section("App") {
-                Toggle("Open SpacePilot Settings at login", isOn: Binding(get: { store.loginItem }, set: { store.setLoginItem($0) }))
+                } label: { Label("Update rate", systemImage: "waveform.path") }
+                Toggle(isOn: Binding(get: { !store.config.lockRotation }, set: { v in store.update { $0.lockRotation = !v } })) { Label("Rotation enabled", systemImage: "arrow.triangle.2.circlepath") }
+                Toggle(isOn: Binding(get: { !store.config.lockTranslation }, set: { v in store.update { $0.lockTranslation = !v } })) { Label("Pan / Zoom enabled", systemImage: "move.3d") }
+                Toggle(isOn: store.binding(\.dominant)) { Label("Dominant axis only", systemImage: "scope") }
+                Toggle(isOn: store.binding(\.paused)) { Label("Pause driver", systemImage: "pause.circle") }
+            } header: { Label("Motion", systemImage: "move.3d") }
+            Section {
+                Toggle(isOn: Binding(get: { store.loginItem }, set: { store.setLoginItem($0) })) { Label("Open SpacePilot Settings at login", systemImage: "power.circle") }
                 Text("Settings are saved immediately to ~/Library/Application Support/spp/config.json.")
                     .font(.caption).foregroundStyle(.secondary)
-            }
+            } header: { Label("App", systemImage: "app") }
         }
         .formStyle(.grouped)
     }
 }
 
-struct AxesTab: View {
-    @EnvironmentObject var store: Store
-    private let names = ["Pan left/right (X)", "Pan forward/back (Y)", "Zoom / push-pull (Z)",
-                         "Tilt forward/back (Rx)", "Tilt left/right (Ry)", "Twist (Rz)"]
-    var body: some View {
-        Form {
-            Section("Per axis") {
-                ForEach(0..<6, id: \.self) { i in
-                    LabeledContent(names[i]) {
-                        Slider(value: Binding(get: { store.config.scale[i] }, set: { v in store.update { $0.scale[i] = v } }), in: 0...3)
-                        Text(String(format: "%.2f", store.config.scale[i])).monospacedDigit().frame(width: 40)
-                        Toggle("Invert", isOn: Binding(get: { store.config.invert[i] }, set: { v in store.update { $0.invert[i] = v } }))
-                            .toggleStyle(.checkbox)
-                    }
-                }
-            }
-            Button("Reset axes") { store.update { $0.scale = Array(repeating: 1, count: 6); $0.invert = Array(repeating: false, count: 6) } }
-        }
-        .formStyle(.grouped)
-    }
-}
-
-// MARK: - buttons
-
-private let buttonGroups: [(String, [(String, String)])] = [
-    ("Standard", [("Menu", ""), ("Fit", "")]),
-    ("Views (short press / hold)", [("Top", "T"), ("Bottom", "hold T"), ("Front", "F"), ("Back", "hold F"),
-                                    ("Right", "R"), ("Left", "hold R"), ("ISO1", "ISO1"), ("ISO2", "hold ISO1"),
-                                    ("Roll CW", "rotate key"), ("Roll CCW", "hold rotate key")]),
-    ("Function keys (short press / hold)", [("1", ""), ("2", ""), ("3", ""), ("4", ""), ("5", ""),
-                                            ("6", "hold 1"), ("7", "hold 2"), ("8", "hold 3"), ("9", "hold 4"), ("10", "hold 5")]),
-    ("Keyboard modifiers", [("Esc", ""), ("Ctrl", ""), ("Alt", ""), ("Shift", "")]),
-    ("Navigation settings", [("Dominant", "top"), ("Pan/Zoom", "middle"), ("Rotation", "bottom"), ("+", "speed"), ("−", "speed")]),
-]
-
-private let functionChoices: [(String, String)] = [
-    ("none", "Nothing"), ("key", "Keystroke…"), ("speedUp", "Speed up"), ("speedDown", "Speed down"),
-    ("speedReset", "Speed reset"), ("toggleRotation", "Toggle rotation"), ("toggleTranslation", "Toggle pan/zoom"),
-    ("toggleDominant", "Toggle dominant"), ("openSettings", "Open these settings"),
-]
-
-struct ButtonsTab: View {
-    @EnvironmentObject var store: Store
-    @State private var profile = ""   // "" = all apps, else bundle ID
-
-    var body: some View {
-        VStack(alignment: .leading) {
-            HStack {
-                Picker("Profile", selection: $profile) {
-                    Text("All apps").tag("")
-                    ForEach(store.config.apps.keys.sorted(), id: \.self) { id in
-                        Text(store.config.apps[id]?.name ?? id).tag(id)
-                    }
-                }
-                .frame(maxWidth: 320)
-                Menu("Add app") {
-                    ForEach(runningApps(), id: \.0) { id, name in
-                        Button(name) {
-                            store.update { if $0.apps[id] == nil { $0.apps[id] = AppProfile(name: name, buttons: [:]) } }
-                            profile = id
-                        }
-                    }
-                }
-                .frame(width: 100)
-                if !profile.isEmpty {
-                    Button("Remove profile", role: .destructive) {
-                        let id = profile
-                        profile = ""
-                        store.update { $0.apps[id] = nil }
-                    }
-                }
-            }
-            Text(profile.isEmpty ? "Applies everywhere unless an app profile overrides it."
-                                 : "Only for this app. \"Same as All apps\" inherits the global setting.")
-                .font(.caption).foregroundStyle(.secondary)
-            Form {
-                ForEach(buttonGroups, id: \.0) { group in
-                    Section(group.0) {
-                        ForEach(group.1, id: \.0) { name, hint in
-                            ButtonRow(name: name, hint: hint, profile: profile)
-                        }
-                    }
-                }
-            }
-            .formStyle(.grouped)
-        }
-    }
-
-    private func runningApps() -> [(String, String)] {
-        NSWorkspace.shared.runningApplications
-            .filter { $0.activationPolicy == .regular && $0.bundleIdentifier != nil }
-            .map { ($0.bundleIdentifier!, $0.localizedName ?? $0.bundleIdentifier!) }
-            .sorted { $0.1 < $1.1 }
-    }
-}
-
-struct ButtonRow: View {
-    @EnvironmentObject var store: Store
-    let name: String
-    let hint: String
-    let profile: String
-
-    private var current: ButtonAction? {
-        profile.isEmpty ? store.config.buttons[name] : store.config.apps[profile]?.buttons[name]
-    }
-
-    private func set(_ a: ButtonAction?) {
-        store.update { c in
-            if profile.isEmpty {
-                c.buttons[name] = a ?? .fn("none")
-            } else {
-                c.apps[profile]?.buttons[name] = a
-            }
-        }
-    }
-
-    var body: some View {
-        LabeledContent {
-            HStack {
-                Picker("", selection: Binding(get: { current?.action ?? (profile.isEmpty ? "none" : "inherit") }, set: { v in
-                    switch v {
-                    case "inherit": set(nil)
-                    case "key": set(.key(current?.key ?? "a", current?.modifiers))
-                    default: set(.fn(v))
-                    }
-                })) {
-                    if !profile.isEmpty { Text("Same as All apps").tag("inherit") }
-                    ForEach(functionChoices, id: \.0) { Text($0.1).tag($0.0) }
-                }
-                .labelsHidden()
-                .frame(width: 180)
-                if current?.action == "key" {
-                    ShortcutField(action: current!) { set($0) }
-                }
-            }
-        } label: {
-            VStack(alignment: .leading) {
-                Text(name)
-                if !hint.isEmpty { Text(hint).font(.caption).foregroundStyle(.secondary) }
-            }
-        }
-    }
-}
+// MARK: - shortcut recorder
 
 /// Click, then press a key combination (or a single modifier key) to record it.
 struct ShortcutField: View {

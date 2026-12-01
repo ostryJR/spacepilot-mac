@@ -80,3 +80,16 @@ It shares `Config` and the key table with the daemon (`daemon/Model.swift`, `dae
 User after test 2: "everything works". That covers the Menu key (repeatedly), the cursor going back to normal after
 motion, smoothness at 60 Hz, Shift + click, the lock indicators in the menu bar app, and settings that are editable
 in SpacePilot Settings and persist in `config.json`.
+
+## Graphical settings (2026-12-02, user request)
+
+Based on the device layout in the user's feature guide (`SpacePilotPro.pdf`, rendered with PDFKit and viewed):
+- **Buttons tab** (`app/DeviceViews.swift`): two columns mirroring the device. Left wing: ESC/CTRL/ALT + SHIFT,
+  function-key cross 1 2 / 5 / 3 4 (hold = 6–10), MENU. Right wing: −/+, navigation keys (Dominant top,
+  Pan & Zoom middle, Rotation bottom), QuickView cross (90° rotate, T/B, ISO1/ISO2, F/BK, R/L), FIT. Key caps are drawn like
+  the device's (white primary label, blue long-press label). Each tile shows its press and hold actions with icons
+  (⏱ = hold). Click → popover editor (action picker with icons + shortcut recorder) for press and hold. Profiles: All apps + per app.
+- **Axes tab**: Pan & Zoom and Rotation cards (each with an enable switch), one row per axis with a motion icon,
+  a slow/fast scale slider and an invert button; "Dominant axis only" and "Reset axes".
+- **Icons** on every option in General, the menu bar popover (switches aligned) and the action pickers.
+- Dev aid: `SpacePilotSettings --snapshot DIR` renders the tabs to PNG (used to check the layout); screenshots in `docs/img/`.
