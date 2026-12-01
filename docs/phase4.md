@@ -97,3 +97,8 @@ Based on the device layout in the user's feature guide (`SpacePilotPro.pdf`, ren
   (a white controller cap with a waist and groove, blue 3D arrows): pan X ←→, pan Y into depth, zoom ↕, tilt
   forward/back curl over the front, tilt left/right arc over the top, twist curl around the base. The manual's artwork
   itself is not copied into the repo. The icon mirrors when the axis is inverted.
+- Redesign 2 (user sketch, 2026-12-02): the Buttons page is a tight two-column layout. The 5-key crosses (function keys,
+  QuickView) are drawn as one block (four quadrants + centre key) with **leader lines to a text column**, in the order
+  top-left, top-right, centre, bottom-right, bottom-left, the outer two routed around the block as in the sketch. Each line
+  shows the press action and ⏱ hold action; click to edit. Menu and Fit moved into the **Keys** card (ESC/CTRL/ALT/SHIFT/MENU/FIT);
+  Navigation = Dominant, Pan & Zoom, Rotation, −, +. Axis cap icons are now small (36×27) and single-colour (`Color.primary`).

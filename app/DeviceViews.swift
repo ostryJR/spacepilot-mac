@@ -78,60 +78,47 @@ private let k = (
     right: KeySpec(id: "right", label: "R", sub: "L", press: "Right", hold: "Left")
 )
 
-// MARK: - Buttons tab
+// MARK: - Buttons tab (layout from the user's sketch: cluster diagram with leader lines to a text column)
 
 struct ButtonsTab: View {
     @EnvironmentObject var store: Store
     @State private var profile = ""   // "" = all apps, else bundle ID
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 8) {
             ProfileBar(profile: $profile)
-            ScrollView {
-                HStack(alignment: .top, spacing: 14) {
-                    VStack(spacing: 12) {   // left wing
-                        Cluster(title: "Keyboard modifiers", icon: "command") {
-                            HStack(alignment: .top, spacing: 8) {
-                                VStack(spacing: 6) {
-                                    KeyTile(spec: k.esc, profile: profile)
-                                    KeyTile(spec: k.ctrl, profile: profile)
-                                    KeyTile(spec: k.alt, profile: profile)
-                                }
-                                KeyTile(spec: k.shift, profile: profile)
-                            }
-                        }
-                        Cluster(title: "Function keys · hold for 6–10", icon: "square.grid.2x2") {
-                            Cross(tl: k.f1, tr: k.f2, center: k.f5, bl: k.f3, br: k.f4, profile: profile)
-                        }
-                        Cluster(title: "Menu", icon: "list.bullet") { KeyTile(spec: k.menu, profile: profile) }
+            HStack(alignment: .top, spacing: 10) {
+                VStack(spacing: 10) {
+                    Card(title: "Function keys", icon: "square.grid.2x2") {
+                        CalloutCross(tl: k.f1, tr: k.f2, center: k.f5, br: k.f4, bl: k.f3, profile: profile)
                     }
-                    .frame(maxWidth: .infinity)
-                    VStack(spacing: 12) {   // right wing
-                        Cluster(title: "Speed", icon: "speedometer") {
-                            HStack(spacing: 8) {
-                                KeyTile(spec: k.minus, profile: profile)
-                                KeyTile(spec: k.plus, profile: profile)
-                            }
+                    Card(title: "Keys", icon: "command") {
+                        VStack(spacing: 2) {
+                            ForEach([k.esc, k.ctrl, k.alt, k.shift, k.menu, k.fit]) { KeyRow(spec: $0, profile: profile) }
                         }
-                        Cluster(title: "Navigation settings", icon: "slider.horizontal.3") {
-                            VStack(spacing: 6) {
-                                KeyTile(spec: k.dominant, profile: profile, caption: "Dominant")
-                                KeyTile(spec: k.panzoom, profile: profile, caption: "Pan & Zoom")
-                                KeyTile(spec: k.rotation, profile: profile, caption: "Rotation")
-                            }
-                        }
-                        Cluster(title: "QuickView · hold for the opposite view", icon: "cube") {
-                            Cross(tl: k.roll, tr: k.top, center: k.iso, bl: k.front, br: k.right, profile: profile)
-                        }
-                        Cluster(title: "Fit", icon: "arrow.up.left.and.arrow.down.right") { KeyTile(spec: k.fit, profile: profile) }
                     }
-                    .frame(maxWidth: .infinity)
                 }
-                .padding(.bottom, 8)
+                VStack(spacing: 10) {
+                    Card(title: "QuickView", icon: "cube") {
+                        CalloutCross(tl: k.roll, tr: k.top, center: k.iso, br: k.right, bl: k.front, profile: profile)
+                    }
+                    Card(title: "Navigation", icon: "slider.horizontal.3") {
+                        VStack(spacing: 2) {
+                            KeyRow(spec: k.dominant, profile: profile, caption: "Dominant")
+                            KeyRow(spec: k.panzoom, profile: profile, caption: "Pan & Zoom")
+                            KeyRow(spec: k.rotation, profile: profile, caption: "Rotation")
+                            KeyRow(spec: k.minus, profile: profile, caption: "Speed −")
+                            KeyRow(spec: k.plus, profile: profile, caption: "Speed +")
+                        }
+                    }
+                }
             }
-            Label("press and hold", systemImage: "timer").font(.caption).foregroundStyle(Color(red: 0.25, green: 0.6, blue: 1))
-            Text("Click a key to change what it does. Keys around the LCD aren't available yet (they belong to the LCD module).")
-                .font(.caption).foregroundStyle(.secondary)
+            HStack(spacing: 14) {
+                Label("press and hold", systemImage: "timer").foregroundStyle(Color(red: 0.25, green: 0.6, blue: 1))
+                Text("Click a line to change it. Keys around the LCD aren't available yet.").foregroundStyle(.secondary)
+            }
+            .font(.caption)
+            Spacer(minLength: 0)
         }
     }
 }
@@ -178,105 +165,172 @@ struct ProfileBar: View {
     }
 }
 
-/// A card for one physical group of keys.
-struct Cluster<Content: View>: View {
+/// A compact card for one physical group of keys.
+struct Card<Content: View>: View {
     let title: String
     let icon: String
     @ViewBuilder let content: Content
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 6) {
             Label(title, systemImage: icon).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
-            content.frame(maxWidth: .infinity)
+            content
         }
-        .padding(10)
-        .background(RoundedRectangle(cornerRadius: 12).fill(Color(nsColor: .controlBackgroundColor)))
-        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(.quaternary))
+        .padding(8)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 10).fill(Color(nsColor: .controlBackgroundColor)))
+        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(.quaternary))
     }
 }
 
-/// The diagonal 5-key cross used for the function keys and QuickView keys on the device.
-struct Cross: View {
-    let tl: KeySpec, tr: KeySpec, center: KeySpec, bl: KeySpec, br: KeySpec
+/// The device's 5-key cross drawn as one block (four quadrants + centre key), with leader lines to a column of
+/// text lines, top to bottom: top-left, top-right, centre, bottom-right, bottom-left (as in the user's sketch).
+struct CalloutCross: View {
+    let tl: KeySpec, tr: KeySpec, center: KeySpec, br: KeySpec, bl: KeySpec
     let profile: String
+
+    private let d: CGFloat = 92          // diagram size
+    private let rowH: CGFloat = 24
+    private let textX: CGFloat = 132     // where the text column starts
 
     var body: some View {
-        Grid(horizontalSpacing: 4, verticalSpacing: 4) {
-            GridRow {
-                KeyTile(spec: tl, profile: profile, compact: true)
-                Color.clear.frame(width: 1, height: 1)
-                KeyTile(spec: tr, profile: profile, compact: true)
+        let keys = [tl, tr, center, br, bl]
+        let height = max(d + 16, rowH * 5)
+        let y0 = (height - d) / 2
+        // key anchor points (fractions of the diagram) in row order
+        let anchors: [CGPoint] = [.init(x: 0.27, y: 0.27), .init(x: 0.73, y: 0.27), .init(x: 0.5, y: 0.5),
+                                  .init(x: 0.73, y: 0.73), .init(x: 0.27, y: 0.73)]
+        ZStack(alignment: .topLeading) {
+            Canvas { ctx, _ in
+                let ink = GraphicsContext.Shading.color(.secondary)
+                // the block: rounded square, cross dividers that stop at the centre key, centre key
+                let outer = Path(roundedRect: CGRect(x: 1, y: y0, width: d, height: d), cornerRadius: 16)
+                ctx.stroke(outer, with: ink, lineWidth: 1.3)
+                let c = CGPoint(x: 1 + d / 2, y: y0 + d / 2), half: CGFloat = 15
+                var div = Path()
+                div.move(to: CGPoint(x: c.x, y: y0)); div.addLine(to: CGPoint(x: c.x, y: c.y - half))
+                div.move(to: CGPoint(x: c.x, y: c.y + half)); div.addLine(to: CGPoint(x: c.x, y: y0 + d))
+                div.move(to: CGPoint(x: 1, y: c.y)); div.addLine(to: CGPoint(x: c.x - half, y: c.y))
+                div.move(to: CGPoint(x: c.x + half, y: c.y)); div.addLine(to: CGPoint(x: 1 + d, y: c.y))
+                ctx.stroke(div, with: ink, lineWidth: 1.1)
+                ctx.stroke(Path(roundedRect: CGRect(x: c.x - half, y: c.y - half, width: 2 * half, height: 2 * half), cornerRadius: 6),
+                           with: ink, lineWidth: 1.3)
+                // labels inside the block
+                for (i, key) in keys.enumerated() {
+                    let p = CGPoint(x: 1 + anchors[i].x * d, y: y0 + anchors[i].y * d)
+                    if let sym = key.symbol {
+                        ctx.draw(Text(Image(systemName: sym)).font(.system(size: 11, weight: .semibold)), at: p)
+                    } else {
+                        ctx.draw(Text(key.label).font(.system(size: key.label.count > 2 ? 8.5 : 12, weight: .bold, design: .rounded)), at: p)
+                    }
+                }
+                // leader lines: from each key to its text line; the outer two route around the block
+                for i in 0..<5 {
+                    let k = CGPoint(x: 1 + anchors[i].x * d + (i == 2 ? 6 : 0), y: y0 + anchors[i].y * d + (i == 2 ? 0 : 0))
+                    let rowY = rowH * (CGFloat(i) + 0.5) + (height - rowH * 5) / 2
+                    let end = CGPoint(x: textX - 6, y: rowY)
+                    var path = Path()
+                    path.move(to: CGPoint(x: k.x + (i == 2 ? 10 : 6), y: k.y))
+                    switch i {
+                    case 0:   // top-left: up over the block, then right
+                        path.move(to: CGPoint(x: k.x, y: k.y - 7))
+                        path.addLine(to: CGPoint(x: k.x + 6, y: y0 - 6))
+                        path.addLine(to: CGPoint(x: end.x - 14, y: y0 - 6))
+                    case 4:   // bottom-left: down under the block, then right
+                        path.move(to: CGPoint(x: k.x, y: k.y + 7))
+                        path.addLine(to: CGPoint(x: k.x + 6, y: y0 + d + 6))
+                        path.addLine(to: CGPoint(x: end.x - 14, y: y0 + d + 6))
+                    default:
+                        path.addLine(to: CGPoint(x: 1 + d + 8, y: k.y))
+                    }
+                    path.addLine(to: end)
+                    ctx.stroke(path, with: .color(.secondary.opacity(0.8)), lineWidth: 0.8)
+                    ctx.fill(Path(ellipseIn: CGRect(x: end.x - 1.5, y: end.y - 1.5, width: 3, height: 3)), with: .color(.secondary))
+                }
             }
-            GridRow {
-                Color.clear.frame(width: 1, height: 1)
-                KeyTile(spec: center, profile: profile, compact: true)
-                Color.clear.frame(width: 1, height: 1)
+            .frame(width: textX, height: height)
+            VStack(alignment: .leading, spacing: 0) {
+                ForEach(keys) { key in
+                    KeyLine(spec: key, profile: profile).frame(height: rowH)
+                }
             }
-            GridRow {
-                KeyTile(spec: bl, profile: profile, compact: true)
-                Color.clear.frame(width: 1, height: 1)
-                KeyTile(spec: br, profile: profile, compact: true)
-            }
+            .padding(.top, (height - rowH * 5) / 2)
+            .offset(x: textX)
         }
-        .fixedSize()
+        .frame(height: height, alignment: .topLeading)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
-/// One physical key: a key cap drawn like the device's, plus what it does. Click to edit.
-struct KeyTile: View {
-    @EnvironmentObject var store: Store
+/// One text line of a callout: key name, press action, ⏱ hold action. Click to edit.
+struct KeyLine: View {
     let spec: KeySpec
     let profile: String
-    var caption: String? = nil
-    var compact = false          // summary under the key cap (used in the 5-key crosses)
     @State private var editing = false
 
     var body: some View {
         Button { editing = true } label: {
-            Group {
-                if compact {
-                    VStack(spacing: 3) {
-                        KeyCap(spec: spec)
-                        ActionSummary(name: spec.press, profile: profile, hold: false)
-                        if let h = spec.hold { ActionSummary(name: h, profile: profile, hold: true) }
-                    }
-                    .frame(width: 112)
-                } else {
-                    HStack(spacing: 8) {
-                        KeyCap(spec: spec)
-                        VStack(alignment: .leading, spacing: 1) {
-                            if let caption { Text(caption).font(.caption.weight(.medium)) }
-                            ActionSummary(name: spec.press, profile: profile, hold: false)
-                            if let h = spec.hold { ActionSummary(name: h, profile: profile, hold: true) }
-                        }
-                        Spacer(minLength: 0)
-                    }
-                    .frame(minWidth: 120)
-                }
+            HStack(spacing: 6) {
+                Text(spec.symbol == nil ? spec.label : "90°").font(.caption.weight(.bold)).frame(width: 34, alignment: .leading)
+                ActionSummary(name: spec.press, profile: profile, hold: false).frame(width: 88, alignment: .leading)
+                if let h = spec.hold { ActionSummary(name: h, profile: profile, hold: true) }
+                Spacer(minLength: 0)
             }
-            .padding(5)
             .contentShape(Rectangle())
-            .background(RoundedRectangle(cornerRadius: 8).fill(editing ? Color.accentColor.opacity(0.12) : .clear))
+            .padding(.horizontal, 4)
+            .background(RoundedRectangle(cornerRadius: 5).fill(editing ? Color.accentColor.opacity(0.15) : .clear))
         }
         .buttonStyle(.plain)
-        .popover(isPresented: $editing, arrowEdge: .bottom) {
-            VStack(alignment: .leading, spacing: 12) {
-                HStack {
-                    KeyCap(spec: spec)
-                    Text(caption ?? spec.press).font(.headline)
-                }
-                ActionEditor(name: spec.press, profile: profile, title: spec.hold == nil ? "Press" : "Short press")
-                if let h = spec.hold { ActionEditor(name: h, profile: profile, title: "Press and hold (\(h))") }
+        .popover(isPresented: $editing, arrowEdge: .trailing) { KeyEditor(spec: spec, profile: profile, caption: nil) }
+    }
+}
+
+/// One compact row with a small key cap (keys, navigation). Click to edit.
+struct KeyRow: View {
+    let spec: KeySpec
+    let profile: String
+    var caption: String? = nil
+    @State private var editing = false
+
+    var body: some View {
+        Button { editing = true } label: {
+            HStack(spacing: 8) {
+                KeyCap(spec: spec, small: true)
+                if let caption { Text(caption).font(.caption).frame(width: 70, alignment: .leading) }
+                ActionSummary(name: spec.press, profile: profile, hold: false)
+                Spacer(minLength: 0)
             }
-            .padding(14)
-            .frame(width: 330)
+            .contentShape(Rectangle())
+            .padding(.horizontal, 4).padding(.vertical, 1)
+            .background(RoundedRectangle(cornerRadius: 5).fill(editing ? Color.accentColor.opacity(0.15) : .clear))
         }
+        .buttonStyle(.plain)
+        .popover(isPresented: $editing, arrowEdge: .trailing) { KeyEditor(spec: spec, profile: profile, caption: caption) }
+    }
+}
+
+struct KeyEditor: View {
+    let spec: KeySpec
+    let profile: String
+    let caption: String?
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                KeyCap(spec: spec)
+                Text(caption ?? spec.press).font(.headline)
+            }
+            ActionEditor(name: spec.press, profile: profile, title: spec.hold == nil ? "Press" : "Short press")
+            if let h = spec.hold { ActionEditor(name: h, profile: profile, title: "Press and hold (\(h))") }
+        }
+        .padding(12)
+        .frame(width: 330)
     }
 }
 
 /// The key cap, styled after the device: dark key, white label, blue long-press label.
 struct KeyCap: View {
     let spec: KeySpec
+    var small = false
 
     var body: some View {
         ZStack(alignment: .bottomTrailing) {
@@ -298,7 +352,8 @@ struct KeyCap: View {
                     .foregroundStyle(Color(red: 0.25, green: 0.6, blue: 1)).padding(3)
             }
         }
-        .frame(width: spec.wide ? 46 : 34, height: 30)
+        .frame(width: small ? (spec.wide ? 40 : 26) : (spec.wide ? 46 : 34), height: small ? 20 : 30)
+        .scaleEffect(small ? 0.92 : 1)
     }
 }
 
@@ -444,8 +499,7 @@ struct AxisRow: View {
         HStack(alignment: .center, spacing: 10) {
             CapIcon(motion: axis.motion)
                 .scaleEffect(x: store.config.invert[i] ? -1 : 1)
-                .frame(width: 84, height: 62)
-                .background(RoundedRectangle(cornerRadius: 10).fill(Color.white.opacity(0.92)))
+                .frame(width: 36, height: 27)
                 .help(store.config.invert[i] ? "inverted" : "")
             VStack(alignment: .leading, spacing: 3) {
                 Text(axis.title).font(.subheadline.weight(.medium))
@@ -473,8 +527,9 @@ enum CapMotion { case panX, panY, zoom, tiltX, tiltY, twist }
 /// A white controller cap with blue 3D arrows showing one motion. Drawn in a 100 × 74 unit box.
 struct CapIcon: View {
     let motion: CapMotion
-    private static let blue = Color(red: 0.14, green: 0.56, blue: 0.79)
-    private static let dark = Color(red: 0.05, green: 0.27, blue: 0.42)
+    // single colour: follows the text colour, so it works in light and dark mode
+    private static let blue = Color.primary
+    private static let dark = Color.primary.opacity(0.35)
 
     var body: some View {
         Canvas { ctx, size in
@@ -491,23 +546,20 @@ struct CapIcon: View {
             }
 
             // the cap: body with a waist, top rim, groove
-            let line = Color(white: 0.35)
+            let line = Color.primary.opacity(0.75)
             var body = Path()
             body.move(to: pt(28, 24))
             body.addQuadCurve(to: pt(24, 52), control: pt(35, 38))
             body.addQuadCurve(to: pt(76, 52), control: pt(50, 65))
             body.addQuadCurve(to: pt(72, 24), control: pt(65, 38))
             body.closeSubpath()
-            ctx.fill(body, with: .color(.white))
-            ctx.stroke(body, with: .color(line), lineWidth: 1.2)
+            ctx.stroke(body, with: .color(line), lineWidth: 2.4)
             let top = Path(ellipseIn: CGRect(x: 28, y: 19, width: 44, height: 10))
-            ctx.fill(top, with: .color(.white))
-            ctx.stroke(top, with: .color(line), lineWidth: 1.2)
-            ctx.stroke(Path(ellipseIn: CGRect(x: 33, y: 20.5, width: 34, height: 6)), with: .color(Color(white: 0.6)), lineWidth: 0.8)
+            ctx.stroke(top, with: .color(line), lineWidth: 2.4)
             var groove = Path()
             groove.move(to: pt(44, 32))
             groove.addQuadCurve(to: pt(44, 49), control: pt(42.5, 40.5))
-            ctx.stroke(groove, with: .color(line), lineWidth: 1)
+            ctx.stroke(groove, with: .color(line), lineWidth: 1.6)
 
             // arrows in front of the cap
             switch motion {
