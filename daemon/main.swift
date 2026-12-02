@@ -88,6 +88,13 @@ final class Daemon {
             self?.redrawLCD()
         }
         lcdState.appName = NSWorkspace.shared.frontmostApplication?.localizedName ?? "—"
+        lcdState.darkTheme = systemIsDark()
+        DistributedNotificationCenter.default().addObserver(
+            forName: NSNotification.Name("AppleInterfaceThemeChangedNotification"), object: nil, queue: .main
+        ) { [weak self] _ in
+            self?.lcdState.darkTheme = systemIsDark()
+            self?.redrawLCD()
+        }
         log("keystroke permission (Accessibility): \(ButtonActions.hasPermission() ? "granted" : "not granted yet")")
         device.onReport = { [weak self] id, bytes in self?.handle(id, bytes) }
         log(device.start())
@@ -131,6 +138,31 @@ final class Daemon {
         lcd.send(LCDScreen.frame(lcdState))
     }
 
+    private var popupCounter = 0
+
+    /// Centre pop-up on the LCD for ~1.2 s, like 3DxWare's (shows the state *after* the action).
+    func showPopup(for a: ButtonAction) {
+        let p: LCDPopup
+        switch a.action {
+        case "key": p = LCDPopup(icon: "keyboard", title: LCDScreen.describe(a))
+        case "speedUp", "speedDown", "speedReset": p = LCDPopup(icon: "speedometer", title: String(format: "Speed %.2f×", config.speed))
+        case "toggleRotation": p = LCDPopup(icon: "arrow.triangle.2.circlepath", title: "Rotation " + (config.lockRotation ? "off" : "on"))
+        case "toggleTranslation": p = LCDPopup(icon: "move.3d", title: "Pan & Zoom " + (config.lockTranslation ? "off" : "on"))
+        case "toggleDominant": p = LCDPopup(icon: "scope", title: "Dominant " + (config.dominant ? "on" : "off"))
+        case "openSettings": p = LCDPopup(icon: "gearshape", title: "Settings")
+        default: return
+        }
+        popupCounter += 1
+        let id = popupCounter
+        lcdState.popup = LCDPopup(icon: p.icon, title: p.title, id: id)
+        redrawLCD()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { [weak self] in
+            guard let self, self.lcdState.popup?.id == id else { return }
+            self.lcdState.popup = nil
+            self.redrawLCD()
+        }
+    }
+
     func handleLCDKey(_ k: LCDKey) {
         log("LCD key \(k.rawValue)")
         let n = LCDScreen.pages.count
@@ -138,8 +170,8 @@ final class Daemon {
         switch k {
         case .left: go((lcdState.page + n - 1) % n)
         case .right: go((lcdState.page + 1) % n)
-        case .up: _ = driverFunction("speedUp")
-        case .down: _ = driverFunction("speedDown")
+        case .up: _ = driverFunction("speedUp"); showPopup(for: .fn("speedUp"))
+        case .down: _ = driverFunction("speedDown"); showPopup(for: .fn("speedDown"))
         case .home: go(0)
         case .back: go(lcdPrevPage)
         case .menu: log(openSettingsApp())
@@ -168,7 +200,11 @@ final class Daemon {
             if released != 0 { log("button up   \(buttonList(released))") }
             ipc.send(buttons: parser.current)
             if !config.paused || new & ~old == 0 {   // paused: no new actions, but still release held keys
-                actions.handle(old: old, new: new, mapping: config.mapping(for: ipc.frontBundleID))
+                let mapping = config.mapping(for: ipc.frontBundleID)
+                actions.handle(old: old, new: new, mapping: mapping)
+                for bit in 0..<31 where pressed & (1 << bit) != 0 {
+                    if let name = buttonNames[bit], let a = mapping[name], a.action != "none" { showPopup(for: a) }
+                }
             }
         }
     }
@@ -405,20 +441,24 @@ case "replay-serve":
     guard let f = args.first else { print("usage: spp-daemon replay-serve CAPTURE.jsonl"); exit(2) }
     replayServe(f)
 case "selftest": exit(selftest() ? 0 : 1)
-case "lcd-preview":   // render the LCD pages to PNG with a sample state
+case "lcd-preview":   // render the LCD pages to PNG with a sample state, in both themes
     let dir = args.first ?? "."
     var st = LCDState()
     st.appName = "Autodesk Fusion"
     st.speed = 0.5
-    st.dominant = true
+    st.dominant = false
     st.mapping = Config.load(configPath).0.mapping(for: "com.autodesk.fusion360")
-    for p in 0..<LCDScreen.pages.count {
-        st.page = p
-        try? LCDScreen.png(st)?.write(to: URL(fileURLWithPath: "\(dir)/lcd-page\(p).png"))
+    for theme in [true, false] {
+        st.darkTheme = theme
+        for p in 0..<LCDScreen.pages.count {
+            st.page = p
+            try? LCDScreen.png(st)?.write(to: URL(fileURLWithPath: "\(dir)/lcd-\(theme ? "dark" : "light")-page\(p).png"))
+        }
     }
-    st.page = 0; st.paused = true
-    try? LCDScreen.png(st)?.write(to: URL(fileURLWithPath: "\(dir)/lcd-paused.png"))
-    print("wrote \(LCDScreen.pages.count + 1) previews to \(dir)")
+    st.darkTheme = true; st.page = 1
+    st.popup = LCDPopup(icon: "scope", title: "Dominant on")
+    try? LCDScreen.png(st)?.write(to: URL(fileURLWithPath: "\(dir)/lcd-popup.png"))
+    print("wrote previews to \(dir)")
 case "print-config": print(Config.load(configPath).0.json())
 default:
     print("usage: spp-daemon run [--debug] [--no-seize] [--config FILE] [--duration S] | replay FILE | selftest | print-config")

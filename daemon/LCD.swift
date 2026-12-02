@@ -105,23 +105,49 @@ final class LCDController {
     }
 }
 
-// MARK: - screens
+// MARK: - screens (layout after 3DxWare's function-key applet, modernised; follows macOS light/dark)
+
+struct LCDPopup: Equatable {
+    var icon: String     // SF Symbol
+    var title: String
+    var id = 0           // bumps so identical consecutive pop-ups still redraw/expire correctly
+}
 
 struct LCDState: Equatable {
     var page = 0
-    var dark = false
+    var dark = false            // screen switched off with the LCD light key (black frame)
+    var darkTheme = true        // follows macOS appearance
     var appName = "—"
     var speed = 1.0
     var rotationOn = true
     var panZoomOn = true
     var dominant = false
     var paused = false
-    var device = true
     var mapping: [String: ButtonAction] = [:]
+    var popup: LCDPopup?
+}
+
+/// Reads the current macOS appearance (works from a LaunchAgent; "Auto" is reflected too).
+func systemIsDark() -> Bool {
+    UserDefaults(suiteName: UserDefaults.globalDomain)?.string(forKey: "AppleInterfaceStyle") == "Dark"
+}
+
+private struct Theme {
+    let bg, panel, panelEdge, header, text, dim, accent, on, off: NSColor
+    static let dark = Theme(bg: NSColor(white: 0.06, alpha: 1), panel: NSColor(red: 0.11, green: 0.13, blue: 0.17, alpha: 1),
+                            panelEdge: NSColor(white: 0.28, alpha: 1), header: NSColor(white: 0.12, alpha: 1),
+                            text: .white, dim: NSColor(white: 0.6, alpha: 1),
+                            accent: NSColor(red: 0.35, green: 0.62, blue: 1, alpha: 1),
+                            on: NSColor(red: 0.2, green: 0.68, blue: 0.35, alpha: 1), off: NSColor(red: 0.85, green: 0.25, blue: 0.25, alpha: 1))
+    static let light = Theme(bg: NSColor(white: 0.93, alpha: 1), panel: .white, panelEdge: NSColor(white: 0.78, alpha: 1),
+                             header: NSColor(white: 0.86, alpha: 1), text: NSColor(white: 0.08, alpha: 1), dim: NSColor(white: 0.42, alpha: 1),
+                             accent: NSColor(red: 0.0, green: 0.42, blue: 0.9, alpha: 1),
+                             on: NSColor(red: 0.16, green: 0.62, blue: 0.3, alpha: 1), off: NSColor(red: 0.82, green: 0.2, blue: 0.2, alpha: 1))
 }
 
 enum LCDScreen {
-    static let pages = ["Status", "Function keys", "QuickView"]
+    static let pages = ["Function keys", "QuickView", "Status"]
+    private static let pageIcons = ["square.grid.2x2", "cube", "gauge.with.dots.needle.50percent"]
 
     static func frame(_ s: LCDState) -> [UInt8] { toFrame(render(s)) }
 
@@ -137,80 +163,50 @@ enum LCDScreen {
             guard !s.dark else { return }
             NSGraphicsContext.saveGraphicsState()
             NSGraphicsContext.current = NSGraphicsContext(cgContext: ctx, flipped: true)
-            draw(ctx, s)
+            draw(s, s.darkTheme ? .dark : .light)
             NSGraphicsContext.restoreGraphicsState()
         }
         return px
     }
 
-    private static let bg = NSColor(red: 0.07, green: 0.08, blue: 0.10, alpha: 1)
-    private static let accent = NSColor(red: 0.25, green: 0.6, blue: 1, alpha: 1)
-    private static let dim = NSColor(white: 0.6, alpha: 1)
+    // MARK: drawing helpers
 
-    private static func text(_ str: String, _ p: CGPoint, _ size: CGFloat, _ color: NSColor = .white,
-                             weight: NSFont.Weight = .regular, maxWidth: CGFloat = 300) {
+    private static func text(_ str: String, _ p: CGPoint, _ size: CGFloat, _ color: NSColor,
+                             weight: NSFont.Weight = .regular, maxWidth: CGFloat = 300, center: Bool = false) {
         let a: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: size, weight: weight), .foregroundColor: color]
         var s = NSAttributedString(string: str, attributes: a)
         var t = str
-        while s.size().width > maxWidth && t.count > 2 {   // ellipsize long names
+        while s.size().width > maxWidth && t.count > 2 {
             t = String(t.dropLast(2)) + "…"
             s = NSAttributedString(string: t, attributes: a)
         }
-        s.draw(at: p)
+        s.draw(at: center ? CGPoint(x: p.x - s.size().width / 2, y: p.y) : p)
     }
 
-    private static func draw(_ ctx: CGContext, _ s: LCDState) {
-        bg.setFill()
-        CGRect(x: 0, y: 0, width: lcdW, height: lcdH).fill()
-        // header: page title + page dots
-        NSColor(white: 0.16, alpha: 1).setFill()
-        CGRect(x: 0, y: 0, width: lcdW, height: 30).fill()
-        text(pages[s.page], CGPoint(x: 10, y: 6), 15, weight: .semibold)
-        for i in 0..<pages.count {
-            (i == s.page ? accent : NSColor(white: 0.4, alpha: 1)).setFill()
-            NSBezierPath(ovalIn: CGRect(x: CGFloat(lcdW - 16 - (pages.count - 1 - i) * 14), y: 11, width: 8, height: 8)).fill()
-        }
-        switch s.page {
-        case 1: functionKeys(s)
-        case 2: quickView(s)
-        default: status(s)
-        }
-        // footer hint
-        text("◀ ▶ page   ▲ ▼ speed   MENU settings", CGPoint(x: 10, y: CGFloat(lcdH) - 20), 10.5, dim)
+    private static func symbol(_ name: String, _ r: CGRect, _ color: NSColor, weight: NSFont.Weight = .semibold) {
+        let cfg = NSImage.SymbolConfiguration(pointSize: r.height, weight: weight).applying(.init(paletteColors: [color]))
+        guard let img = NSImage(systemSymbolName: name, accessibilityDescription: nil)?.withSymbolConfiguration(cfg) else { return }
+        let sz = img.size
+        let scale = min(r.width / sz.width, r.height / sz.height)
+        let d = CGSize(width: sz.width * scale, height: sz.height * scale)
+        img.draw(in: CGRect(x: r.midX - d.width / 2, y: r.midY - d.height / 2, width: d.width, height: d.height),
+                 from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
     }
 
-    private static func status(_ s: LCDState) {
-        text("Active app", CGPoint(x: 12, y: 38), 11, dim)
-        text(s.appName, CGPoint(x: 12, y: 52), 22, weight: .bold, maxWidth: 296)
-        // speed bar (0.05 … 2 shown on a 0 … 2 scale)
-        text("Speed", CGPoint(x: 12, y: 92), 11, dim)
-        text(String(format: "%.2f×", s.speed), CGPoint(x: 250, y: 90), 14, weight: .semibold)
-        NSColor(white: 0.22, alpha: 1).setFill()
-        NSBezierPath(roundedRect: CGRect(x: 12, y: 112, width: 296, height: 12), xRadius: 6, yRadius: 6).fill()
-        accent.setFill()
-        let w = max(12, min(296, 296 * s.speed / 2))
-        NSBezierPath(roundedRect: CGRect(x: 12, y: 112, width: w, height: 12), xRadius: 6, yRadius: 6).fill()
-        // navigation states
-        let pills: [(String, Bool)] = [("Rotation", s.rotationOn), ("Pan & Zoom", s.panZoomOn), ("Dominant", s.dominant)]
-        for (i, p) in pills.enumerated() {
-            let r = CGRect(x: 12 + CGFloat(i) * 100, y: 140, width: 94, height: 30)
-            (p.1 ? NSColor(red: 0.15, green: 0.55, blue: 0.3, alpha: 1) : NSColor(white: 0.22, alpha: 1)).setFill()
-            NSBezierPath(roundedRect: r, xRadius: 8, yRadius: 8).fill()
-            text(p.0, CGPoint(x: r.minX + 8, y: r.minY + 4), 11, weight: .semibold)
-            text(p.1 ? "on" : "off", CGPoint(x: r.minX + 8, y: r.minY + 16), 9, p.1 ? .white : dim)
-        }
-        if s.paused {
-            NSColor(red: 0.75, green: 0.2, blue: 0.2, alpha: 1).setFill()
-            NSBezierPath(roundedRect: CGRect(x: 12, y: 180, width: 296, height: 26), xRadius: 6, yRadius: 6).fill()
-            text("DRIVER PAUSED", CGPoint(x: 100, y: 184), 13, weight: .bold)
-        }
+    private static func panel(_ r: CGRect, _ t: Theme, radius: CGFloat = 9) {
+        let p = NSBezierPath(roundedRect: r, xRadius: radius, yRadius: radius)
+        t.panel.setFill(); p.fill()
+        t.panelEdge.setStroke(); p.lineWidth = 1; p.stroke()
     }
 
-    private static func describe(_ a: ButtonAction?) -> String {
+    static func describe(_ a: ButtonAction?) -> String {
         guard let a, a.action != "none" else { return "—" }
         if a.action == "key" {
             let sym: [String: String] = ["control": "⌃", "ctrl": "⌃", "option": "⌥", "alt": "⌥", "shift": "⇧", "command": "⌘", "cmd": "⌘"]
-            return (a.modifiers ?? []).map { sym[$0.lowercased()] ?? $0 }.joined() + (a.key ?? "?").uppercased()
+            let names: [String: String] = ["escape": "Esc", "control": "Ctrl", "option": "Alt", "shift": "Shift", "command": "Cmd",
+                                           "space": "Space", "return": "Return", "tab": "Tab", "delete": "Delete"]
+            let k = a.key ?? "?"
+            return (a.modifiers ?? []).map { sym[$0.lowercased()] ?? $0 }.joined() + (names[k] ?? k.uppercased())
         }
         let names = ["speedUp": "Speed up", "speedDown": "Speed down", "speedReset": "Speed reset",
                      "toggleRotation": "Rotation on/off", "toggleTranslation": "Pan/Zoom on/off",
@@ -218,28 +214,116 @@ enum LCDScreen {
         return names[a.action] ?? a.action
     }
 
-    private static func rows(_ s: LCDState, _ items: [(String, String, String, String)]) {
-        text(s.appName, CGPoint(x: 12, y: 36), 11, dim)
-        text("press", CGPoint(x: 64, y: 52), 9, dim)
-        text("hold", CGPoint(x: 190, y: 52), 9, accent)
-        for (i, it) in items.enumerated() {
-            let y = 66 + CGFloat(i) * 28
-            NSColor(white: 0.2, alpha: 1).setFill()
-            NSBezierPath(roundedRect: CGRect(x: 12, y: y, width: 44, height: 22), xRadius: 5, yRadius: 5).fill()
-            text(it.0, CGPoint(x: 18, y: y + 3), 12, weight: .bold, maxWidth: 34)
-            text(describe(s.mapping[it.1]), CGPoint(x: 64, y: y + 3), 12, maxWidth: 118)
-            text(it.2, CGPoint(x: 190, y: y + 4), 9, accent, weight: .bold)
-            text(describe(s.mapping[it.3]), CGPoint(x: 232, y: y + 3), 12, maxWidth: 80)
+    // MARK: layout
+
+    private static func draw(_ s: LCDState, _ t: Theme) {
+        t.bg.setFill()
+        CGRect(x: 0, y: 0, width: lcdW, height: lcdH).fill()
+
+        // header: page icon | app name | rotation, pan/zoom, dominant badges (green on, red off)
+        t.header.setFill()
+        CGRect(x: 0, y: 0, width: lcdW, height: 34).fill()
+        let pi = CGRect(x: 6, y: 4, width: 26, height: 26)
+        let pib = NSBezierPath(roundedRect: pi, xRadius: 6, yRadius: 6)
+        t.panelEdge.setStroke(); pib.lineWidth = 1.2; pib.stroke()
+        symbol(pageIcons[s.page], pi.insetBy(dx: 5, dy: 5), t.text)
+        t.panelEdge.setFill()
+        CGRect(x: 38, y: 6, width: 1, height: 22).fill()
+        text(s.appName, CGPoint(x: 46, y: 8), 15, t.text, weight: .semibold, maxWidth: 160)
+        let badges: [(String, Bool)] = [("arrow.triangle.2.circlepath", s.rotationOn), ("move.3d", s.panZoomOn), ("scope", s.dominant)]
+        for (i, b) in badges.enumerated() {
+            let r = CGRect(x: CGFloat(lcdW) - 6 - CGFloat(3 - i) * 34 + 2, y: 5, width: 30, height: 24)
+            (b.1 ? t.on : t.off).setFill()
+            NSBezierPath(roundedRect: r, xRadius: 5, yRadius: 5).fill()
+            symbol(b.0, r.insetBy(dx: 7, dy: 5), .white)
+        }
+
+        switch s.page {
+        case 0: cross(s, t, tl: ("1", "1", "6", "6"), tr: ("2", "2", "7", "7"), c: ("5", "5", "10", "10"),
+                      bl: ("3", "3", "8", "8"), br: ("4", "4", "9", "9"))
+        case 1: cross(s, t, tl: ("90°", "Roll CW", "↺", "Roll CCW"), tr: ("T", "Top", "B", "Bottom"), c: ("ISO1", "ISO1", "ISO2", "ISO2"),
+                      bl: ("F", "Front", "BK", "Back"), br: ("R", "Right", "L", "Left"))
+        default: status(s, t)
+        }
+
+        // footer: long-press legend, page position
+        if s.page < 2 {
+            symbol("timer", CGRect(x: 8, y: CGFloat(lcdH) - 19, width: 12, height: 12), t.accent)
+            text("long press", CGPoint(x: 24, y: CGFloat(lcdH) - 20), 10.5, t.accent)
+        }
+        text("◀  \(s.page + 1)/\(pages.count)  ▶", CGPoint(x: CGFloat(lcdW) - 60, y: CGFloat(lcdH) - 20), 10.5, t.dim)
+
+        if let p = s.popup { popup(p, t) }
+    }
+
+    /// Four quadrants + centre box, mirroring the device's 5-key cross. Each entry: (press label, press button,
+    /// hold label, hold button).
+    private typealias Entry = (String, String, String, String)
+    private static func cross(_ s: LCDState, _ t: Theme, tl: Entry, tr: Entry, c: Entry, bl: Entry, br: Entry) {
+        let top: CGFloat = 40, w: CGFloat = 152, h: CGFloat = 84, gap: CGFloat = 4
+        let quads: [(CGRect, Entry, Bool)] = [
+            (CGRect(x: 6, y: top, width: w, height: h), tl, true),
+            (CGRect(x: 6 + w + gap, y: top, width: w, height: h), tr, true),
+            (CGRect(x: 6, y: top + h + gap, width: w, height: h), bl, false),
+            (CGRect(x: 6 + w + gap, y: top + h + gap, width: w, height: h), br, false)]
+        for (r, e, upper) in quads {
+            panel(r, t)
+            // text sits in the half of the quadrant that the centre box doesn't cover
+            let y0 = upper ? r.minY + 7 : r.maxY - 42
+            entry(e, CGPoint(x: r.minX + 8, y: y0), s, t, width: r.width - 14)
+        }
+        let cr = CGRect(x: 78, y: top + h - 30 + gap / 2, width: 164, height: 60)
+        let shadow = NSBezierPath(roundedRect: cr.insetBy(dx: -3, dy: -3), xRadius: 11, yRadius: 11)
+        t.bg.setFill(); shadow.fill()
+        panel(cr, t, radius: 10)
+        entry(c, CGPoint(x: cr.minX + 10, y: cr.minY + 9), s, t, width: cr.width - 18)
+    }
+
+    private static func entry(_ e: Entry, _ p: CGPoint, _ s: LCDState, _ t: Theme, width: CGFloat) {
+        let col: CGFloat = max(e.0.count, e.2.count) > 2 ? 44 : 34   // room for "ISO1"/"ISO2"
+        text(e.0, p, 13, t.text, weight: .bold)
+        text(describe(s.mapping[e.1]), CGPoint(x: p.x + col, y: p.y), 13, t.text, maxWidth: width - col)
+        text(e.2, CGPoint(x: p.x, y: p.y + 20), 13, t.accent, weight: .bold)
+        text(describe(s.mapping[e.3]), CGPoint(x: p.x + col, y: p.y + 20), 13, t.accent, maxWidth: width - col)
+    }
+
+    private static func status(_ s: LCDState, _ t: Theme) {
+        panel(CGRect(x: 6, y: 40, width: 308, height: 74), t)
+        symbol("speedometer", CGRect(x: 16, y: 50, width: 18, height: 18), t.dim)
+        text("Speed", CGPoint(x: 40, y: 50), 13, t.dim)
+        text(String(format: "%.2f×", s.speed), CGPoint(x: 268, y: 46), 20, t.text, weight: .bold, center: true)
+        let bar = CGRect(x: 16, y: 86, width: 288, height: 12)
+        t.panelEdge.setFill(); NSBezierPath(roundedRect: bar, xRadius: 6, yRadius: 6).fill()
+        t.accent.setFill()
+        NSBezierPath(roundedRect: CGRect(x: bar.minX, y: bar.minY, width: max(12, min(bar.width, bar.width * s.speed / 2)), height: bar.height),
+                     xRadius: 6, yRadius: 6).fill()
+        let rows: [(String, String, Bool)] = [("arrow.triangle.2.circlepath", "Rotation", s.rotationOn),
+                                              ("move.3d", "Pan & Zoom", s.panZoomOn), ("scope", "Dominant axis", s.dominant)]
+        for (i, r) in rows.enumerated() {
+            let y = 122 + CGFloat(i) * 30
+            symbol(r.0, CGRect(x: 14, y: y + 3, width: 18, height: 18), t.text)
+            text(r.1, CGPoint(x: 40, y: y + 3), 14, t.text)
+            let pill = CGRect(x: 250, y: y + 3, width: 58, height: 20)
+            (r.2 ? t.on : t.off).setFill()
+            NSBezierPath(roundedRect: pill, xRadius: 10, yRadius: 10).fill()
+            text(r.2 ? "ON" : "OFF", CGPoint(x: pill.midX, y: pill.minY + 2), 12, .white, weight: .bold, center: true)
+        }
+        if s.paused {
+            t.off.setFill()
+            NSBezierPath(roundedRect: CGRect(x: 6, y: 40, width: 308, height: 26), xRadius: 6, yRadius: 6).fill()
+            text("DRIVER PAUSED", CGPoint(x: 160, y: 44), 14, .white, weight: .bold, center: true)
         }
     }
 
-    private static func functionKeys(_ s: LCDState) {
-        rows(s, [("1", "1", "6", "6"), ("2", "2", "7", "7"), ("3", "3", "8", "8"), ("4", "4", "9", "9"), ("5", "5", "10", "10")])
-    }
-
-    private static func quickView(_ s: LCDState) {
-        rows(s, [("T", "Top", "B", "Bottom"), ("F", "Front", "BK", "Back"), ("R", "Right", "L", "Left"),
-                 ("ISO1", "ISO1", "ISO2", "ISO2"), ("90°", "Roll CW", "↺", "Roll CCW")])
+    private static func popup(_ p: LCDPopup, _ t: Theme) {
+        let r = CGRect(x: 40, y: 66, width: 240, height: 100)
+        let back = NSBezierPath(roundedRect: r.insetBy(dx: -3, dy: -3), xRadius: 14, yRadius: 14)
+        t.bg.withAlphaComponent(0.85).setFill(); back.fill()
+        let b = NSBezierPath(roundedRect: r, xRadius: 12, yRadius: 12)
+        t.panel.setFill(); b.fill()
+        t.accent.setStroke(); b.lineWidth = 2; b.stroke()
+        symbol(p.icon, CGRect(x: r.midX - 16, y: r.minY + 14, width: 32, height: 30), t.accent)
+        text(p.title, CGPoint(x: r.midX, y: r.minY + 56), 19, t.text, weight: .bold, maxWidth: 224, center: true)
     }
 
     /// PNG of a page (for `spp-daemon lcd-preview`).

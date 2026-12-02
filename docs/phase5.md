@@ -99,3 +99,9 @@ No initialisation is sent.
   (black frame; any other key wakes it), OK unused.
 - Redraws only when what's shown changes (checked on focus/config changes and on the 2 s status heartbeat), so idle CPU stays ~0.
 - Installed as the LaunchAgent: log shows `LCD open`. Accessibility must be re-granted (daemon re-signed).
+- **Redesign after the original 3DxWare screens** (user photos, 2026-12-02): header with page icon, active app, and
+  Rotation / Pan & Zoom / Dominant badges (green on, red off); body = the key cross as four quadrants + centre box (press
+  action white, hold action blue); footer "long press" + page n/3. Pages: Function keys, QuickView, Status. **Follows macOS
+  light/dark** (`AppleInterfaceStyle`, live via `AppleInterfaceThemeChangedNotification`). **Centre pop-up for 1.2 s** on every
+  mapped button press (keystroke, speed with the new value, toggles with the new state, Settings) and on ▲/▼. Previews:
+  `docs/img/lcd-{dark,light}-page*.png`, `lcd-popup.png`.
