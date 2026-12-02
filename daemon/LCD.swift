@@ -147,9 +147,7 @@ struct LCDState: Equatable {
     var brightness = 100
     var puckLight = true
     var menuOpen = false        // on-device quick settings (LCD menu key)
-    var saver = false           // screen saver: dark screen with a small drifting clock
-    var saverTime = ""          // "HH:mm" shown by the screen saver
-    var saverSlot = 0           // position index, changes every minute (no burn-in)
+    var saver = false           // screen saver: display off (black frame, backlight 0) after the idle time
     var menuIndex = 0
 }
 
@@ -382,14 +380,10 @@ enum LCDScreen {
         }
     }
 
-    /// Screen saver: black screen, a small dim clock + the app symbol, moved to another spot every minute.
+    /// Screen saver: nothing on screen (the backlight is switched off too).
     private static func saver(_ s: LCDState) {
-        let spots: [CGPoint] = [CGPoint(x: 70, y: 60), CGPoint(x: 220, y: 150), CGPoint(x: 110, y: 170),
-                                CGPoint(x: 230, y: 70), CGPoint(x: 160, y: 110), CGPoint(x: 80, y: 120)]
-        let p = spots[((s.saverSlot % spots.count) + spots.count) % spots.count]
-        let dim = NSColor(white: 0.55, alpha: 1)
-        symbol("cube.transparent", CGRect(x: p.x - 9, y: p.y - 26, width: 18, height: 18), dim)
-        text(s.saverTime, CGPoint(x: p.x, y: p.y - 4), 22, dim, weight: .light, center: true)
+        NSColor.black.setFill()
+        CGRect(x: 0, y: 0, width: lcdW, height: lcdH).fill()
     }
 
     private static func menu(_ s: LCDState, _ t: Theme) {

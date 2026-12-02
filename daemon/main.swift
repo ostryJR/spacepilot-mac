@@ -140,25 +140,19 @@ final class Daemon {
         redrawLCD()
     }
 
-    /// Called by the 2 s heartbeat: starts the saver after `lcdScreenSaver` idle minutes, keeps its clock current.
+    /// Called by the 2 s heartbeat: switches the display off (black frame, backlight 0) after `lcdScreenSaver`
+    /// idle minutes. Any activity turns it back on (activity()).
     func updateScreenSaver() {
         let minutes = config.lcdScreenSaver
-        if lcdState.saver && minutes == 0 { activity(); return }   // switched off while saving
-        let now = Date()
-        if !lcdState.saver {
-            guard minutes > 0, !lcdState.dark, !lcdState.menuOpen,
-                  now.timeIntervalSince(lastActivity) >= Double(minutes) * 60, lcd.isOpen else { return }
-            lcdState.saver = true
-            lcdState.popup = nil
-            lcd.setBrightness(min(20, config.lcdBrightness))
-            lcdAppliedBrightness = config.lcdBrightness   // so redrawLCD doesn't put it back up while saving
-            log("LCD screen saver on")
-        }
-        let f = DateFormatter()
-        f.dateFormat = "HH:mm"
-        lcdState.saverTime = f.string(from: now)
-        lcdState.saverSlot = Int(now.timeIntervalSince1970 / 60)
+        if lcdState.saver && minutes == 0 { activity(); return }   // setting switched off while the display is off
+        guard !lcdState.saver, minutes > 0, !lcdState.dark, !lcdState.menuOpen,
+              Date().timeIntervalSince(lastActivity) >= Double(minutes) * 60, lcd.isOpen else { return }
+        lcdState.saver = true
+        lcdState.popup = nil
+        lcd.setBrightness(0)
+        lcdAppliedBrightness = config.lcdBrightness   // so redrawLCD doesn't put the backlight back on
         redrawLCD()
+        log("LCD off (idle \(minutes) min)")
     }
     static let statusPath = NSHomeDirectory() + "/Library/Application Support/spp/status.json"
 
@@ -723,7 +717,7 @@ case "lcd-preview":   // render the LCD pages to PNG with a sample state, in bot
         st.darkTheme = theme
         try? LCDScreen.png(st)?.write(to: URL(fileURLWithPath: "\(dir)/lcd-\(theme ? "dark" : "light")-menu.png"))
     }
-    st.menuOpen = false; st.saver = true; st.saverTime = "14:07"; st.saverSlot = 3
+    st.menuOpen = false; st.saver = true
     try? LCDScreen.png(st)?.write(to: URL(fileURLWithPath: "\(dir)/lcd-dark-saver.png"))
     st.saver = false; st.dominant = true; st.page = 2
     try? LCDScreen.png(st)?.write(to: URL(fileURLWithPath: "\(dir)/lcd-dark-status-dominant.png"))
