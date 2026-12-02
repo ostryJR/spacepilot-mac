@@ -321,9 +321,9 @@ struct KeyLine: View {
             HStack(spacing: 6) {
                 Text(spec.symbol == nil ? spec.label : "90°").font(.caption.weight(.bold)).frame(width: 34, alignment: .leading)
                 ActionPill(name: spec.press, profile: profile, hold: false, hover: hover)
-                ActionPill(name: spec.holdName, profile: profile, hold: true, hover: hover)
+                ActionPill(name: spec.holdName, profile: profile, hold: true, compact: store.config.doubleClick, hover: hover)
                 if store.config.doubleClick {
-                    ActionPill(name: spec.doubleName, profile: profile, hold: false, double: true, hover: hover)
+                    ActionPill(name: spec.doubleName, profile: profile, hold: false, double: true, compact: true, hover: hover)
                 }
             }
             .contentShape(Rectangle())
@@ -434,10 +434,11 @@ struct ActionPill: View {
     let profile: String
     let hold: Bool
     var double = false
+    var compact = false
     let hover: Bool
     var body: some View {
         HStack(spacing: 3) {
-            ActionSummary(name: name, profile: profile, hold: hold, double: double)
+            ActionSummary(name: name, profile: profile, hold: hold, double: double, compact: compact)
             Spacer(minLength: 4)
             Image(systemName: "chevron.down").font(.system(size: 7, weight: .bold)).foregroundStyle(.secondary)
         }
@@ -465,6 +466,7 @@ struct ActionSummary: View {
     let profile: String
     let hold: Bool               // long-press function (marked with a timer icon)
     var double = false           // double-click function (marked with "2")
+    var compact = false          // narrow column: "—" instead of "Assign…"
 
     var body: some View {
         let own = profile.isEmpty ? store.config.buttons[name] : store.config.apps[profile]?.buttons[name]
@@ -476,10 +478,8 @@ struct ActionSummary: View {
             if double { Image(systemName: "2.circle").font(.caption2).foregroundStyle(doubleColor).help("double-click") }
             if a.action != "none" { Image(systemName: c.icon).font(.caption).frame(width: 14) }
             if a.action == "none" {
-                ViewThatFits(in: .horizontal) {            // "Assign…" when it fits, else a dash
-                    Text("Assign…").font(.caption).lineLimit(1).fixedSize()
-                    Text("—").font(.caption)
-                }
+                // no ViewThatFits here: measuring dozens of pills put the window into a constant re-layout loop
+                Text(compact ? "—" : "Assign…").font(.caption).lineLimit(1)
             } else {
                 Text(a.action == "key" ? shortcutText(a) : c.title).font(.caption).lineLimit(1).truncationMode(.tail)
             }
