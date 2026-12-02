@@ -275,7 +275,7 @@ struct AboutTab: View {
             GroupBox("Credits") {
                 VStack(alignment: .leading, spacing: 8) {
                     Label("Mikolaj Ostrowski", systemImage: "person.fill")
-                    Label { Link("github.com/ostryJR", destination: URL(string: "https://github.com/ostryJR")!) }
+                    Label { Link("github.com/ostryJR/spacepilot-mac", destination: URL(string: "https://github.com/ostryJR/spacepilot-mac")!) }
                         icon: { Image(systemName: "chevron.left.forwardslash.chevron.right") }
                     Label { Link("mikolaj.p.ostrowski@gmail.com", destination: URL(string: "mailto:mikolaj.p.ostrowski@gmail.com")!) }
                         icon: { Image(systemName: "envelope.fill") }

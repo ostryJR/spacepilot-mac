@@ -103,7 +103,7 @@ The development history (phase plan, gates, findings) is in [PLAN.md](PLAN.md), 
 
 ## Credits
 
-Made by **Mikolaj Ostrowski** ([github.com/ostryJR](https://github.com/ostryJR)) · created with Claude (Anthropic).
+Made by **Mikolaj Ostrowski** · [github.com/ostryJR/spacepilot-mac](https://github.com/ostryJR/spacepilot-mac) · created with Claude (Anthropic).
 API names and struct layout come from Blender's and FreeCAD's open-source 3Dconnexion client code; the LCD frame format
 comes from the open-source Logitech G19 Linux daemon.
 
