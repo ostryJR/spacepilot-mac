@@ -44,6 +44,8 @@ final class IPCServer {
     private(set) var frontPID: pid_t = 0
     private var frontName = "?"
     private(set) var frontBundleID: String?
+    /// Called on every app activation: (app name, bundle ID).
+    var onFocus: ((String, String?) -> Void)?
     private var lastTargets = Set<Int32>()
     private var lastFrameWasZero = true
 
@@ -95,6 +97,7 @@ final class IPCServer {
         frontPID = app.processIdentifier
         frontName = app.localizedName ?? "?"
         frontBundleID = app.bundleIdentifier
+        onFocus?(frontName, frontBundleID)
         if clients.values.contains(where: { $0.pid == frontPID }) { log("focus → client \(frontName) [\(frontPID)]") }
     }
 

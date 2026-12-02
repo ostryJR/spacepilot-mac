@@ -86,3 +86,16 @@ This run also sent the observed Windows init (vendor 0x0a brightness, feature 0x
 **Still to check: whether the init is needed at all** (one run without `--init`).
 - **Without the Windows init** (20:04, `captures/lcdkeys-mac-noinit-20261202.log`): all nine keys report identically.
   **No init is needed**; the only requirement is reading exactly 2 bytes. The daemon sends no vendor/feature/output commands.
+
+## LCD in the daemon (2026-12-02 20:07)
+
+`daemon/LCD.swift`: `LCDController` (IOUSBHost on IF0; opened 0.8 s after the HID device attaches and closed on detach;
+2-byte key reads on EP 0x81; frames on bulk OUT 0x02, latest-wins) and `LCDScreen` (CoreGraphics/AppKit, 320×240, G19 frame).
+No initialisation is sent.
+- Pages: **Status** (active app, speed bar, Rotation / Pan & Zoom / Dominant, paused banner), **Function keys** (1–5 press,
+  6–10 hold, for the active app's mapping), **QuickView** (T/B, F/BK, R/L, ISO1/ISO2, 90°/↺). Previews: `docs/img/lcd-page*.png`,
+  `spp-daemon lcd-preview DIR`.
+- LCD keys: ◀ ▶ page, ▲ ▼ speed, Home → Status, Back → previous page, LCD menu → SpacePilot Settings, LCD light → screen dark
+  (black frame; any other key wakes it), OK unused.
+- Redraws only when what's shown changes (checked on focus/config changes and on the 2 s status heartbeat), so idle CPU stays ~0.
+- Installed as the LaunchAgent: log shows `LCD open`. Accessibility must be re-granted (daemon re-signed).

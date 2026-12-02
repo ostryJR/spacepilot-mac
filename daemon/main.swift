@@ -10,6 +10,7 @@
 // Logs go to stdout; as a LaunchAgent they land in ~/Library/Logs/spp-daemon.log.
 // Frames go to our 3DconnexionClient.framework over a Unix socket (IPC.swift). Button actions are Phase 4.
 
+import AppKit
 import Foundation
 
 setvbuf(stdout, nil, _IOLBF, 0)
@@ -45,6 +46,10 @@ final class Daemon {
     let device: SpaceDevice
     let ipc = startIPC()
     let actions = ButtonActions()
+    let lcd = LCDController()
+    var lcdState = LCDState()
+    private var lcdLastSent: LCDState?
+    private var lcdPrevPage = 0
     var saveWork: DispatchWorkItem?
     let debug: Bool
     var lastPrint = Date.distantPast
@@ -61,14 +66,28 @@ final class Daemon {
         device.onAttach = { [weak self] in
             log("device attached: \($0)")
             self?.writeStatus()
+            // the LCD interface registers a moment after the HID one
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+                guard let self else { return }
+                log(self.lcd.open())
+                self.redrawLCD(force: true)
+            }
         }
         device.onDetach = { [weak self] in
             log("device removed")
+            self?.lcd.close()
+            self?.lcdLastSent = nil
             defer { self?.writeStatus() }
             self?.actions.releaseAll()      // never leave a modifier key stuck down
             self?.parser = ReportParser()   // forget a half-pair / held buttons
         }
         actions.onFunction = { [weak self] in self?.driverFunction($0) ?? $0 }
+        lcd.onKey = { [weak self] in self?.handleLCDKey($0) }
+        ipc.onFocus = { [weak self] name, _ in
+            self?.lcdState.appName = name
+            self?.redrawLCD()
+        }
+        lcdState.appName = NSWorkspace.shared.frontmostApplication?.localizedName ?? "—"
         log("keystroke permission (Accessibility): \(ButtonActions.hasPermission() ? "granted" : "not granted yet")")
         device.onReport = { [weak self] id, bytes in self?.handle(id, bytes) }
         log(device.start())
@@ -93,6 +112,42 @@ final class Daemon {
         ]
         guard let data = try? JSONSerialization.data(withJSONObject: s, options: [.sortedKeys]) else { return }
         try? data.write(to: URL(fileURLWithPath: Self.statusPath), options: .atomic)
+        redrawLCD()
+    }
+
+    // MARK: LCD
+
+    /// Sends a new LCD frame if anything shown has changed (or when forced).
+    func redrawLCD(force: Bool = false) {
+        guard lcd.isOpen else { return }
+        lcdState.speed = config.speed
+        lcdState.rotationOn = !config.lockRotation
+        lcdState.panZoomOn = !config.lockTranslation
+        lcdState.dominant = config.dominant
+        lcdState.paused = config.paused
+        lcdState.mapping = config.mapping(for: ipc.frontBundleID)
+        guard force || lcdState != lcdLastSent else { return }
+        lcdLastSent = lcdState
+        lcd.send(LCDScreen.frame(lcdState))
+    }
+
+    func handleLCDKey(_ k: LCDKey) {
+        log("LCD key \(k.rawValue)")
+        let n = LCDScreen.pages.count
+        func go(_ p: Int) { lcdPrevPage = lcdState.page; lcdState.page = p }
+        switch k {
+        case .left: go((lcdState.page + n - 1) % n)
+        case .right: go((lcdState.page + 1) % n)
+        case .up: _ = driverFunction("speedUp")
+        case .down: _ = driverFunction("speedDown")
+        case .home: go(0)
+        case .back: go(lcdPrevPage)
+        case .menu: log(openSettingsApp())
+        case .light: lcdState.dark.toggle()
+        case .ok: break
+        }
+        if lcdState.dark && k != .light { lcdState.dark = false }   // any other key wakes the screen
+        redrawLCD()
     }
 
     func handle(_ id: UInt32, _ bytes: [UInt8]) {
@@ -350,6 +405,20 @@ case "replay-serve":
     guard let f = args.first else { print("usage: spp-daemon replay-serve CAPTURE.jsonl"); exit(2) }
     replayServe(f)
 case "selftest": exit(selftest() ? 0 : 1)
+case "lcd-preview":   // render the LCD pages to PNG with a sample state
+    let dir = args.first ?? "."
+    var st = LCDState()
+    st.appName = "Autodesk Fusion"
+    st.speed = 0.5
+    st.dominant = true
+    st.mapping = Config.load(configPath).0.mapping(for: "com.autodesk.fusion360")
+    for p in 0..<LCDScreen.pages.count {
+        st.page = p
+        try? LCDScreen.png(st)?.write(to: URL(fileURLWithPath: "\(dir)/lcd-page\(p).png"))
+    }
+    st.page = 0; st.paused = true
+    try? LCDScreen.png(st)?.write(to: URL(fileURLWithPath: "\(dir)/lcd-paused.png"))
+    print("wrote \(LCDScreen.pages.count + 1) previews to \(dir)")
 case "print-config": print(Config.load(configPath).0.json())
 default:
     print("usage: spp-daemon run [--debug] [--no-seize] [--config FILE] [--duration S] | replay FILE | selftest | print-config")
