@@ -295,7 +295,10 @@ enum LCDScreen {
         } else if s.page < 2 {
             symbol("timer", CGRect(x: 8, y: CGFloat(lcdH) - 19, width: 12, height: 12), t.accent)
             text("long press", CGPoint(x: 24, y: CGFloat(lcdH) - 20), 10.5, t.accent)
-            text("2× double-click", CGPoint(x: 96, y: CGFloat(lcdH) - 20), 10.5, t.dbl)
+            // the mapping has no ":double" entries while double-click is disabled (Config.mapping(for:))
+            if s.mapping.contains(where: { $0.key.hasSuffix(":double") && $0.value.action != "none" }) {
+                text("2× double-click", CGPoint(x: 96, y: CGFloat(lcdH) - 20), 10.5, t.dbl)
+            }
         }
         if !s.menuOpen {
             text("◀  \(s.page + 1)/\(pages.count)  ▶", CGPoint(x: CGFloat(lcdW) - 60, y: CGFloat(lcdH) - 20), 10.5, t.dim)
