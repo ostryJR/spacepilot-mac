@@ -76,7 +76,7 @@ final class Daemon {
                 guard let self else { return }
                 log(self.lcd.open())
                 self.lcd.setBrightness(self.config.lcdBrightness)
-                self.device.setPuckLight(self.config.puckLight)
+                self.device.setPuckLight(self.puckLightWanted)
                 self.lcdAppliedBrightness = self.config.lcdBrightness
                 self.redrawLCD(force: true)
             }
@@ -120,7 +120,7 @@ final class Daemon {
             guard let self else { return }
             self.writeStatus()
             beats += 1
-            if beats % 3 == 0 { self.device.setPuckLight(self.config.puckLight) }   // ~every 6 s, as 3DxWare repeats it
+            if beats % 3 == 0 { self.device.setPuckLight(self.puckLightWanted) }   // ~every 6 s, as 3DxWare repeats it
             self.updateScreenSaver()
         }
         hb.resume()
@@ -131,11 +131,15 @@ final class Daemon {
 
     // MARK: LCD screen saver
 
+    /// The puck's blue ring: on when enabled in the settings, but off while the LCD is off for being idle.
+    var puckLightWanted: Bool { config.puckLight && !lcdState.saver }
+
     /// Any puck motion, device button or LCD key: ends the screen saver.
     func activity() {
         lastActivity = Date()
         guard lcdState.saver else { return }
         lcdState.saver = false
+        device.setPuckLight(puckLightWanted)
         lcdAppliedBrightness = -1          // redrawLCD restores the configured backlight
         redrawLCD()
     }
@@ -150,6 +154,7 @@ final class Daemon {
         lcdState.saver = true
         lcdState.popup = nil
         lcd.setBrightness(0)
+        device.setPuckLight(false)          // the blue ring under the puck goes off with the display
         lcdAppliedBrightness = config.lcdBrightness   // so redrawLCD doesn't put the backlight back on
         redrawLCD()
         log("LCD off (idle \(minutes) min)")
@@ -320,7 +325,7 @@ final class Daemon {
             case .speed: _ = driverFunction("speedReset")
             case .puckLight:
                 config.puckLight.toggle()
-                device.setPuckLight(config.puckLight)
+                device.setPuckLight(puckLightWanted)
                 log("puck light \(config.puckLight ? "on" : "off"); config \(config.save(configPath))")
                 writeStatus()
             case .brightness:
@@ -461,7 +466,7 @@ final class Daemon {
         let (c, msg) = Config.load(configPath)
         config = c
         log("config: \(msg)")
-        device.setPuckLight(config.puckLight)
+        device.setPuckLight(puckLightWanted)
         writeStatus()
     }
 }
