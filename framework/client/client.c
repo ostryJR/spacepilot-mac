@@ -307,7 +307,7 @@ static void *reader(void *arg) {
             handle_message(m);
         }
         pthread_mutex_lock(&g_lock);
-        g_fd = -1;
+        if (g_fd == fd) g_fd = -1;   /* a newer reader may already own g_fd */
         pthread_mutex_unlock(&g_lock);
         close(fd);
         flog("disconnected from spp-daemon after %lu messages (%lu deliveries so far)", msgs, g_delivered);

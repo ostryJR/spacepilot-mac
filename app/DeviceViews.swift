@@ -56,13 +56,16 @@ private let doubleColor = Color(red: 0.95, green: 0.6, blue: 0.2)
 
 /// Column headers for press / hold / double-click (aligned with the pills of KeyLine and KeyRow).
 struct GestureHeader: View {
+    @EnvironmentObject var store: Store
     let leading: CGFloat
     var body: some View {
         HStack(spacing: 6) {
             Color.clear.frame(width: leading, height: 1)
             Text("Press").frame(maxWidth: .infinity, alignment: .leading)
             Label("Hold", systemImage: "timer").foregroundStyle(holdColor).frame(maxWidth: .infinity, alignment: .leading)
-            Label("Double", systemImage: "2.circle").foregroundStyle(doubleColor).frame(maxWidth: .infinity, alignment: .leading)
+            if store.config.doubleClick {
+                Label("Double", systemImage: "2.circle").foregroundStyle(doubleColor).frame(maxWidth: .infinity, alignment: .leading)
+            }
         }
         .font(.caption2.weight(.semibold))
         .foregroundStyle(.secondary)
@@ -144,7 +147,9 @@ struct ButtonsTab: View {
             }
             HStack(spacing: 14) {
                 Label("press and hold", systemImage: "timer").foregroundStyle(Color(red: 0.25, green: 0.6, blue: 1))
-                Label("double-click", systemImage: "2.circle").foregroundStyle(doubleColor)
+                if store.config.doubleClick {
+                    Label("double-click", systemImage: "2.circle").foregroundStyle(doubleColor)
+                }
                 Text("Click any action to change it.").foregroundStyle(.secondary)
             }
             .font(.caption)
@@ -176,6 +181,9 @@ struct ProfileBar: View {
                 }
             } label: { Label("Add app", systemImage: "plus.app") }
             .fixedSize()
+            Toggle(isOn: store.binding(\.doubleClick)) { Label("Double-click actions", systemImage: "2.circle") }
+                .toggleStyle(.switch).controlSize(.small).fixedSize()
+                .help("Off: no double-click column, and single presses react instantly. On: every key can also have a double-click action (its single press then waits ~0.3 s).")
             if !profile.isEmpty {
                 Button(role: .destructive) {
                     let id = profile
@@ -302,6 +310,7 @@ struct CalloutCross: View {
 
 /// One text line of a callout: key name, press action, ⏱ hold action. Click to edit.
 struct KeyLine: View {
+    @EnvironmentObject var store: Store
     let spec: KeySpec
     let profile: String
     @State private var editing = false
@@ -313,7 +322,9 @@ struct KeyLine: View {
                 Text(spec.symbol == nil ? spec.label : "90°").font(.caption.weight(.bold)).frame(width: 34, alignment: .leading)
                 ActionPill(name: spec.press, profile: profile, hold: false, hover: hover)
                 ActionPill(name: spec.holdName, profile: profile, hold: true, hover: hover)
-                ActionPill(name: spec.doubleName, profile: profile, hold: false, double: true, hover: hover)
+                if store.config.doubleClick {
+                    ActionPill(name: spec.doubleName, profile: profile, hold: false, double: true, hover: hover)
+                }
             }
             .contentShape(Rectangle())
             .padding(.horizontal, 4)
@@ -328,6 +339,7 @@ struct KeyLine: View {
 
 /// One compact row with a small key cap (keys, navigation). Click to edit.
 struct KeyRow: View {
+    @EnvironmentObject var store: Store
     let spec: KeySpec
     let profile: String
     var caption: String? = nil
@@ -341,7 +353,9 @@ struct KeyRow: View {
                 if let caption { Text(caption).font(.caption).frame(width: 62, alignment: .leading) }
                 ActionPill(name: spec.press, profile: profile, hold: false, hover: hover)
                 ActionPill(name: spec.holdName, profile: profile, hold: true, hover: hover)
-                ActionPill(name: spec.doubleName, profile: profile, hold: false, double: true, hover: hover)
+                if store.config.doubleClick {
+                    ActionPill(name: spec.doubleName, profile: profile, hold: false, double: true, hover: hover)
+                }
             }
             .contentShape(Rectangle())
             .padding(.horizontal, 4).padding(.vertical, 1)
@@ -355,6 +369,7 @@ struct KeyRow: View {
 }
 
 struct KeyEditor: View {
+    @EnvironmentObject var store: Store
     let spec: KeySpec
     let profile: String
     let caption: String?
@@ -367,11 +382,13 @@ struct KeyEditor: View {
             ActionEditor(name: spec.press, profile: profile, title: "Press")
             ActionEditor(name: spec.holdName, profile: profile,
                          title: spec.hold != nil ? "Press and hold (key \(spec.hold!))" : "Press and hold (0.5 s)")
-            ActionEditor(name: spec.doubleName, profile: profile, title: "Double-click")
+            if store.config.doubleClick {
+                ActionEditor(name: spec.doubleName, profile: profile, title: "Double-click")
+            }
             if spec.isModifier {
-                Label("Giving \(spec.press) a hold or double-click action turns it into a tap key: it can no longer be held down while you click.",
+                Label("Giving \(spec.press) a hold\(store.config.doubleClick ? " or double-click" : "") action turns it into a tap key: it can no longer be held down while you click.",
                       systemImage: "info.circle").font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-            } else {
+            } else if store.config.doubleClick {
                 Text("A double-click action delays this key's single press by about 0.3 s.").font(.caption).foregroundStyle(.secondary)
             }
         }

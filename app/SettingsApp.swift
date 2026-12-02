@@ -189,7 +189,7 @@ struct MenuContent: View {
             Divider()
             HStack {
                 Image(systemName: "speedometer")
-                Slider(value: store.binding(\.speed), in: 0.05...2)
+                Slider(value: store.binding(\.speed), in: 0.05...5)
                 Text(String(format: "%.2f", store.config.speed)).monospacedDigit().frame(width: 36)
             }
             MenuSwitch(title: "Rotation", icon: "arrow.triangle.2.circlepath",
@@ -313,7 +313,7 @@ struct GeneralTab: View {
             Section {
                 LabeledContent {
                     Image(systemName: "tortoise").foregroundStyle(.secondary)
-                    Slider(value: store.binding(\.speed), in: 0.05...2)
+                    Slider(value: store.binding(\.speed), in: 0.05...5)
                     Image(systemName: "hare").foregroundStyle(.secondary)
                     Text(String(format: "%.2f", store.config.speed)).monospacedDigit().frame(width: 40)
                 } label: { Label("Speed", systemImage: "speedometer") }

@@ -72,11 +72,15 @@ final class LCDController {
         }
     }
 
+    /// Tears down on the LCD queue (after any frame in flight), so send/armKeys never see half-freed objects.
     func close() {
-        guard isOpen else { return }
-        isOpen = false
-        iface?.destroy()
-        iface = nil; outPipe = nil; inPipe = nil; keyBuf = nil; frameBuf = nil
+        queue.sync {
+            guard isOpen else { return }
+            isOpen = false
+            iface?.destroy()
+            iface = nil; outPipe = nil; inPipe = nil; keyBuf = nil; frameBuf = nil
+            pendingFrame = nil
+        }
     }
 
     private func armKeys() {

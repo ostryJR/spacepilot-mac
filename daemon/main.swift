@@ -47,6 +47,7 @@ final class Daemon {
     let ipc = startIPC()
     let actions = ButtonActions()
     let gestures = GestureEngine()
+    var gestureBits: UInt32 = 0          // buttons whose press went to the gesture engine
     let lcd = LCDController()
     var lcdState = LCDState()
     private var lcdLastSent: LCDState?
@@ -85,6 +86,7 @@ final class Daemon {
             defer { self?.writeStatus() }
             self?.actions.releaseAll()      // never leave a modifier key stuck down
             self?.gestures.reset()
+            self?.gestureBits = 0
             self?.parser = ReportParser()   // forget a half-pair / held buttons
         }
         actions.onFunction = { [weak self] in self?.driverFunction($0) ?? $0 }
@@ -331,16 +333,22 @@ final class Daemon {
             for bit in 0..<31 where (old | new) & (1 << bit) != 0 {
                 if let name = buttonNames[bit], GestureEngine.manages(name, mapping) { managed |= 1 << bit }
             }
-            if !config.paused || new & ~old == 0 {   // paused: no new actions, but still release held keys
-                actions.handle(old: old & ~managed, new: new & ~managed, mapping: mapping)
-                for bit in 0..<31 where pressed & ~managed & (1 << bit) != 0 {
+            // A button stays with the handler that got its press (the mapping can change while it is held, e.g. on an
+            // app switch). Paused: no new presses, but releases still go through, so nothing stays held.
+            let toGestures = pressed & managed & (config.paused ? 0 : ~0)
+            let routed = (gestureBits & old) | toGestures
+            let allowedNew = config.paused ? new & old : new
+            actions.handle(old: old & ~routed, new: allowedNew & ~routed, mapping: mapping)
+            if !config.paused {
+                for bit in 0..<31 where pressed & ~routed & (1 << bit) != 0 {
                     if let name = buttonNames[bit], let a = mapping.assigned(name) { showPopup(for: a) }
                 }
             }
-            for bit in 0..<31 where managed & (1 << bit) != 0 {
+            for bit in 0..<31 {
+                let m: UInt32 = 1 << bit
                 guard let name = buttonNames[bit] else { continue }
-                if pressed & (1 << bit) != 0, !config.paused { gestures.press(bit, name, mapping) }
-                if released & (1 << bit) != 0 { gestures.release(bit, name, mapping) }
+                if toGestures & m != 0 { gestureBits |= m; gestures.press(bit, name, mapping) }
+                if released & gestureBits & m != 0 { gestureBits &= ~m; gestures.release(bit, name, mapping) }
             }
         }
     }
@@ -382,8 +390,10 @@ final class Daemon {
         default: return "unknown action '\(name)'"
         }
         saveWork?.cancel()
-        let snapshot = config
-        let w = DispatchWorkItem { log("config \(snapshot.save(configPath))") }
+        let w = DispatchWorkItem { [weak self] in   // saves the live config, so it never writes back stale values
+            guard let self else { return }
+            log("config \(self.config.save(configPath))")
+        }
         saveWork = w
         DispatchQueue.main.asyncAfter(deadline: .now() + 1, execute: w)
         writeStatus()
@@ -391,7 +401,17 @@ final class Daemon {
             + "pan/zoom \(config.lockTranslation ? "locked" : "on"), dominant \(config.dominant ? "on" : "off")"
     }
 
+    /// Before exiting: let go of every key and modifier we hold.
+    func shutdown() {
+        actions.releaseAll()
+        gestures.reset()
+        gestureBits = 0
+        saveWork?.perform()
+    }
+
     func reloadConfig() {
+        saveWork?.cancel()                 // the file now wins over a pending save of older in-memory values
+        saveWork = nil
         let (c, msg) = Config.load(configPath)
         config = c
         log("config: \(msg)")
@@ -414,6 +434,7 @@ func runDaemon() {
         s.setEventHandler {
             if sig == SIGHUP { d.reloadConfig(); return }
             log("exiting (\(sig == SIGINT ? "SIGINT" : "SIGTERM")); frames seen: \(d.frames)")
+            d.shutdown()
             exit(0)
         }
         s.resume()
@@ -422,6 +443,7 @@ func runDaemon() {
     if let s = option("--duration"), let t = Double(s) {
         DispatchQueue.main.asyncAfter(deadline: .now() + t) {
             log("duration reached; frames seen: \(d.frames)")
+            d.shutdown()
             exit(0)
         }
     }
@@ -582,6 +604,10 @@ func selftest() -> Bool {
         fired = []
         g.press(12, "1", m); pump(0.15); g.release(12, "1", m); pump(0.15)
         check("gesture: firmware-hold key has no driver hold (long press → single)", fired == ["1"])
+        var oc = Config(); oc.buttons["Esc:double"] = .key("z")
+        check("double-click is opt-in (off by default, dropped from the mapping)", oc.mapping(for: nil)["Esc:double"] == nil)
+        oc.doubleClick = true
+        check("double-click on → kept in the mapping", oc.mapping(for: nil)["Esc:double"] == .key("z"))
         check("gesture: unassigned keys bypass the engine", !GestureEngine.manages("Shift", m) && GestureEngine.manages("Esc", m))
     }
     check("keys: every default key name is known", Config.defaultButtons.values.allSatisfy { $0.action != "key" || keyCodes[$0.key!] != nil })
@@ -605,7 +631,9 @@ case "lcd-preview":   // render the LCD pages to PNG with a sample state, in bot
     st.appName = "Autodesk Fusion"
     st.speed = 0.5
     st.dominant = false
-    st.mapping = Config.load(configPath).0.mapping(for: "com.autodesk.fusion360")
+    var previewConfig = Config.load(configPath).0
+    if args.contains("--sample-gestures") { previewConfig.doubleClick = true }
+    st.mapping = previewConfig.mapping(for: "com.autodesk.fusion360")
     if args.contains("--sample-gestures") {   // show what double-click labels look like
         st.mapping["1"] = .key("e"); st.mapping["1:double"] = .key("e", ["shift"])
         st.mapping["5"] = .fn("speedReset"); st.mapping["5:double"] = .fn("toggleDominant")

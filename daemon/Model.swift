@@ -95,9 +95,11 @@ struct Config: Codable, Equatable {
     var apps: [String: AppProfile] = [:]                     // per bundle ID, overrides `buttons`
 
     /// Effective mapping for an app: global defaults, overridden by the app's own entries.
+    /// Double-click actions ("<button>:double") are dropped unless `doubleClick` is on (opt-in).
     func mapping(for bundleID: String?) -> [String: ButtonAction] {
-        guard let id = bundleID, let p = apps[id] else { return buttons }
-        return buttons.merging(p.buttons) { _, app in app }
+        var m = buttons
+        if let id = bundleID, let p = apps[id] { m = m.merging(p.buttons) { _, app in app } }
+        return doubleClick ? m : m.filter { !$0.key.hasSuffix(":double") }
     }
 
     func save(_ path: String) -> String {
@@ -120,6 +122,7 @@ struct Config: Codable, Equatable {
     var paused = false                                       // no motion or button actions while paused
     var lcdBrightness = 100                                  // LCD backlight 0…100 %
     var puckLight = true                                     // blue LED ring under the puck
+    var doubleClick = false                                  // opt-in: double-click actions per button
 
     init() {}
 
@@ -137,6 +140,7 @@ struct Config: Codable, Equatable {
         paused = try c.decodeIfPresent(Bool.self, forKey: .paused) ?? def.paused
         lcdBrightness = max(0, min(100, try c.decodeIfPresent(Int.self, forKey: .lcdBrightness) ?? def.lcdBrightness))
         puckLight = try c.decodeIfPresent(Bool.self, forKey: .puckLight) ?? def.puckLight
+        doubleClick = try c.decodeIfPresent(Bool.self, forKey: .doubleClick) ?? def.doubleClick
         // file entries overlay the defaults, so adding one mapping doesn't drop the others
         let fileButtons = try c.decodeIfPresent([String: ButtonAction].self, forKey: .buttons) ?? [:]
         buttons = def.buttons.merging(fileButtons) { _, f in f }
