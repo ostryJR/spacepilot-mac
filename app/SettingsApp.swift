@@ -104,12 +104,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func snapshot(to dir: String) {
-        let tabs: [(String, AnyView)] = [("general", AnyView(GeneralTab())), ("axes", AnyView(AxesTab())),
-                                          ("buttons", AnyView(ButtonsTab())), ("about", AnyView(AboutTab())),
-                                          ("menu", AnyView(MenuContent()))]
+        let tabs: [(String, AnyView)] = ["general", "axes", "buttons", "about"].map { ($0, AnyView(SettingsView(tab: $0))) }
+            + [("menu", AnyView(MenuContent().padding()))]
         for (name, view) in tabs {
             let size = name == "menu" ? NSSize(width: 300, height: 330) : NSSize(width: 900, height: 680)
-            let host = NSHostingView(rootView: view.environmentObject(store).padding().frame(width: size.width, height: size.height)
+            let host = NSHostingView(rootView: view.environmentObject(store).frame(width: size.width, height: size.height)
                 .background(Color(nsColor: .windowBackgroundColor)))
             let w = NSWindow(contentRect: NSRect(origin: .zero, size: size), styleMask: [.titled], backing: .buffered, defer: false)
             w.contentView = host
@@ -171,11 +170,17 @@ struct SpacePilotSettingsApp: App {
         MenuBarExtra {
             MenuContent().environmentObject(delegate.store)
         } label: {
-            Image(systemName: "cube.transparent")
+            Image(systemName: appSymbol)
         }
         .menuBarExtraStyle(.window)
     }
 }
+
+/// The app's one symbol: menu bar icon and About tab.
+let appSymbol = "cube.transparent"
+
+/// Inset of every tab's content inside the tab box (matches the grouped Form of the General tab).
+let tabInset: CGFloat = 20
 
 // MARK: - menu bar popover
 
@@ -256,34 +261,33 @@ struct AboutTab: View {
 
     var body: some View {
         VStack(spacing: 14) {
-            Image(systemName: "cube.transparent.fill").font(.system(size: 54)).foregroundStyle(.tint)
+            Image(systemName: appSymbol).font(.system(size: 54, weight: .light)).foregroundStyle(.tint)
             Text("SpacePilot Settings").font(.title.weight(.semibold))
             Text("spacepilot-mac · version \(version)").foregroundStyle(.secondary)
             Text("An open-source, user-space driver that makes the discontinued 3Dconnexion SpacePilot Pro work on Apple Silicon Macs.")
                 .multilineTextAlignment(.center).frame(maxWidth: 460)
 
-            GroupBox {
-                Label {
-                    Text("Unofficial. ").bold()
-                        + Text("Not affiliated with, endorsed by, or supported by 3Dconnexion or Logitech. "
-                               + "3Dconnexion, SpacePilot and 3DxWare are trademarks of their respective owners. Contains no 3Dconnexion code.")
-                } icon: { Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange) }
-                .frame(maxWidth: 460, alignment: .leading)
-                .padding(4)
-            }
+            Label {
+                Text("Unofficial. ").bold()
+                    + Text("Not affiliated with, endorsed by, or supported by 3Dconnexion or Logitech. "
+                           + "3Dconnexion, SpacePilot and 3DxWare are trademarks of their respective owners. Contains no 3Dconnexion code.")
+            } icon: { Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange) }
+            .labelStyle(AlignedIconLabel())
+            .panel()
+            .frame(maxWidth: 480)
 
-            GroupBox("Credits") {
-                VStack(alignment: .leading, spacing: 8) {
-                    Label("Mikolaj Ostrowski", systemImage: "person.fill")
-                    Label { Link("github.com/ostryJR/spacepilot-mac", destination: URL(string: "https://github.com/ostryJR/spacepilot-mac")!) }
-                        icon: { Image(systemName: "chevron.left.forwardslash.chevron.right") }
-                    Label { Link("mikolaj.p.ostrowski@gmail.com", destination: URL(string: "mailto:mikolaj.p.ostrowski@gmail.com")!) }
-                        icon: { Image(systemName: "envelope.fill") }
-                    Label("Created with Claude (Anthropic)", systemImage: "sparkles")
-                }
-                .frame(width: 460, alignment: .leading)
-                .padding(4)
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Credits").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                Label("Mikolaj Ostrowski", systemImage: "person.fill")
+                Label { Link("github.com/ostryJR/spacepilot-mac", destination: URL(string: "https://github.com/ostryJR/spacepilot-mac")!) }
+                    icon: { Image(systemName: "chevron.left.forwardslash.chevron.right") }
+                Label { Link("mikolaj.p.ostrowski@gmail.com", destination: URL(string: "mailto:mikolaj.p.ostrowski@gmail.com")!) }
+                    icon: { Image(systemName: "envelope.fill") }
+                Label("Created with Claude (Anthropic)", systemImage: "sparkles")
             }
+            .labelStyle(AlignedIconLabel())
+            .panel()
+            .frame(maxWidth: 480)
 
             Text("Licensed under the GNU General Public License v3.0 or later.").font(.caption).foregroundStyle(.secondary)
             Spacer()
@@ -294,12 +298,13 @@ struct AboutTab: View {
 }
 
 struct SettingsView: View {
+    @State var tab = "general"
     var body: some View {
-        TabView {
-            GeneralTab().tabItem { Label("General", systemImage: "gearshape") }
-            AxesTab().tabItem { Label("Axes", systemImage: "move.3d") }
-            ButtonsTab().tabItem { Label("Buttons", systemImage: "keyboard") }
-            AboutTab().tabItem { Label("About", systemImage: "info.circle") }
+        TabView(selection: $tab) {
+            GeneralTab().tabItem { Label("General", systemImage: "gearshape") }.tag("general")
+            AxesTab().padding(tabInset).tabItem { Label("Axes", systemImage: "move.3d") }.tag("axes")
+            ButtonsTab().padding(tabInset).tabItem { Label("Buttons", systemImage: "keyboard") }.tag("buttons")
+            AboutTab().padding(tabInset).tabItem { Label("About", systemImage: "info.circle") }.tag("about")
         }
         .padding()
     }
@@ -350,6 +355,7 @@ struct GeneralTab: View {
             } header: { Label("App", systemImage: "app") }
         }
         .formStyle(.grouped)
+        .scrollContentBackground(.hidden)   // the Form's own background showed as a lighter band under the tabs
     }
 }
 

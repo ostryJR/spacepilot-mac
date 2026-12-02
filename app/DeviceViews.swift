@@ -163,15 +163,16 @@ struct ProfileBar: View {
     @Binding var profile: String
 
     var body: some View {
-        HStack {
-            Image(systemName: profile.isEmpty ? "globe" : "app.badge")
+        HStack(spacing: 10) {
+            Label("Profile", systemImage: "square.stack")
             Picker("Profile", selection: $profile) {
                 Label("All apps", systemImage: "globe").tag("")
                 ForEach(store.config.apps.keys.sorted(), id: \.self) { id in
                     Label(store.config.apps[id]?.name ?? id, systemImage: "app").tag(id)
                 }
             }
-            .frame(maxWidth: 300)
+            .labelsHidden()
+            .fixedSize()
             Menu {
                 ForEach(runningApps(), id: \.0) { id, name in
                     Button(name) {
@@ -179,11 +180,8 @@ struct ProfileBar: View {
                         profile = id
                     }
                 }
-            } label: { Label("Add app", systemImage: "plus.app") }
+            } label: { Label("Add app", systemImage: "plus") }
             .fixedSize()
-            Toggle(isOn: store.binding(\.doubleClick)) { Label("Double-click actions", systemImage: "2.circle") }
-                .toggleStyle(.switch).controlSize(.small).fixedSize()
-                .help("Off: no double-click column, and single presses react instantly. On: every key can also have a double-click action (its single press then waits ~0.3 s).")
             if !profile.isEmpty {
                 Button(role: .destructive) {
                     let id = profile
@@ -192,7 +190,12 @@ struct ProfileBar: View {
                 } label: { Label("Remove", systemImage: "trash") }
             }
             Spacer()
+            Divider().frame(height: 18)
+            Label("Double-click actions", systemImage: "2.circle")
+            Toggle("", isOn: store.binding(\.doubleClick)).toggleStyle(.switch).labelsHidden()
+                .help("Off: no double-click column, and single presses react instantly. On: every key can also have a double-click action (its single press then waits ~0.3 s).")
         }
+        .panel(padding: 10)
     }
 
     private func runningApps() -> [(String, String)] {
@@ -200,6 +203,54 @@ struct ProfileBar: View {
             .filter { $0.activationPolicy == .regular && $0.bundleIdentifier != nil }
             .map { ($0.bundleIdentifier!, $0.localizedName ?? $0.bundleIdentifier!) }
             .sorted { $0.1 < $1.1 }
+    }
+}
+
+/// The panel look shared by all tabs (like a grouped Form section).
+struct Panel: ViewModifier {
+    var padding: CGFloat = 12
+    func body(content: Content) -> some View {
+        content
+            .padding(padding)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: 10).fill(Color.primary.opacity(0.045)))
+            .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Color.primary.opacity(0.08)))
+    }
+}
+
+extension View {
+    func panel(padding: CGFloat = 12) -> some View { modifier(Panel(padding: padding)) }
+}
+
+/// Label with a fixed-width icon column, so texts line up whatever the symbol's width.
+struct AlignedIconLabel: LabelStyle {
+    var width: CGFloat = 22
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: 8) {
+            configuration.icon.frame(width: width)
+            configuration.title
+        }
+    }
+}
+
+/// One option row inside a panel: icon + title (+ note) on the left, control on the right (like the General tab).
+struct OptionRow<Control: View>: View {
+    let title: String
+    let icon: String
+    var note: String? = nil
+    @ViewBuilder let control: Control
+    var body: some View {
+        HStack {
+            Label {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(title)
+                    if let note { Text(note).font(.caption).foregroundStyle(.secondary) }
+                }
+            } icon: { Image(systemName: icon) }
+            .labelStyle(AlignedIconLabel())
+            Spacer()
+            control
+        }
     }
 }
 
@@ -214,10 +265,7 @@ struct Card<Content: View>: View {
             Label(title, systemImage: icon).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
             content
         }
-        .padding(8)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 10).fill(Color(nsColor: .controlBackgroundColor)))
-        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(.quaternary))
+        .panel(padding: 10)
     }
 }
 
@@ -561,14 +609,18 @@ struct AxesTab: View {
                 AxisCard(title: "Rotation", icon: "arrow.triangle.2.circlepath", axes: rotationAxes,
                          enabled: Binding(get: { !store.config.lockRotation }, set: { v in store.update { $0.lockRotation = !v } }))
             }
-            HStack {
-                Toggle(isOn: store.binding(\.dominant)) { Label("Dominant axis only", systemImage: "scope") }
-                Spacer()
-                Button {
-                    store.update { $0.scale = Array(repeating: 1, count: 6); $0.invert = Array(repeating: false, count: 6) }
-                } label: { Label("Reset axes", systemImage: "arrow.counterclockwise") }
+            VStack(spacing: 10) {
+                OptionRow(title: "Dominant axis only", icon: "scope", note: "only the strongest of the six axes moves the view") {
+                    Toggle("", isOn: store.binding(\.dominant)).toggleStyle(.switch).labelsHidden()
+                }
+                Divider()
+                OptionRow(title: "Reset axes", icon: "arrow.counterclockwise", note: "all speeds back to 1.0, nothing inverted") {
+                    Button("Reset") {
+                        store.update { $0.scale = Array(repeating: 1, count: 6); $0.invert = Array(repeating: false, count: 6) }
+                    }
+                }
             }
-            .toggleStyle(.switch)
+            .panel()
             Spacer()
         }
     }
@@ -592,10 +644,7 @@ struct AxisCard: View {
                 AxisRow(axis: a).opacity(enabled ? 1 : 0.4)
             }
         }
-        .padding(12)
-        .frame(maxWidth: .infinity)
-        .background(RoundedRectangle(cornerRadius: 12).fill(Color(nsColor: .controlBackgroundColor)))
-        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(.quaternary))
+        .panel()
     }
 }
 
