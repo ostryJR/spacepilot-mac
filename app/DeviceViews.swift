@@ -206,30 +206,28 @@ struct ProfileBar: View {
     }
 }
 
-/// The 90° roll key's icon, as printed on the device: a square, a white −90° (counter-clockwise) arrow round its
-/// top-left corner, and the same arrow mirrored (across the other diagonal) in blue round the bottom-right corner.
+/// The 90° roll key's icon, as printed on the device: a square, a white arrow round its bottom-left corner (tail under
+/// the square, head pointing up), and the same arrow mirrored across the diagonal in blue round the top-right corner
+/// (tail at the right, head at the top pointing left).
 func drawRollIcon(_ ctx: GraphicsContext, at c: CGPoint, scale k: CGFloat = 1, ink: Color, accent: Color) {
     let r = 9 * k, sq = 4.5 * k
     ctx.stroke(Path(roundedRect: CGRect(x: c.x - sq, y: c.y - sq, width: 2 * sq, height: 2 * sq), cornerRadius: 1.2 * k),
                with: .color(ink), lineWidth: 1.4 * k)
-    // white arrow, relative to the centre: from the top round the top-left corner to the left, head pointing down
     func arrow(_ m: @escaping (CGPoint) -> CGPoint, _ color: Color) {
-        let pt = { (x: CGFloat, y: CGFloat) in m(CGPoint(x: x, y: y)) }
+        let pt = { (x: CGFloat, y: CGFloat) -> CGPoint in let q = m(CGPoint(x: x, y: y)); return CGPoint(x: c.x + q.x, y: c.y + q.y) }
         var arc = Path()
-        let a = pt(1.5 * k, -r), b = pt(-r, 0), ctl = pt(-r, -r)
-        arc.move(to: CGPoint(x: c.x + a.x, y: c.y + a.y))
-        arc.addQuadCurve(to: CGPoint(x: c.x + b.x, y: c.y + b.y - 0), control: CGPoint(x: c.x + ctl.x, y: c.y + ctl.y))
-        ctx.stroke(arc, with: .color(color), lineWidth: 1.4 * k)
-        var head = Path()
-        for (i, q) in [pt(-r, 3 * k), pt(-r - 2.8 * k, -1.5 * k), pt(-r + 2.8 * k, -1.5 * k)].enumerated() {
-            let v = CGPoint(x: c.x + q.x, y: c.y + q.y)
-            if i == 0 { head.move(to: v) } else { head.addLine(to: v) }
-        }
+        arc.move(to: pt(1.5 * k, r))                                   // tail: under the square
+        arc.addQuadCurve(to: pt(-r, -0.5 * k), control: pt(-r, r))    // round the bottom-left corner, up the left side
+        ctx.stroke(arc, with: .color(color), style: StrokeStyle(lineWidth: 1.4 * k, lineCap: .round))
+        var head = Path()                                              // head pointing up
+        head.move(to: pt(-r, -4.5 * k))
+        head.addLine(to: pt(-r - 3 * k, 0))
+        head.addLine(to: pt(-r + 3 * k, 0))
         head.closeSubpath()
         ctx.fill(head, with: .color(color))
     }
     arrow({ $0 }, ink)
-    arrow({ CGPoint(x: -$0.y, y: -$0.x) }, accent)   // mirror across the top-right ↔ bottom-left diagonal
+    arrow({ CGPoint(x: $0.y, y: $0.x) }, accent)   // mirror across the top-left ↔ bottom-right diagonal
 }
 
 struct RollIcon: View {
