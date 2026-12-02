@@ -165,30 +165,38 @@ struct ProfileBar: View {
     var body: some View {
         HStack(spacing: 10) {
             Label("Profile", systemImage: "square.stack")
-            Picker("Profile", selection: $profile) {
-                Label("All apps", systemImage: "globe").tag("")
-                ForEach(store.config.apps.keys.sorted(), id: \.self) { id in
-                    Label(store.config.apps[id]?.name ?? id, systemImage: "app").tag(id)
-                }
-            }
-            .labelsHidden()
-            .fixedSize()
+            // one menu: pick a profile, add an app, or remove the selected app's profile
             Menu {
-                ForEach(runningApps(), id: \.0) { id, name in
-                    Button(name) {
-                        store.update { if $0.apps[id] == nil { $0.apps[id] = AppProfile(name: name, buttons: [:]) } }
-                        profile = id
+                Picker("Profile", selection: $profile) {
+                    Label("All apps", systemImage: "globe").tag("")
+                    ForEach(store.config.apps.keys.sorted(), id: \.self) { id in
+                        Label(store.config.apps[id]?.name ?? id, systemImage: "app").tag(id)
                     }
                 }
-            } label: { Label("Add app", systemImage: "plus") }
-            .fixedSize()
-            if !profile.isEmpty {
-                Button(role: .destructive) {
-                    let id = profile
-                    profile = ""
-                    store.update { $0.apps[id] = nil }
-                } label: { Label("Remove", systemImage: "trash") }
+                .pickerStyle(.inline)
+                .labelsHidden()
+                Divider()
+                Menu {
+                    ForEach(runningApps(), id: \.0) { id, name in
+                        Button(name) {
+                            store.update { if $0.apps[id] == nil { $0.apps[id] = AppProfile(name: name, buttons: [:]) } }
+                            profile = id
+                        }
+                        .disabled(store.config.apps[id] != nil)
+                    }
+                } label: { Label("Add app", systemImage: "plus") }
+                if !profile.isEmpty {
+                    Button(role: .destructive) {
+                        let id = profile
+                        profile = ""
+                        store.update { $0.apps[id] = nil }
+                    } label: { Label("Remove “\(store.config.apps[profile]?.name ?? profile)” profile", systemImage: "trash") }
+                }
+            } label: {
+                Label(profile.isEmpty ? "All apps" : store.config.apps[profile]?.name ?? profile,
+                      systemImage: profile.isEmpty ? "globe" : "app")
             }
+            .fixedSize()
             Spacer()
             Divider().frame(height: 18)
             Label("Double-click actions", systemImage: "2.circle")
