@@ -258,17 +258,19 @@ struct CalloutCross: View {
                 }
             }
             .padding(.top, (height - rowH * 5) / 2)
-            .offset(x: textX)
+            .padding(.leading, textX)
             // column headers: the second column is the long-press function
             HStack(spacing: 6) {
                 Color.clear.frame(width: 34, height: 1)
-                Text("Press").frame(width: 104, alignment: .leading)
+                Text("Press").frame(maxWidth: .infinity, alignment: .leading)
                 Label("Hold", systemImage: "timer").foregroundStyle(Color(red: 0.25, green: 0.6, blue: 1))
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
             .font(.caption2.weight(.semibold))
             .foregroundStyle(.secondary)
             .padding(.horizontal, 4)
-            .offset(x: textX, y: -14)
+            .padding(.leading, textX)
+            .offset(y: -14)
         }
         .frame(height: height, alignment: .topLeading)
         .padding(.top, 12)
@@ -287,9 +289,8 @@ struct KeyLine: View {
         Button { editing = true } label: {
             HStack(spacing: 6) {
                 Text(spec.symbol == nil ? spec.label : "90°").font(.caption.weight(.bold)).frame(width: 34, alignment: .leading)
-                ActionPill(name: spec.press, profile: profile, hold: false, hover: hover).frame(width: 104, alignment: .leading)
+                ActionPill(name: spec.press, profile: profile, hold: false, hover: hover)
                 if let h = spec.hold { ActionPill(name: h, profile: profile, hold: true, hover: hover) }
-                Spacer(minLength: 0)
             }
             .contentShape(Rectangle())
             .padding(.horizontal, 4)
@@ -316,7 +317,6 @@ struct KeyRow: View {
                 KeyCap(spec: spec, small: true)
                 if let caption { Text(caption).font(.caption).frame(width: 70, alignment: .leading) }
                 ActionPill(name: spec.press, profile: profile, hold: false, hover: hover)
-                Spacer(minLength: 0)
             }
             .contentShape(Rectangle())
             .padding(.horizontal, 4).padding(.vertical, 1)
@@ -387,8 +387,10 @@ struct ActionPill: View {
     var body: some View {
         HStack(spacing: 3) {
             ActionSummary(name: name, profile: profile, hold: hold)
+            Spacer(minLength: 4)
             Image(systemName: "chevron.down").font(.system(size: 7, weight: .bold)).foregroundStyle(.secondary)
         }
+        .frame(maxWidth: .infinity)
         .padding(.horizontal, 6).padding(.vertical, 2)
         .background(RoundedRectangle(cornerRadius: 5).fill(Color.primary.opacity(hover ? 0.16 : 0.07)))
         .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(Color.primary.opacity(hover ? 0.3 : 0.15)))
@@ -590,7 +592,7 @@ struct CapIcon: View {
 
             // arrows behind the cap
             switch motion {
-            case .panY: arrow(&ctx, from: pt(86, 8), to: pt(74, 15), width: 9)
+            case .panY: arrow(&ctx, from: pt(72, 16), to: pt(88, 6), width: 9)
             default: break
             }
 
