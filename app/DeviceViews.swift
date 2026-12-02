@@ -468,27 +468,17 @@ struct KeyLine: View {
     @EnvironmentObject var store: Store
     let spec: KeySpec
     let profile: String
-    @State private var editing = false
-    @State private var hover = false
 
     var body: some View {
-        Button { editing = true } label: {
-            HStack(spacing: 6) {
-                Text(spec.symbol == nil ? spec.label : "90°").font(.caption.weight(.bold)).frame(width: 34, alignment: .leading)
-                ActionPill(name: spec.press, profile: profile, hold: false, hover: hover)
-                ActionPill(name: spec.holdName, profile: profile, hold: true, compact: store.config.doubleClick, hover: hover)
-                if store.config.doubleClick {
-                    ActionPill(name: spec.doubleName, profile: profile, hold: false, double: true, compact: true, hover: hover)
-                }
+        HStack(spacing: 6) {
+            Text(spec.symbol == nil ? spec.label : "90°").font(.caption.weight(.bold)).frame(width: 34, alignment: .leading)
+            ActionPill(name: spec.press, profile: profile, hold: false)
+            ActionPill(name: spec.holdName, profile: profile, hold: true, compact: store.config.doubleClick, note: spec.holdNote)
+            if store.config.doubleClick {
+                ActionPill(name: spec.doubleName, profile: profile, hold: false, double: true, compact: true, note: spec.doubleNote)
             }
-            .contentShape(Rectangle())
-            .padding(.horizontal, 4)
-            .background(RoundedRectangle(cornerRadius: 5).fill(editing ? Color.accentColor.opacity(0.15) : hover ? Color.primary.opacity(0.05) : .clear))
         }
-        .buttonStyle(.plain)
-        .modifier(Hoverable(hover: $hover))
-        .help("Click to change what this key does")
-        .popover(isPresented: $editing, arrowEdge: .trailing) { KeyEditor(spec: spec, profile: profile, caption: nil) }
+        .padding(.horizontal, 4)
     }
 }
 
@@ -498,54 +488,29 @@ struct KeyRow: View {
     let spec: KeySpec
     let profile: String
     var caption: String? = nil
-    @State private var editing = false
-    @State private var hover = false
 
     var body: some View {
-        Button { editing = true } label: {
-            HStack(spacing: 8) {
-                KeyCap(spec: spec, small: true)
-                if let caption { Text(caption).font(.caption).frame(width: 62, alignment: .leading) }
-                ActionPill(name: spec.press, profile: profile, hold: false, hover: hover)
-                ActionPill(name: spec.holdName, profile: profile, hold: true, hover: hover)
-                if store.config.doubleClick {
-                    ActionPill(name: spec.doubleName, profile: profile, hold: false, double: true, hover: hover)
-                }
+        HStack(spacing: 8) {
+            KeyCap(spec: spec, small: true)
+            if let caption { Text(caption).font(.caption).frame(width: 62, alignment: .leading) }
+            ActionPill(name: spec.press, profile: profile, hold: false)
+            ActionPill(name: spec.holdName, profile: profile, hold: true, note: spec.holdNote)
+            if store.config.doubleClick {
+                ActionPill(name: spec.doubleName, profile: profile, hold: false, double: true, note: spec.doubleNote)
             }
-            .contentShape(Rectangle())
-            .padding(.horizontal, 4).padding(.vertical, 1)
-            .background(RoundedRectangle(cornerRadius: 5).fill(editing ? Color.accentColor.opacity(0.15) : hover ? Color.primary.opacity(0.05) : .clear))
         }
-        .buttonStyle(.plain)
-        .modifier(Hoverable(hover: $hover))
-        .help("Click to change what this key does")
-        .popover(isPresented: $editing, arrowEdge: .trailing) { KeyEditor(spec: spec, profile: profile, caption: caption) }
+        .padding(.horizontal, 4).padding(.vertical, 1)
     }
 }
 
-struct KeyEditor: View {
-    @EnvironmentObject var store: Store
-    let spec: KeySpec
-    let profile: String
-    let caption: String?
-    var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text(caption ?? spec.press).font(.headline)
-            ActionEditor(name: spec.press, profile: profile, title: "Press")
-            ActionEditor(name: spec.holdName, profile: profile,
-                         title: spec.hold != nil ? "Press and hold (key \(spec.hold!))" : "Press and hold (0.5 s)")
-            if store.config.doubleClick {
-                ActionEditor(name: spec.doubleName, profile: profile, title: "Double-click")
-            }
-            if spec.isModifier {
-                Label("Giving \(spec.press) a hold\(store.config.doubleClick ? " or double-click" : "") action turns it into a tap key: it can no longer be held down while you click.",
-                      systemImage: "info.circle").font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-            } else if store.config.doubleClick {
-                Text("A double-click action delays this key's single press by about 0.3 s.").font(.caption).foregroundStyle(.secondary)
-            }
-        }
-        .padding(12)
-        .frame(width: 340)
+extension KeySpec {
+    /// Small hint shown under the hold editor (only where it matters).
+    var holdNote: String? {
+        isModifier ? "With a hold action, \(press) becomes a tap key: it can no longer be held down while you click." : nil
+    }
+    var doubleNote: String? {
+        isModifier ? "With a double-click action, \(press) becomes a tap key: it can no longer be held down while you click."
+                   : "A single press of this key then waits about 0.3 s for a possible second press."
     }
 }
 
@@ -583,23 +548,41 @@ struct KeyCap: View {
 
 /// One line: icon + what a button does in this profile.
 /// An action shown as a small button-like pill with a chevron, so it's obvious it can be clicked.
+/// One action as a clickable pill. Clicking it opens just the editor for this one action (no headings:
+/// the clicked pill already says which key and which gesture).
 struct ActionPill: View {
     let name: String
     let profile: String
     let hold: Bool
     var double = false
     var compact = false
-    let hover: Bool
+    var note: String? = nil
+    @State private var editing = false
+    @State private var hover = false
+
     var body: some View {
-        HStack(spacing: 3) {
-            ActionSummary(name: name, profile: profile, hold: hold, double: double, compact: compact)
-            Spacer(minLength: 4)
-            Image(systemName: "chevron.down").font(.system(size: 7, weight: .bold)).foregroundStyle(.secondary)
+        Button { editing = true } label: {
+            HStack(spacing: 3) {
+                ActionSummary(name: name, profile: profile, hold: hold, double: double, compact: compact)
+                Spacer(minLength: 4)
+                Image(systemName: "chevron.down").font(.system(size: 7, weight: .bold)).foregroundStyle(.secondary)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.horizontal, 6).padding(.vertical, 2)
+            .background(RoundedRectangle(cornerRadius: 5).fill(editing ? Color.accentColor.opacity(0.25) : Color.primary.opacity(hover ? 0.16 : 0.07)))
+            .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(editing ? Color.accentColor : Color.primary.opacity(hover ? 0.3 : 0.15)))
+            .contentShape(Rectangle())
         }
-        .frame(maxWidth: .infinity)
-        .padding(.horizontal, 6).padding(.vertical, 2)
-        .background(RoundedRectangle(cornerRadius: 5).fill(Color.primary.opacity(hover ? 0.16 : 0.07)))
-        .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(Color.primary.opacity(hover ? 0.3 : 0.15)))
+        .buttonStyle(.plain)
+        .modifier(Hoverable(hover: $hover))
+        .popover(isPresented: $editing, arrowEdge: .bottom) {
+            VStack(alignment: .leading, spacing: 8) {
+                ActionEditor(name: name, profile: profile, title: nil)
+                if let note { Text(note).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }
+            }
+            .padding(10)
+            .frame(width: 330, alignment: .leading)
+        }
     }
 }
 
@@ -650,7 +633,7 @@ struct ActionEditor: View {
     @EnvironmentObject var store: Store
     let name: String
     let profile: String
-    let title: String
+    let title: String?
 
     private var current: ButtonAction? {
         profile.isEmpty ? store.config.buttons[name] : store.config.apps[profile]?.buttons[name]
@@ -674,7 +657,7 @@ struct ActionEditor: View {
         let sel = current?.action ?? (profile.isEmpty ? "none" : "inherit")
         let c = choice(for: sel)
         VStack(alignment: .leading, spacing: 6) {
-            Text(title).font(.subheadline.weight(.semibold))
+            if let title { Text(title).font(.subheadline.weight(.semibold)) }
             HStack {
                 // top level: Keystroke (or nothing / inherit); every driver function is under "More"
                 Menu {
