@@ -210,19 +210,19 @@ struct ProfileBar: View {
 /// the square, head pointing up), and the same arrow mirrored across the diagonal in blue round the top-right corner
 /// (tail at the right, head at the top pointing left).
 func drawRollIcon(_ ctx: GraphicsContext, at c: CGPoint, scale k: CGFloat = 1, ink: Color, accent: Color) {
-    let r = 9 * k, sq = 4.5 * k
+    let r = 7.5 * k, sq = 4.5 * k    // arrows hug the square closely
     ctx.stroke(Path(roundedRect: CGRect(x: c.x - sq, y: c.y - sq, width: 2 * sq, height: 2 * sq), cornerRadius: 1.2 * k),
                with: .color(ink), lineWidth: 1.4 * k)
     func arrow(_ m: @escaping (CGPoint) -> CGPoint, _ color: Color) {
         let pt = { (x: CGFloat, y: CGFloat) -> CGPoint in let q = m(CGPoint(x: x, y: y)); return CGPoint(x: c.x + q.x, y: c.y + q.y) }
         var arc = Path()
-        arc.move(to: pt(1.5 * k, r))                                   // tail: under the square
+        arc.move(to: pt(1 * k, r))                                   // tail: under the square
         arc.addQuadCurve(to: pt(-r, -0.5 * k), control: pt(-r, r))    // round the bottom-left corner, up the left side
-        ctx.stroke(arc, with: .color(color), style: StrokeStyle(lineWidth: 1.4 * k, lineCap: .round))
+        ctx.stroke(arc, with: .color(color), style: StrokeStyle(lineWidth: 1.1 * k, lineCap: .round))
         var head = Path()                                              // head pointing up
-        head.move(to: pt(-r, -4.5 * k))
-        head.addLine(to: pt(-r - 3 * k, 0))
-        head.addLine(to: pt(-r + 3 * k, 0))
+        head.move(to: pt(-r, -3.6 * k))
+        head.addLine(to: pt(-r - 2.3 * k, -0.3 * k))
+        head.addLine(to: pt(-r + 2.3 * k, -0.3 * k))
         head.closeSubpath()
         ctx.fill(head, with: .color(color))
     }
