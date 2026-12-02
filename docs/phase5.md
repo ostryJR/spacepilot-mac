@@ -66,3 +66,21 @@ which looks like calibration or sensor data.
   brightness = 0x64 = 100 %); HID **feature 0x13 = 1a** once; HID **output 4 = 01 every 5 s** (keep-alive).
 - `lcdtest --init` replays exactly that. Run with the agent stopped (`launchctl bootout`), then
   `build/lcdtest text --listen 120 --hid --init`, press the LCD keys, and restart the agent. **Not tested on the Mac yet.**
+
+## LCD keys work on the Mac ✅ (2026-12-02 20:00, `captures/lcdkeys-mac-20261202.log`)
+
+**Root cause of the silence: our listener, not the device.** EP 0x81 has wMaxPacketSize **2**, and each key report is
+exactly 2 bytes, a *full* packet. An interrupt IN request completes only on a short packet or when the buffer is full,
+so our 64-byte request waited for 32 packets. Fix: request exactly 2 bytes (`lcdtest` and `hidraw --lcm`).
+With that, all nine keys report exactly as on Windows (press, then `00 00`):
+
+| key | EP 0x81 | key | EP 0x81 |
+|---|---|---|---|
+| up | `80 00` | Home (screen toggle) | `04 00` |
+| down | `40 00` | Back | `02 00` |
+| left | `20 00` | LCD light | `00 02` |
+| right | `10 00` | LCD menu | `01 00` |
+| OK | `08 00` | | |
+
+This run also sent the observed Windows init (vendor 0x0a brightness, feature 0x13 = 1a, output 4 = 01 every 5 s).
+**Still to check: whether the init is needed at all** (one run without `--init`).

@@ -544,7 +544,7 @@ final class LCMListener {
         do {
             let i = try IOUSBHostInterface(__ioService: service, options: [], queue: queue, interestHandler: nil)
             let p = try i.copyPipe(withAddress: 0x81)
-            let d = try i.ioData(withCapacity: 64)
+            let d = try i.ioData(withCapacity: 2)   // = wMaxPacketSize; larger requests only complete after many full packets
             iface = i; pipe = p; buf = d
             try enqueue()
             return "ok"

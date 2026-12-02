@@ -141,7 +141,8 @@ do {
     }
     if listen > 0 {
         let inPipe = try iface.copyPipe(withAddress: 0x81)
-        let kbuf = try iface.ioData(withCapacity: 64)
+        // exactly wMaxPacketSize (2): a 2-byte report is a FULL packet, so a bigger request would wait for 32 of them
+        let kbuf = try iface.ioData(withCapacity: 2)
         print("listening on EP 0x81 (LCD keys) for \(listen) s…")
         // interrupt endpoints take async requests without a timeout (a sync request with timeout → kIOReturnBadArgument)
         let start = Date()

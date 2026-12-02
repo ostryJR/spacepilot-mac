@@ -1,0 +1,50 @@
+frame: text, 154112 bytes (512 header + 320×240×2)
+IF0 opened
+bulk OUT 0x02: OK, 154112 of 154112 bytes in 8.0 ms
+listening on EP 0x81 (LCD keys) for 150.0 s…
+init: vendor req 0x0a (brightness 0x64) OK, 9 bytes
+HID (IF1) open: 0x00000000, device found
+init: feature 0x13 = 1a → 0x00000000
+  0.41 s  keep-alive: output 4 = 01 → 0x00000000
+  5.52 s  keep-alive: output 4 = 01 → 0x00000000
+ 10.31 s  …still listening (EP 0x81 completed reads: 0)
+ 10.52 s  keep-alive: output 4 = 01 → 0x00000000
+ 15.63 s  keep-alive: output 4 = 01 → 0x00000000
+ 20.42 s  …still listening (EP 0x81 completed reads: 0)
+ 20.73 s  keep-alive: output 4 = 01 → 0x00000000
+ 25.73 s  keep-alive: output 4 = 01 → 0x00000000
+ 29.14 s  EP 0x81: 80 00
+ 29.37 s  EP 0x81: 00 00
+ 30.42 s  …still listening (EP 0x81 completed reads: 2)
+ 30.84 s  keep-alive: output 4 = 01 → 0x00000000
+ 31.33 s  EP 0x81: 40 00
+ 31.51 s  EP 0x81: 00 00
+ 33.53 s  EP 0x81: 20 00
+ 33.72 s  EP 0x81: 00 00
+ 35.94 s  keep-alive: output 4 = 01 → 0x00000000
+ 36.20 s  EP 0x81: 10 00
+ 36.34 s  EP 0x81: 00 00
+ 38.12 s  EP 0x81: 08 00
+ 38.33 s  EP 0x81: 00 00
+ 40.52 s  …still listening (EP 0x81 completed reads: 10)
+ 40.82 s  EP 0x81: 04 00
+ 40.97 s  EP 0x81: 00 00
+ 41.04 s  keep-alive: output 4 = 01 → 0x00000000
+ 43.13 s  EP 0x81: 02 00
+ 43.35 s  EP 0x81: 00 00
+ 46.15 s  keep-alive: output 4 = 01 → 0x00000000
+ 46.98 s  EP 0x81: 00 02
+ 47.16 s  EP 0x81: 00 00
+ 48.78 s  EP 0x81: 00 02
+ 48.97 s  EP 0x81: 00 00
+ 50.53 s  …still listening (EP 0x81 completed reads: 18)
+ 51.15 s  keep-alive: output 4 = 01 → 0x00000000
+ 51.20 s  EP 0x81: 01 00
+ 51.41 s  EP 0x81: 00 00
+ 56.26 s  keep-alive: output 4 = 01 → 0x00000000
+ 60.53 s  …still listening (EP 0x81 completed reads: 20)
+ 61.36 s  keep-alive: output 4 = 01 → 0x00000000
+ 66.36 s  keep-alive: output 4 = 01 → 0x00000000
+ 70.53 s  …still listening (EP 0x81 completed reads: 20)
+ 71.37 s  keep-alive: output 4 = 01 → 0x00000000
+ 76.48 s  keep-alive: output 4 = 01 → 0x00000000
