@@ -110,3 +110,12 @@ Based on the device layout in the user's feature guide (`SpacePilotPro.pdf`, ren
   outline; pan-Y and zoom arrows moved off the rim. Buttons: "Press" / "⏱ Hold" column headers above the callouts,
   origin dots at the key end of each leader line. The callout line order stays as the user sketched it.
 - Window placement + popover (2026-12-02): the settings window opened partly off-screen right (centred before SwiftUI sized it). Now setContentSize first, then centred on the screen under the mouse inside visibleFrame (verified: 900×712 at x 306 on a 1512-wide screen). Settings… closes the MenuBarExtra popover (dismiss + orderOut of the MenuBarExtra window) before showing the window.
+
+## Press / hold / double-click for every button (2026-12-02, branch `feat/gestures`)
+
+`daemon/Gestures.swift`. Hold: firmware long press where it exists (1–5 → 6–10, T/F/R → B/BK/L, ISO1 → ISO2, 90° → ↺);
+otherwise driver-timed (0.5 s, mapping key `"<button>:hold"`). Double-click: two taps within 0.3 s (`"<button>:double"`),
+any key. **Opt-in:** keys without hold/double actions bypass the engine (instant; Ctrl/Alt/Shift stay real held modifiers).
+A managed key fires its actions as taps; a double-click assignment delays that key's single press by ~0.3 s.
+Settings → Buttons: Press / Hold / Double columns everywhere; the editor explains the modifier trade-off. LCD: a "2×" line
+in orange when a key has a double-click action. Selftest 20/20 (5 gesture tests).

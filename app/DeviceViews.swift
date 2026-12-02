@@ -44,6 +44,33 @@ func shortcutText(_ a: ButtonAction) -> String {
 
 // MARK: - key model (physical keys)
 
+extension KeySpec {
+    /// Mapping key of the long press: the firmware's own secondary button, or a driver-timed "<key>:hold".
+    var holdName: String { hold ?? press + ":hold" }
+    var doubleName: String { press + ":double" }
+    var isModifier: Bool { ["Ctrl", "Alt", "Shift"].contains(press) }
+}
+
+private let holdColor = Color(red: 0.25, green: 0.6, blue: 1)
+private let doubleColor = Color(red: 0.95, green: 0.6, blue: 0.2)
+
+/// Column headers for press / hold / double-click (aligned with the pills of KeyLine and KeyRow).
+struct GestureHeader: View {
+    let leading: CGFloat
+    var body: some View {
+        HStack(spacing: 6) {
+            Color.clear.frame(width: leading, height: 1)
+            Text("Press").frame(maxWidth: .infinity, alignment: .leading)
+            Label("Hold", systemImage: "timer").foregroundStyle(holdColor).frame(maxWidth: .infinity, alignment: .leading)
+            Label("Double", systemImage: "2.circle").foregroundStyle(doubleColor).frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .font(.caption2.weight(.semibold))
+        .foregroundStyle(.secondary)
+        .lineLimit(1)
+        .padding(.horizontal, 4)
+    }
+}
+
 struct KeySpec: Identifiable {
     let id: String
     let label: String            // printed on the key (white)
@@ -94,6 +121,7 @@ struct ButtonsTab: View {
                     }
                     Card(title: "Keys", icon: "command") {
                         VStack(spacing: 2) {
+                            GestureHeader(leading: 40)
                             ForEach([k.esc, k.ctrl, k.alt, k.shift, k.menu, k.fit]) { KeyRow(spec: $0, profile: profile) }
                         }
                     }
@@ -104,6 +132,7 @@ struct ButtonsTab: View {
                     }
                     Card(title: "Navigation", icon: "slider.horizontal.3") {
                         VStack(spacing: 2) {
+                            GestureHeader(leading: 110)
                             KeyRow(spec: k.dominant, profile: profile, caption: "Dominant")
                             KeyRow(spec: k.panzoom, profile: profile, caption: "Pan & Zoom")
                             KeyRow(spec: k.rotation, profile: profile, caption: "Rotation")
@@ -115,7 +144,8 @@ struct ButtonsTab: View {
             }
             HStack(spacing: 14) {
                 Label("press and hold", systemImage: "timer").foregroundStyle(Color(red: 0.25, green: 0.6, blue: 1))
-                Text("Click any action to change it. Keys around the LCD aren't available yet.").foregroundStyle(.secondary)
+                Label("double-click", systemImage: "2.circle").foregroundStyle(doubleColor)
+                Text("Click any action to change it.").foregroundStyle(.secondary)
             }
             .font(.caption)
             Spacer(minLength: 0)
@@ -259,16 +289,8 @@ struct CalloutCross: View {
             }
             .padding(.top, (height - rowH * 5) / 2)
             .padding(.leading, textX)
-            // column headers: the second column is the long-press function
-            HStack(spacing: 6) {
-                Color.clear.frame(width: 34, height: 1)
-                Text("Press").frame(maxWidth: .infinity, alignment: .leading)
-                Label("Hold", systemImage: "timer").foregroundStyle(Color(red: 0.25, green: 0.6, blue: 1))
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .font(.caption2.weight(.semibold))
-            .foregroundStyle(.secondary)
-            .padding(.horizontal, 4)
+            // column headers: press, long press, double-click
+            GestureHeader(leading: 34)
             .padding(.leading, textX)
             .offset(y: -14)
         }
@@ -290,7 +312,8 @@ struct KeyLine: View {
             HStack(spacing: 6) {
                 Text(spec.symbol == nil ? spec.label : "90°").font(.caption.weight(.bold)).frame(width: 34, alignment: .leading)
                 ActionPill(name: spec.press, profile: profile, hold: false, hover: hover)
-                if let h = spec.hold { ActionPill(name: h, profile: profile, hold: true, hover: hover) }
+                ActionPill(name: spec.holdName, profile: profile, hold: true, hover: hover)
+                ActionPill(name: spec.doubleName, profile: profile, hold: false, double: true, hover: hover)
             }
             .contentShape(Rectangle())
             .padding(.horizontal, 4)
@@ -315,8 +338,10 @@ struct KeyRow: View {
         Button { editing = true } label: {
             HStack(spacing: 8) {
                 KeyCap(spec: spec, small: true)
-                if let caption { Text(caption).font(.caption).frame(width: 70, alignment: .leading) }
+                if let caption { Text(caption).font(.caption).frame(width: 62, alignment: .leading) }
                 ActionPill(name: spec.press, profile: profile, hold: false, hover: hover)
+                ActionPill(name: spec.holdName, profile: profile, hold: true, hover: hover)
+                ActionPill(name: spec.doubleName, profile: profile, hold: false, double: true, hover: hover)
             }
             .contentShape(Rectangle())
             .padding(.horizontal, 4).padding(.vertical, 1)
@@ -339,11 +364,19 @@ struct KeyEditor: View {
                 KeyCap(spec: spec)
                 Text(caption ?? spec.press).font(.headline)
             }
-            ActionEditor(name: spec.press, profile: profile, title: spec.hold == nil ? "Press" : "Short press")
-            if let h = spec.hold { ActionEditor(name: h, profile: profile, title: "Press and hold (\(h))") }
+            ActionEditor(name: spec.press, profile: profile, title: "Press")
+            ActionEditor(name: spec.holdName, profile: profile,
+                         title: spec.hold != nil ? "Press and hold (key \(spec.hold!))" : "Press and hold (0.5 s)")
+            ActionEditor(name: spec.doubleName, profile: profile, title: "Double-click")
+            if spec.isModifier {
+                Label("Giving \(spec.press) a hold or double-click action turns it into a tap key: it can no longer be held down while you click.",
+                      systemImage: "info.circle").font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            } else {
+                Text("A double-click action delays this key's single press by about 0.3 s.").font(.caption).foregroundStyle(.secondary)
+            }
         }
         .padding(12)
-        .frame(width: 330)
+        .frame(width: 340)
     }
 }
 
@@ -383,10 +416,11 @@ struct ActionPill: View {
     let name: String
     let profile: String
     let hold: Bool
+    var double = false
     let hover: Bool
     var body: some View {
         HStack(spacing: 3) {
-            ActionSummary(name: name, profile: profile, hold: hold)
+            ActionSummary(name: name, profile: profile, hold: hold, double: double)
             Spacer(minLength: 4)
             Image(systemName: "chevron.down").font(.system(size: 7, weight: .bold)).foregroundStyle(.secondary)
         }
@@ -413,6 +447,7 @@ struct ActionSummary: View {
     let name: String
     let profile: String
     let hold: Bool               // long-press function (marked with a timer icon)
+    var double = false           // double-click function (marked with "2")
 
     var body: some View {
         let own = profile.isEmpty ? store.config.buttons[name] : store.config.apps[profile]?.buttons[name]
@@ -420,10 +455,17 @@ struct ActionSummary: View {
         let a = effective ?? .fn("none")
         let c = choice(for: a.action)
         HStack(spacing: 3) {
-            if hold { Image(systemName: "timer").font(.caption2).foregroundStyle(Color(red: 0.25, green: 0.6, blue: 1)).help("press and hold") }
+            if hold { Image(systemName: "timer").font(.caption2).foregroundStyle(holdColor).help("press and hold") }
+            if double { Image(systemName: "2.circle").font(.caption2).foregroundStyle(doubleColor).help("double-click") }
             if a.action != "none" { Image(systemName: c.icon).font(.caption).frame(width: 14) }
-            Text(a.action == "key" ? shortcutText(a) : a.action == "none" ? "Assign…" : c.title).font(.caption).lineLimit(1)
-                .truncationMode(.middle)
+            if a.action == "none" {
+                ViewThatFits(in: .horizontal) {            // "Assign…" when it fits, else a dash
+                    Text("Assign…").font(.caption).lineLimit(1).fixedSize()
+                    Text("—").font(.caption)
+                }
+            } else {
+                Text(a.action == "key" ? shortcutText(a) : c.title).font(.caption).lineLimit(1).truncationMode(.tail)
+            }
             if !profile.isEmpty && own == nil {
                 Image(systemName: "arrow.uturn.backward").font(.caption2).foregroundStyle(.tertiary).help("Same as All apps")
             }

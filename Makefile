@@ -41,7 +41,7 @@ read: all
 	$(BUILD)/hidraw read
 
 # ── Phase 2: spp-daemon ──────────────────────────────────────────────────────
-DAEMON_SRC := daemon/Model.swift daemon/Keys.swift daemon/Device.swift daemon/IPC.swift daemon/Buttons.swift daemon/LCD.swift daemon/main.swift
+DAEMON_SRC := daemon/Model.swift daemon/Keys.swift daemon/Device.swift daemon/IPC.swift daemon/Buttons.swift daemon/Gestures.swift daemon/LCD.swift daemon/main.swift
 
 daemon: $(BUILD)/spp-daemon
 

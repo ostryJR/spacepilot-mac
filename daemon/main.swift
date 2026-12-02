@@ -46,6 +46,7 @@ final class Daemon {
     let device: SpaceDevice
     let ipc = startIPC()
     let actions = ButtonActions()
+    let gestures = GestureEngine()
     let lcd = LCDController()
     var lcdState = LCDState()
     private var lcdLastSent: LCDState?
@@ -83,9 +84,14 @@ final class Daemon {
             self?.lcdLastSent = nil
             defer { self?.writeStatus() }
             self?.actions.releaseAll()      // never leave a modifier key stuck down
+            self?.gestures.reset()
             self?.parser = ReportParser()   // forget a half-pair / held buttons
         }
         actions.onFunction = { [weak self] in self?.driverFunction($0) ?? $0 }
+        gestures.run = { [weak self] name, a in
+            self?.actions.tap(a, name: name)
+            self?.showPopup(for: a)
+        }
         lcd.onKey = { [weak self] in self?.handleLCDKey($0) }
         ipc.onFocus = { [weak self] name, _ in
             self?.lcdState.appName = name
@@ -319,12 +325,22 @@ final class Daemon {
             if pressed != 0 { log("button down \(buttonList(pressed))") }
             if released != 0 { log("button up   \(buttonList(released))") }
             ipc.send(buttons: parser.current)
+            let mapping = config.mapping(for: ipc.frontBundleID)
+            // keys with a hold / double-click action go through the gesture engine; the rest act instantly as before
+            var managed: UInt32 = 0
+            for bit in 0..<31 where (old | new) & (1 << bit) != 0 {
+                if let name = buttonNames[bit], GestureEngine.manages(name, mapping) { managed |= 1 << bit }
+            }
             if !config.paused || new & ~old == 0 {   // paused: no new actions, but still release held keys
-                let mapping = config.mapping(for: ipc.frontBundleID)
-                actions.handle(old: old, new: new, mapping: mapping)
-                for bit in 0..<31 where pressed & (1 << bit) != 0 {
-                    if let name = buttonNames[bit], let a = mapping[name], a.action != "none" { showPopup(for: a) }
+                actions.handle(old: old & ~managed, new: new & ~managed, mapping: mapping)
+                for bit in 0..<31 where pressed & ~managed & (1 << bit) != 0 {
+                    if let name = buttonNames[bit], let a = mapping.assigned(name) { showPopup(for: a) }
                 }
+            }
+            for bit in 0..<31 where managed & (1 << bit) != 0 {
+                guard let name = buttonNames[bit] else { continue }
+                if pressed & (1 << bit) != 0, !config.paused { gestures.press(bit, name, mapping) }
+                if released & (1 << bit) != 0 { gestures.release(bit, name, mapping) }
             }
         }
     }
@@ -547,6 +563,27 @@ func selftest() -> Bool {
     check("buttons: per-app override wins, others inherited",
           bc?.mapping(for: "com.autodesk.fusion360")["Top"] == .key("f5") && bc?.mapping(for: "com.autodesk.fusion360")["+"] == .fn("speedUp")
           && bc?.mapping(for: "other.app")["Top"] == .key("t", ["cmd"]))
+    do {
+        let g = GestureEngine()
+        g.holdTime = 0.08; g.doubleWindow = 0.08
+        var fired: [String] = []
+        g.run = { name, _ in fired.append(name) }
+        let m: [String: ButtonAction] = ["Esc": .key("escape"), "Esc:hold": .fn("speedReset"), "Esc:double": .key("z"),
+                                         "1": .key("a"), "1:double": .key("b")]
+        func pump(_ t: Double) { CFRunLoopRunInMode(.defaultMode, t, false) }
+        g.press(22, "Esc", m); pump(0.01); g.release(22, "Esc", m); pump(0.15)
+        check("gesture: single click fires after the double-click window", fired == ["Esc"])
+        fired = []
+        g.press(22, "Esc", m); g.release(22, "Esc", m); pump(0.02); g.press(22, "Esc", m); g.release(22, "Esc", m); pump(0.15)
+        check("gesture: double-click", fired == ["Esc:double"])
+        fired = []
+        g.press(22, "Esc", m); pump(0.15); g.release(22, "Esc", m); pump(0.15)
+        check("gesture: driver-timed hold", fired == ["Esc:hold"])
+        fired = []
+        g.press(12, "1", m); pump(0.15); g.release(12, "1", m); pump(0.15)
+        check("gesture: firmware-hold key has no driver hold (long press → single)", fired == ["1"])
+        check("gesture: unassigned keys bypass the engine", !GestureEngine.manages("Shift", m) && GestureEngine.manages("Esc", m))
+    }
     check("keys: every default key name is known", Config.defaultButtons.values.allSatisfy { $0.action != "key" || keyCodes[$0.key!] != nil })
     return ok
 }
@@ -569,6 +606,11 @@ case "lcd-preview":   // render the LCD pages to PNG with a sample state, in bot
     st.speed = 0.5
     st.dominant = false
     st.mapping = Config.load(configPath).0.mapping(for: "com.autodesk.fusion360")
+    if args.contains("--sample-gestures") {   // show what double-click labels look like
+        st.mapping["1"] = .key("e"); st.mapping["1:double"] = .key("e", ["shift"])
+        st.mapping["5"] = .fn("speedReset"); st.mapping["5:double"] = .fn("toggleDominant")
+        st.mapping["4:double"] = .key("z", ["command"])
+    }
     for theme in [true, false] {
         st.darkTheme = theme
         for p in 0..<LCDScreen.pages.count {

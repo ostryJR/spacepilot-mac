@@ -68,6 +68,22 @@ final class ButtonActions {
         }
     }
 
+    /// Runs an action once as a tap (gesture actions: hold, double-click, delayed single click).
+    func tap(_ a: ButtonAction, name: String) {
+        switch a.action {
+        case "key":
+            guard let k = a.key?.lowercased(), let code = keyCodes[k] else { log("\(name): unknown key '\(a.key ?? "")'"); return }
+            var flags = (a.modifiers ?? []).reduce(CGEventFlags()) { $0.union(modifierFlags[$1.lowercased()] ?? []) }
+            if fnKeys.contains(k) { flags.insert(.maskSecondaryFn) }
+            if let m = modifierFlags[k] { flags.insert(m) }
+            post(code, down: true, flags: flags)
+            post(code, down: false, flags: flags.subtracting(modifierFlags[k] ?? []))
+            log("\(name) → key \(([String](a.modifiers ?? []) + [k]).joined(separator: "+")) (tap)")
+        case "none": break
+        default: log("\(name) → \(onFunction?(a.action) ?? a.action)")
+        }
+    }
+
     /// Releases every key we hold (device unplugged, daemon exiting).
     func releaseAll() {
         for (_, h) in held where h.modifier.isEmpty { post(h.code, down: false, flags: h.flags) }

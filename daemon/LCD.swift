@@ -167,6 +167,7 @@ func systemIsDark() -> Bool {
 
 private struct Theme {
     let bg, panel, panelEdge, header, text, dim, accent, on, off: NSColor
+    let dbl = NSColor(red: 0.95, green: 0.6, blue: 0.2, alpha: 1)   // double-click actions
     static let dark = Theme(bg: NSColor(white: 0.06, alpha: 1), panel: NSColor(red: 0.11, green: 0.13, blue: 0.17, alpha: 1),
                             panelEdge: NSColor(white: 0.28, alpha: 1), header: NSColor(white: 0.12, alpha: 1),
                             text: .white, dim: NSColor(white: 0.6, alpha: 1),
@@ -290,6 +291,7 @@ enum LCDScreen {
         } else if s.page < 2 {
             symbol("timer", CGRect(x: 8, y: CGFloat(lcdH) - 19, width: 12, height: 12), t.accent)
             text("long press", CGPoint(x: 24, y: CGFloat(lcdH) - 20), 10.5, t.accent)
+            text("2× double-click", CGPoint(x: 96, y: CGFloat(lcdH) - 20), 10.5, t.dbl)
         }
         if !s.menuOpen {
             text("◀  \(s.page + 1)/\(pages.count)  ▶", CGPoint(x: CGFloat(lcdW) - 60, y: CGFloat(lcdH) - 20), 10.5, t.dim)
@@ -311,22 +313,31 @@ enum LCDScreen {
         for (r, e, upper) in quads {
             panel(r, t)
             // text sits in the half of the quadrant that the centre box doesn't cover
-            let y0 = upper ? r.minY + 7 : r.maxY - 42
+            let lines: CGFloat = s.mapping.assigned(e.1 + ":double") != nil ? 3 : 2
+            let y0 = upper ? r.minY + 7 : r.maxY - (lines == 3 ? 52 : 42)
             entry(e, CGPoint(x: r.minX + 8, y: y0), s, t, width: r.width - 14)
         }
+        let three = s.mapping.assigned(c.1 + ":double") != nil
         let cr = CGRect(x: 78, y: top + h - 30 + gap / 2, width: 164, height: 60)
         let shadow = NSBezierPath(roundedRect: cr.insetBy(dx: -3, dy: -3), xRadius: 11, yRadius: 11)
         t.bg.setFill(); shadow.fill()
         panel(cr, t, radius: 10)
-        entry(c, CGPoint(x: cr.minX + 10, y: cr.minY + 9), s, t, width: cr.width - 18)
+        entry(c, CGPoint(x: cr.minX + 10, y: cr.minY + (three ? 5 : 9)), s, t, width: cr.width - 18)
     }
 
     private static func entry(_ e: Entry, _ p: CGPoint, _ s: LCDState, _ t: Theme, width: CGFloat) {
         let col: CGFloat = max(e.0.count, e.2.count) > 2 ? 44 : 34   // room for "ISO1"/"ISO2"
-        text(e.0, p, 13, t.text, weight: .bold)
-        text(describe(s.mapping[e.1]), CGPoint(x: p.x + col, y: p.y), 13, t.text, maxWidth: width - col)
-        text(e.2, CGPoint(x: p.x, y: p.y + 20), 13, t.accent, weight: .bold)
-        text(describe(s.mapping[e.3]), CGPoint(x: p.x + col, y: p.y + 20), 13, t.accent, maxWidth: width - col)
+        let double = s.mapping.assigned(e.1 + ":double")
+        let step: CGFloat = double != nil ? 16 : 20
+        let size: CGFloat = double != nil ? 11.5 : 13
+        text(e.0, p, size, t.text, weight: .bold)
+        text(describe(s.mapping[e.1]), CGPoint(x: p.x + col, y: p.y), size, t.text, maxWidth: width - col)
+        text(e.2, CGPoint(x: p.x, y: p.y + step), size, t.accent, weight: .bold)
+        text(describe(s.mapping[e.3]), CGPoint(x: p.x + col, y: p.y + step), size, t.accent, maxWidth: width - col)
+        if let d = double {
+            text("2×", CGPoint(x: p.x, y: p.y + 2 * step), size, t.dbl, weight: .bold)
+            text(describe(d), CGPoint(x: p.x + col, y: p.y + 2 * step), size, t.dbl, maxWidth: width - col)
+        }
     }
 
     private static func status(_ s: LCDState, _ t: Theme) {
