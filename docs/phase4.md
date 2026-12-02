@@ -103,3 +103,9 @@ Based on the device layout in the user's feature guide (`SpacePilotPro.pdf`, ren
   shows the press action and ⏱ hold action; click to edit. Menu and Fit moved into the **Keys** card (ESC/CTRL/ALT/SHIFT/MENU/FIT);
   Navigation = Dominant, Pan & Zoom, Rotation, −, +. Axis cap icons are now small (36×27) and single-colour (`Color.primary`).
 - Affordance + readability (2026-12-02): every action is a pill button with a ⌄ chevron ("Assign…" when empty); rows highlight on hover with a pointing-hand cursor and a tooltip. Axis icons: arrows ~1.7× thicker, cap drawn at 80 %, icon 44×33.
+- Icon round 3 (2026-12-02): all rotation icons have two-way arrows; the 100×74 design sits in a 120×94 box (no
+  clipping). Gemini (via the user's /gemini skill, with screenshots) found tilt forward/back read as screen-plane rotation
+  and tilt left/right + twist as two halves of one yaw. Fix: the **cap itself shows the tilt**: pitched toward the viewer
+  (taller top ellipse) for Rx, rocked −14° for Ry; twist keeps the ring at the base (yaw is correct for twist). Bolder cap
+  outline; pan-Y and zoom arrows moved off the rim. Buttons: "Press" / "⏱ Hold" column headers above the callouts,
+  origin dots at the key end of each leader line. The callout line order stays as the user sketched it.

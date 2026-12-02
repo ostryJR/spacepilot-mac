@@ -231,6 +231,9 @@ struct CalloutCross: View {
                     let end = CGPoint(x: textX - 6, y: rowY)
                     var path = Path()
                     path.move(to: CGPoint(x: k.x + (i == 2 ? 10 : 6), y: k.y))
+                    let origin = i == 0 ? CGPoint(x: k.x, y: k.y - 7) : i == 4 ? CGPoint(x: k.x, y: k.y + 7)
+                        : CGPoint(x: k.x + (i == 2 ? 10 : 6), y: k.y)
+                    ctx.fill(Path(ellipseIn: CGRect(x: origin.x - 1.8, y: origin.y - 1.8, width: 3.6, height: 3.6)), with: .color(.secondary))
                     switch i {
                     case 0:   // top-left: up over the block, then right
                         path.move(to: CGPoint(x: k.x, y: k.y - 7))
@@ -256,8 +259,19 @@ struct CalloutCross: View {
             }
             .padding(.top, (height - rowH * 5) / 2)
             .offset(x: textX)
+            // column headers: the second column is the long-press function
+            HStack(spacing: 6) {
+                Color.clear.frame(width: 34, height: 1)
+                Text("Press").frame(width: 104, alignment: .leading)
+                Label("Hold", systemImage: "timer").foregroundStyle(Color(red: 0.25, green: 0.6, blue: 1))
+            }
+            .font(.caption2.weight(.semibold))
+            .foregroundStyle(.secondary)
+            .padding(.horizontal, 4)
+            .offset(x: textX, y: -14)
         }
         .frame(height: height, alignment: .topLeading)
+        .padding(.top, 12)
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
@@ -533,7 +547,7 @@ struct AxisRow: View {
         HStack(alignment: .center, spacing: 10) {
             CapIcon(motion: axis.motion)
                 .scaleEffect(x: store.config.invert[i] ? -1 : 1)
-                .frame(width: 44, height: 33)
+                .frame(width: 48, height: 36)
                 .help(store.config.invert[i] ? "inverted" : "")
             VStack(alignment: .leading, spacing: 3) {
                 Text(axis.title).font(.subheadline.weight(.medium))
@@ -567,14 +581,16 @@ struct CapIcon: View {
 
     var body: some View {
         Canvas { ctx, size in
-            let s = min(size.width / 100, size.height / 74)
-            ctx.translateBy(x: (size.width - 100 * s) / 2, y: (size.height - 74 * s) / 2)
+            // the 100 × 74 design sits in a 120 × 94 box, so arrow heads near the edge are never clipped
+            let s = min(size.width / 120, size.height / 94)
+            ctx.translateBy(x: (size.width - 120 * s) / 2, y: (size.height - 94 * s) / 2)
             ctx.scaleBy(x: s, y: s)
+            ctx.translateBy(x: 10, y: 10)
             func pt(_ x: Double, _ y: Double) -> CGPoint { CGPoint(x: x, y: y) }
 
             // arrows behind the cap
             switch motion {
-            case .panY: arrow(&ctx, from: pt(80, 13), to: pt(64, 22), width: 9)
+            case .panY: arrow(&ctx, from: pt(86, 8), to: pt(74, 15), width: 9)
             default: break
             }
 
@@ -583,20 +599,26 @@ struct CapIcon: View {
                 c.translateBy(x: 50, y: 40)
                 c.scaleBy(x: 0.8, y: 0.8)
                 c.translateBy(x: -50, y: -40)
-                let line = Color.primary.opacity(0.75)
+                // the cap itself shows the tilt: rocked sideways (Ry) or pitched toward you (Rx)
+                if motion == .tiltY {
+                    c.translateBy(x: 50, y: 56); c.rotate(by: .degrees(-14)); c.translateBy(x: -50, y: -56)
+                }
+                let pitched = motion == .tiltX
+                let line = Color.primary.opacity(0.95)
                 var body = Path()
                 body.move(to: pt(28, 24))
                 body.addQuadCurve(to: pt(24, 52), control: pt(35, 38))
                 body.addQuadCurve(to: pt(76, 52), control: pt(50, 65))
                 body.addQuadCurve(to: pt(72, 24), control: pt(65, 38))
                 body.closeSubpath()
-                c.stroke(body, with: .color(line), lineWidth: 2.4)
-                let top = Path(ellipseIn: CGRect(x: 28, y: 19, width: 44, height: 10))
-                c.stroke(top, with: .color(line), lineWidth: 2.4)
+                c.stroke(body, with: .color(line), lineWidth: 3.2)
+                // pitched toward the viewer: more of the top surface is visible
+                let top = Path(ellipseIn: pitched ? CGRect(x: 28, y: 13, width: 44, height: 20) : CGRect(x: 28, y: 19, width: 44, height: 10))
+                c.stroke(top, with: .color(line), lineWidth: 3.2)
                 var groove = Path()
                 groove.move(to: pt(44, 32))
                 groove.addQuadCurve(to: pt(44, 49), control: pt(42.5, 40.5))
-                c.stroke(groove, with: .color(line), lineWidth: 1.6)
+                c.stroke(groove, with: .color(line), lineWidth: 2)
             }
             // arrows in front of the cap
             switch motion {
@@ -604,16 +626,16 @@ struct CapIcon: View {
                 arrow(&ctx, from: pt(26, 38), to: pt(3, 38), width: 14)
                 arrow(&ctx, from: pt(74, 38), to: pt(97, 38), width: 14)
             case .zoom:
-                arrow(&ctx, from: pt(50, 16), to: pt(50, 0), width: 14)
-                arrow(&ctx, from: pt(50, 60), to: pt(50, 74), width: 14)
+                arrow(&ctx, from: pt(50, 11), to: pt(50, -8), width: 14)
+                arrow(&ctx, from: pt(50, 64), to: pt(50, 82), width: 14)
             case .panY:
                 arrow(&ctx, from: pt(38, 52), to: pt(18, 68), width: 14)
             case .tiltX:
-                curved(&ctx, from: pt(66, 6), ctrl: pt(98, 6), to: pt(88, 42), width: 12, head: true)
+                curved(&ctx, from: pt(84, 2), ctrl: pt(110, 32), to: pt(84, 64), width: 11, head: true, both: true)   // ")" beside the cap: rocks front ↔ back
             case .tiltY:
                 curved(&ctx, from: pt(12, 26), ctrl: pt(50, -22), to: pt(88, 26), width: 11, head: true, both: true)
             case .twist:
-                curved(&ctx, from: pt(90, 36), ctrl: pt(90, 72), to: pt(44, 70), width: 12, head: true)
+                curved(&ctx, from: pt(92, 34), ctrl: pt(92, 74), to: pt(40, 70), width: 11, head: true, both: true)
             }
         }
     }
