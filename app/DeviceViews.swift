@@ -210,7 +210,7 @@ struct ProfileBar: View {
 /// the square, head pointing up), and the same arrow mirrored across the diagonal in blue round the top-right corner
 /// (tail at the right, head at the top pointing left).
 func drawRollIcon(_ ctx: GraphicsContext, at c: CGPoint, scale k: CGFloat = 1, ink: Color, accent: Color) {
-    let r = 7.5 * k, sq = 4.5 * k    // arrows hug the square closely
+    let r = 8.5 * k, sq = 4.5 * k    // arrow radius: a small gap round the square
     ctx.stroke(Path(roundedRect: CGRect(x: c.x - sq, y: c.y - sq, width: 2 * sq, height: 2 * sq), cornerRadius: 1.2 * k),
                with: .color(ink), lineWidth: 1.4 * k)
     func arrow(_ m: @escaping (CGPoint) -> CGPoint, _ color: Color) {
