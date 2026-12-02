@@ -371,6 +371,7 @@ struct GeneralTab: View {
 /// Click, then press a key combination (or a single modifier key) to record it.
 struct ShortcutField: View {
     let action: ButtonAction
+    var autoStart = false            // start listening as soon as it appears (keystroke pop-up)
     let onChange: (ButtonAction) -> Void
     @State private var recording = false
     @State private var monitor: Any?
@@ -379,6 +380,7 @@ struct ShortcutField: View {
     var body: some View {
         Button(recording ? "Press keys…" : display(action)) { recording ? stop() : start() }
             .frame(minWidth: 140)
+            .onAppear { if autoStart { start() } }
             .onDisappear { stop() }
     }
 

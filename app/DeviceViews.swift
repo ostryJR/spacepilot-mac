@@ -548,20 +548,39 @@ struct KeyCap: View {
 
 /// One line: icon + what a button does in this profile.
 /// An action shown as a small button-like pill with a chevron, so it's obvious it can be clicked.
-/// One action as a clickable pill. Clicking it opens just the editor for this one action (no headings:
-/// the clicked pill already says which key and which gesture).
+/// One action as a clickable pill. The pill itself is the menu: Nothing / Keystroke… / More ▸ (driver functions).
+/// Keystroke… opens a small recorder that listens at once and closes when the keys are pressed.
 struct ActionPill: View {
+    @EnvironmentObject var store: Store
     let name: String
     let profile: String
     let hold: Bool
     var double = false
     var compact = false
     var note: String? = nil
-    @State private var editing = false
+    @State private var recording = false
     @State private var hover = false
 
+    private var current: ButtonAction? {
+        profile.isEmpty ? store.config.buttons[name] : store.config.apps[profile]?.buttons[name]
+    }
+    private func set(_ a: ButtonAction?) {
+        store.update { c in
+            if profile.isEmpty { c.buttons[name] = a ?? .fn("none") } else { c.apps[profile]?.buttons[name] = a }
+        }
+    }
+    private var selected: String { current?.action ?? (profile.isEmpty ? "none" : "inherit") }
+
     var body: some View {
-        Button { editing = true } label: {
+        Menu {
+            if !profile.isEmpty { item(inheritChoice) { set(nil) } }
+            item(choice(for: "none")) { set(.fn("none")) }
+            item(choice(for: "key")) { recording = true }
+            Divider()
+            Menu {
+                ForEach(moreChoices) { c in item(c) { set(.fn(c.id)) } }
+            } label: { Label("More", systemImage: "ellipsis.circle") }
+        } label: {
             HStack(spacing: 3) {
                 ActionSummary(name: name, profile: profile, hold: hold, double: double, compact: compact)
                 Spacer(minLength: 4)
@@ -569,20 +588,26 @@ struct ActionPill: View {
             }
             .frame(maxWidth: .infinity)
             .padding(.horizontal, 6).padding(.vertical, 2)
-            .background(RoundedRectangle(cornerRadius: 5).fill(editing ? Color.accentColor.opacity(0.25) : Color.primary.opacity(hover ? 0.16 : 0.07)))
-            .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(editing ? Color.accentColor : Color.primary.opacity(hover ? 0.3 : 0.15)))
+            .background(RoundedRectangle(cornerRadius: 5).fill(recording ? Color.accentColor.opacity(0.25) : Color.primary.opacity(hover ? 0.16 : 0.07)))
+            .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(recording ? Color.accentColor : Color.primary.opacity(hover ? 0.3 : 0.15)))
             .contentShape(Rectangle())
         }
+        .menuStyle(.button)
         .buttonStyle(.plain)
+        .menuIndicator(.hidden)
         .modifier(Hoverable(hover: $hover))
-        .popover(isPresented: $editing, arrowEdge: .bottom) {
-            VStack(alignment: .leading, spacing: 8) {
-                ActionEditor(name: name, profile: profile, title: nil)
-                if let note { Text(note).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }
+        .help(note ?? "")
+        .popover(isPresented: $recording, arrowEdge: .bottom) {
+            ShortcutField(action: current?.action == "key" ? current! : .key("a"), autoStart: true) { a in
+                set(a)
+                recording = false
             }
-            .padding(10)
-            .frame(width: 330, alignment: .leading)
+            .padding(8)
         }
+    }
+
+    private func item(_ c: ActionChoice, _ act: @escaping () -> Void) -> some View {
+        Button(action: act) { Label(c.title, systemImage: selected == c.id ? "checkmark" : c.icon) }
     }
 }
 
@@ -629,59 +654,6 @@ struct ActionSummary: View {
 }
 
 /// Picker (with icons) + shortcut recorder for one button name.
-struct ActionEditor: View {
-    @EnvironmentObject var store: Store
-    let name: String
-    let profile: String
-    let title: String?
-
-    private var current: ButtonAction? {
-        profile.isEmpty ? store.config.buttons[name] : store.config.apps[profile]?.buttons[name]
-    }
-
-    private func set(_ a: ButtonAction?) {
-        store.update { c in
-            if profile.isEmpty { c.buttons[name] = a ?? .fn("none") } else { c.apps[profile]?.buttons[name] = a }
-        }
-    }
-
-    private func pick(_ id: String) {
-        switch id {
-        case "inherit": set(nil)
-        case "key": set(.key(current?.key ?? "a", current?.modifiers))
-        default: set(.fn(id))
-        }
-    }
-
-    var body: some View {
-        let sel = current?.action ?? (profile.isEmpty ? "none" : "inherit")
-        let c = choice(for: sel)
-        VStack(alignment: .leading, spacing: 6) {
-            if let title { Text(title).font(.subheadline.weight(.semibold)) }
-            HStack {
-                // top level: Keystroke (or nothing / inherit); every driver function is under "More"
-                Menu {
-                    if !profile.isEmpty { item(inheritChoice, sel) }
-                    item(choice(for: "none"), sel)
-                    item(choice(for: "key"), sel)
-                    Divider()
-                    Menu {
-                        ForEach(moreChoices) { item($0, sel) }
-                    } label: { Label("More", systemImage: "ellipsis.circle") }
-                } label: {
-                    Label(c.title, systemImage: c.icon)
-                }
-                .frame(width: 190)
-                if current?.action == "key" { ShortcutField(action: current!) { set($0) } }
-            }
-        }
-    }
-
-    @ViewBuilder private func item(_ c: ActionChoice, _ sel: String) -> some View {
-        Button { pick(c.id) } label: { Label(c.title, systemImage: sel == c.id ? "checkmark" : c.icon) }
-    }
-}
-
 // MARK: - Axes tab
 
 struct AxisSpec {
