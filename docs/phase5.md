@@ -84,3 +84,5 @@ With that, all nine keys report exactly as on Windows (press, then `00 00`):
 
 This run also sent the observed Windows init (vendor 0x0a brightness, feature 0x13 = 1a, output 4 = 01 every 5 s).
 **Still to check: whether the init is needed at all** (one run without `--init`).
+- **Without the Windows init** (20:04, `captures/lcdkeys-mac-noinit-20261202.log`): all nine keys report identically.
+  **No init is needed**; the only requirement is reading exactly 2 bytes. The daemon sends no vendor/feature/output commands.

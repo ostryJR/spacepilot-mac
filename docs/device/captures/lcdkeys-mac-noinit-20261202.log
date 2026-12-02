@@ -1,0 +1,30 @@
+frame: text, 154112 bytes (512 header + 320×240×2)
+IF0 opened
+bulk OUT 0x02: OK, 154112 of 154112 bytes in 8.1 ms
+listening on EP 0x81 (LCD keys) for 120.0 s…
+ 10.10 s  …still listening (EP 0x81 completed reads: 0)
+ 20.21 s  …still listening (EP 0x81 completed reads: 0)
+ 20.35 s  EP 0x81: 80 00
+ 20.59 s  EP 0x81: 00 00
+ 22.58 s  EP 0x81: 40 00
+ 22.82 s  EP 0x81: 00 00
+ 24.61 s  EP 0x81: 20 00
+ 24.78 s  EP 0x81: 00 00
+ 26.57 s  EP 0x81: 10 00
+ 26.77 s  EP 0x81: 00 00
+ 28.59 s  EP 0x81: 08 00
+ 28.83 s  EP 0x81: 00 00
+ 30.21 s  …still listening (EP 0x81 completed reads: 10)
+ 30.80 s  EP 0x81: 04 00
+ 31.02 s  EP 0x81: 00 00
+ 33.04 s  EP 0x81: 02 00
+ 33.24 s  EP 0x81: 00 00
+ 35.32 s  EP 0x81: 00 02
+ 35.48 s  EP 0x81: 00 00
+ 36.18 s  EP 0x81: 00 02
+ 36.34 s  EP 0x81: 00 00
+ 38.69 s  EP 0x81: 01 00
+ 38.92 s  EP 0x81: 00 00
+ 40.31 s  …still listening (EP 0x81 completed reads: 20)
+ 50.32 s  …still listening (EP 0x81 completed reads: 20)
+ 60.36 s  …still listening (EP 0x81 completed reads: 20)
