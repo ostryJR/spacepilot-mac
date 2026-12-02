@@ -112,3 +112,9 @@ No initialisation is sent.
   rotation, pan & zoom, dominant, pause, open settings on Mac. Home now toggles Status ↔ first page.
 - Puck twist (Rz) scrolls the LCD quick-settings menu while it is open: clockwise = down, CCW = up; threshold 140 / release 70 raw counts, first step immediate, then every 0.32 s while held. Motion is withheld from apps while the menu is open (one zero frame).
 - 2026-12-02: menu puck control tuned: twist threshold 110 (~22 %), first repeat 0.28 s then every 0.14 s (~7 rows/s); **slide left/right (Tx) changes the selected value** (speed/brightness −/+, on/off rows left = OFF / right = ON); only the stronger of twist/slide acts. Footer hint updated.
+
+## Gate 5: PASSED (user, 2026-12-02)
+
+User: "everything works". The LCD shows our UI cleanly (3DxWare-style layout, modernised) and updates on app switch.
+It follows macOS light/dark; the LCD keys work (pages, Home, Back, LCD light, LCD menu → quick settings); the puck drives the
+menu (twist scrolls, slide changes values); LCD brightness and puck light work; button pop-ups work.

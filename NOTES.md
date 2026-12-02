@@ -9,7 +9,8 @@ Short running log. Newest entries at the top of each section.
 - **Phase 2: in progress.** Everything in Gate 2 passes except the **reboot + sleep/wake check, which the user will do later**. The LaunchAgent is installed and running. See `docs/phase2.md`.
 - **Phase 3: Gate 3 PASSED** (user, 2026-12-01).
 - **Phase 4: Gate 4 PASSED** (user, 2026-12-02): buttons → keystrokes and driver functions, held modifiers via an event tap, steady 60 Hz output, SpacePilot Settings menu bar app. See `docs/phase4.md`.
-- Still open: Gate 2 reboot + sleep/wake check (deferred by the user). Next: Phase 5 (LCD, optional) and/or Phase 6 (packaging).
+- **Phase 5 (LCD): Gate 5 PASSED** (user, 2026-12-02). See `docs/phase5.md`.
+- Still open: Gate 2 reboot + sleep/wake check (deferred by the user). Next: Phase 6 (packaging/release).
 
 ## Findings
 
