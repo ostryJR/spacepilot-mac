@@ -74,15 +74,23 @@ struct ButtonAction: Codable, Equatable {
     static func fn(_ a: String) -> ButtonAction { ButtonAction(action: a, key: nil, modifiers: nil) }
 }
 
+/// A button profile for one app. An app can have several; `Config.activeProfiles` says which one is in use.
+/// Profiles are keyed in `Config.apps`: the first one by the bundle ID itself (older config files), extra ones
+/// by "<bundleID>#<n>" with `app` set to the bundle ID.
 struct AppProfile: Codable, Equatable {
     var name: String?
     var buttons: [String: ButtonAction]
+    var app: String? = nil       // bundle ID; nil = the key is the bundle ID
+    var appName: String? = nil   // the app's display name (for "Fusion · Modelling")
 }
 
 /// User settings, stored as JSON in ~/Library/Application Support/spp/config.json.
 struct Config: Codable, Equatable {
     /// Defaults for every app. Keys are button names (`buttonNames`). Views and 1–10 have no default
     /// keystroke because Fusion has no fixed shortcuts for them; assign your own.
+    /// Highest speed the +/− keys and the sliders reach (finer slider than the old 5×).
+    static let maxSpeed = 1.5
+
     static let defaultButtons: [String: ButtonAction] = [
         "Esc": .key("escape"), "Ctrl": .key("control"), "Alt": .key("option"), "Shift": .key("shift"),
         "+": .fn("speedUp"), "−": .fn("speedDown"),
@@ -92,13 +100,74 @@ struct Config: Codable, Equatable {
     ]
 
     var buttons = Config.defaultButtons                      // global mapping
-    var apps: [String: AppProfile] = [:]                     // per bundle ID, overrides `buttons`
+    var apps: [String: AppProfile] = [:]                     // profiles (see AppProfile), override `buttons`
+    var activeProfiles: [String: String] = [:]               // bundle ID → key of its active profile in `apps`
 
-    /// Effective mapping for an app: global defaults, overridden by the app's own entries.
+    /// The bundle ID a profile belongs to.
+    func bundle(ofProfile key: String) -> String { apps[key]?.app ?? key }
+
+    /// All profile keys of an app; the original (key == bundle ID) first, then by name.
+    func profileKeys(for bundleID: String) -> [String] {
+        apps.keys.filter { bundle(ofProfile: $0) == bundleID }.sorted {
+            if ($0 == bundleID) != ($1 == bundleID) { return $0 == bundleID }
+            return (apps[$0]?.name ?? $0).localizedStandardCompare(apps[$1]?.name ?? $1) == .orderedAscending
+        }
+    }
+
+    /// The profile in use for an app: the chosen one if it still exists, else its first profile.
+    func activeProfileKey(for bundleID: String?) -> String? {
+        guard let id = bundleID else { return nil }
+        if let k = activeProfiles[id], apps[k] != nil, bundle(ofProfile: k) == id { return k }
+        return profileKeys(for: id).first
+    }
+
+    /// A profile's own name. The original profile (named after the app in older configs) is "Default".
+    func profileName(_ key: String) -> String {
+        guard let p = apps[key] else { return "Default" }
+        if let n = p.name, !n.isEmpty, n != p.appName, !(key == bundle(ofProfile: key) && p.appName == nil) { return n }
+        return "Default"
+    }
+
+    /// Display name: "App · Profile" when the app has several profiles, else the app name.
+    func profileTitle(_ key: String) -> String {
+        let id = bundle(ofProfile: key)
+        let app = profileKeys(for: id).compactMap { apps[$0]?.appName }.first ?? (apps[id]?.name ?? id)
+        return profileKeys(for: id).count > 1 ? "\(app) · \(profileName(key))" : app
+    }
+
+    /// Adds another profile for an app (empty, or a copy of `copyFrom`) and makes it active. Returns its key.
+    @discardableResult
+    mutating func addProfile(for bundleID: String, appName: String, name: String? = nil, copyFrom: String? = nil) -> String {
+        if apps[bundleID] == nil {                     // first profile keeps the plain bundle-ID key
+            apps[bundleID] = AppProfile(name: name ?? "Default", buttons: copyFrom.flatMap { apps[$0]?.buttons } ?? [:],
+                                        app: nil, appName: appName)
+            activeProfiles[bundleID] = bundleID
+            return bundleID
+        }
+        var n = 2
+        while apps["\(bundleID)#\(n)"] != nil { n += 1 }
+        let key = "\(bundleID)#\(n)"
+        apps[key] = AppProfile(name: name ?? "Profile \(n)", buttons: copyFrom.flatMap { apps[$0]?.buttons } ?? [:],
+                               app: bundleID, appName: appName)
+        activeProfiles[bundleID] = key
+        return key
+    }
+
+    /// Switches the app to its next profile (wraps). Returns the new profile key, or nil if it has fewer than two.
+    mutating func cycleProfile(for bundleID: String?) -> String? {
+        guard let id = bundleID else { return nil }
+        let keys = profileKeys(for: id)
+        guard keys.count > 1, let cur = activeProfileKey(for: id), let i = keys.firstIndex(of: cur) else { return nil }
+        let next = keys[(i + 1) % keys.count]
+        activeProfiles[id] = next
+        return next
+    }
+
+    /// Effective mapping for an app: global defaults, overridden by the app's active profile.
     /// Double-click actions ("<button>:double") are dropped unless `doubleClick` is on (opt-in).
     func mapping(for bundleID: String?) -> [String: ButtonAction] {
         var m = buttons
-        if let id = bundleID, let p = apps[id] { m = m.merging(p.buttons) { _, app in app } }
+        if let k = activeProfileKey(for: bundleID), let p = apps[k] { m = m.merging(p.buttons) { _, app in app } }
         return doubleClick ? m : m.filter { !$0.key.hasSuffix(":double") }
     }
 
@@ -122,6 +191,7 @@ struct Config: Codable, Equatable {
     var paused = false                                       // no motion or button actions while paused
     var lcdBrightness = 100                                  // LCD backlight 0…100 %
     var puckLight = true                                     // blue LED ring under the puck
+    var lcdScreenSaver = 5                                   // LCD screen saver after N idle minutes (0 = off)
     var doubleClick = false                                  // opt-in: double-click actions per button
 
     init() {}
@@ -140,15 +210,17 @@ struct Config: Codable, Equatable {
         paused = try c.decodeIfPresent(Bool.self, forKey: .paused) ?? def.paused
         lcdBrightness = max(0, min(100, try c.decodeIfPresent(Int.self, forKey: .lcdBrightness) ?? def.lcdBrightness))
         puckLight = try c.decodeIfPresent(Bool.self, forKey: .puckLight) ?? def.puckLight
+        lcdScreenSaver = max(0, min(240, try c.decodeIfPresent(Int.self, forKey: .lcdScreenSaver) ?? def.lcdScreenSaver))
         doubleClick = try c.decodeIfPresent(Bool.self, forKey: .doubleClick) ?? def.doubleClick
         // file entries overlay the defaults, so adding one mapping doesn't drop the others
         let fileButtons = try c.decodeIfPresent([String: ButtonAction].self, forKey: .buttons) ?? [:]
         buttons = def.buttons.merging(fileButtons) { _, f in f }
         apps = try c.decodeIfPresent([String: AppProfile].self, forKey: .apps) ?? [:]
+        activeProfiles = try c.decodeIfPresent([String: String].self, forKey: .activeProfiles) ?? [:]
         if scale.count != 6 { scale = def.scale }
         if invert.count != 6 { invert = def.invert }
         deadzone = max(0, min(400, deadzone))
-        speed = max(0, min(10, speed))
+        speed = max(0.05, min(Config.maxSpeed, speed))
     }
 
     static var defaultPath: String {

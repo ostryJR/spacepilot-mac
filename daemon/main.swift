@@ -48,11 +48,13 @@ final class Daemon {
     let actions = ButtonActions()
     let gestures = GestureEngine()
     var gestureBits: UInt32 = 0          // buttons whose press went to the gesture engine
+    var frontAppName = "—"               // localized name of the frontmost app (LCD header)
     let lcd = LCDController()
     var lcdState = LCDState()
     private var lcdLastSent: LCDState?
     private var lcdPrevPage = 0
     var lcdAppliedBrightness = -1
+    var lastActivity = Date()            // last puck motion / button / LCD key (screen saver)
     var saveWork: DispatchWorkItem?
     let debug: Bool
     var lastPrint = Date.distantPast
@@ -96,10 +98,10 @@ final class Daemon {
         }
         lcd.onKey = { [weak self] in self?.handleLCDKey($0) }
         ipc.onFocus = { [weak self] name, _ in
-            self?.lcdState.appName = name
+            self?.frontAppName = name
             self?.redrawLCD()
         }
-        lcdState.appName = NSWorkspace.shared.frontmostApplication?.localizedName ?? "—"
+        frontAppName = NSWorkspace.shared.frontmostApplication?.localizedName ?? "—"
         lcdState.darkTheme = systemIsDark()
         DistributedNotificationCenter.default().addObserver(
             forName: NSNotification.Name("AppleInterfaceThemeChangedNotification"), object: nil, queue: .main
@@ -119,12 +121,45 @@ final class Daemon {
             self.writeStatus()
             beats += 1
             if beats % 3 == 0 { self.device.setPuckLight(self.config.puckLight) }   // ~every 6 s, as 3DxWare repeats it
+            self.updateScreenSaver()
         }
         hb.resume()
         heartbeat = hb
     }
 
     private var heartbeat: DispatchSourceTimer?
+
+    // MARK: LCD screen saver
+
+    /// Any puck motion, device button or LCD key: ends the screen saver.
+    func activity() {
+        lastActivity = Date()
+        guard lcdState.saver else { return }
+        lcdState.saver = false
+        lcdAppliedBrightness = -1          // redrawLCD restores the configured backlight
+        redrawLCD()
+    }
+
+    /// Called by the 2 s heartbeat: starts the saver after `lcdScreenSaver` idle minutes, keeps its clock current.
+    func updateScreenSaver() {
+        let minutes = config.lcdScreenSaver
+        if lcdState.saver && minutes == 0 { activity(); return }   // switched off while saving
+        let now = Date()
+        if !lcdState.saver {
+            guard minutes > 0, !lcdState.dark, !lcdState.menuOpen,
+                  now.timeIntervalSince(lastActivity) >= Double(minutes) * 60, lcd.isOpen else { return }
+            lcdState.saver = true
+            lcdState.popup = nil
+            lcd.setBrightness(min(20, config.lcdBrightness))
+            lcdAppliedBrightness = config.lcdBrightness   // so redrawLCD doesn't put it back up while saving
+            log("LCD screen saver on")
+        }
+        let f = DateFormatter()
+        f.dateFormat = "HH:mm"
+        lcdState.saverTime = f.string(from: now)
+        lcdState.saverSlot = Int(now.timeIntervalSince1970 / 60)
+        redrawLCD()
+    }
     static let statusPath = NSHomeDirectory() + "/Library/Application Support/spp/status.json"
 
     func writeStatus() {
@@ -151,6 +186,12 @@ final class Daemon {
         lcdState.dominant = config.dominant
         lcdState.paused = config.paused
         lcdState.mapping = config.mapping(for: ipc.frontBundleID)
+        // header: the app name, plus the active profile's name when the app has several profiles
+        if let id = ipc.frontBundleID, config.profileKeys(for: id).count > 1, let k = config.activeProfileKey(for: id) {
+            lcdState.appName = "\(frontAppName) · \(config.profileName(k))"
+        } else {
+            lcdState.appName = frontAppName
+        }
         lcdState.brightness = config.lcdBrightness
         lcdState.puckLight = config.puckLight
         if config.lcdBrightness != lcdAppliedBrightness {       // from the settings app, the menu, or a config edit
@@ -229,6 +270,9 @@ final class Daemon {
         case "toggleTranslation": p = LCDPopup(icon: "move.3d", title: "Pan & Zoom " + (config.lockTranslation ? "off" : "on"))
         case "toggleDominant": p = LCDPopup(icon: "scope", title: "Dominant " + (config.dominant ? "on" : "off"))
         case "openSettings": p = LCDPopup(icon: "gearshape", title: "Settings")
+        case "nextProfile":
+            let k = config.activeProfileKey(for: ipc.frontBundleID)
+            p = LCDPopup(icon: "square.stack", title: k.map { config.profileName($0) } ?? "No other profile")
         default: return
         }
         popupCounter += 1
@@ -244,6 +288,8 @@ final class Daemon {
 
     func handleLCDKey(_ k: LCDKey) {
         log("LCD key \(k.rawValue)")
+        if lcdState.saver { activity(); return }          // first key only ends the screen saver
+        lastActivity = Date()
         if lcdState.dark && k != .light { lcdState.dark = false; redrawLCD(); return }   // first key just wakes the screen
         if lcdState.menuOpen { handleMenuKey(k); redrawLCD(); return }
         let n = LCDScreen.pages.count
@@ -309,6 +355,7 @@ final class Daemon {
         switch ev {
         case .motion(let raw):
             frames += 1
+            if !raw.isZero { activity() }
             if lcdState.menuOpen {        // the puck navigates the LCD quick-settings menu instead of the app
                 menuScroll(raw)
                 lastOut = Frame()
@@ -324,6 +371,7 @@ final class Daemon {
             }
         case .buttons(let old, let new):
             let pressed = new & ~old, released = old & ~new
+            activity()
             if pressed != 0 { log("button down \(buttonList(pressed))") }
             if released != 0 { log("button up   \(buttonList(released))") }
             ipc.send(buttons: parser.current)
@@ -381,7 +429,11 @@ final class Daemon {
     func driverFunction(_ name: String) -> String {
         if name == "openSettings" { return openSettingsApp() }
         switch name {
-        case "speedUp": config.speed = min(5, (config.speed * 1.25 * 100).rounded() / 100)
+        case "nextProfile":
+            guard let k = config.cycleProfile(for: ipc.frontBundleID) else { return "nextProfile: front app has fewer than two profiles" }
+            redrawLCD()
+            log("profile → \(config.profileTitle(k))")
+        case "speedUp": config.speed = min(Config.maxSpeed, (config.speed * 1.25 * 100).rounded() / 100)
         case "speedDown": config.speed = max(0.05, (config.speed / 1.25 * 100).rounded() / 100)
         case "speedReset": config.speed = 1
         case "toggleRotation": config.lockRotation.toggle()
@@ -573,9 +625,13 @@ func selftest() -> Bool {
     c.deadzone = 0
     c.lockRotation = true
     check("rotation lock", process(Frame(axes: [1, 2, 3, 4, 5, 6]), c).axes == [1, 2, 3, 0, 0, 0])
-    let json = #"{"speed": 2, "invert": [true]}"#
+    let json = #"{"speed": 1.2, "invert": [true]}"#
     let decoded = try? JSONDecoder().decode(Config.self, from: Data(json.utf8))
-    check("config: partial JSON keeps defaults, bad array ignored", decoded?.speed == 2 && decoded?.invert == Config().invert)
+    check("config: partial JSON keeps defaults, bad array ignored", decoded?.speed == 1.2 && decoded?.invert == Config().invert)
+    let saverCfg = try? JSONDecoder().decode(Config.self, from: Data(#"{"lcdScreenSaver": 10}"#.utf8))
+    check("config: screen saver defaults to 5 min, decodes, clamps",
+          Config().lcdScreenSaver == 5 && decoded?.lcdScreenSaver == 5 && saverCfg?.lcdScreenSaver == 10
+          && (try? JSONDecoder().decode(Config.self, from: Data(#"{"lcdScreenSaver": -3}"#.utf8)))?.lcdScreenSaver == 0)
     check("buttons: defaults present", Config().buttons["+"] == .fn("speedUp") && Config().buttons["Shift"] == .key("shift"))
     let bj = #"{"buttons": {"Top": {"action": "key", "key": "t", "modifiers": ["cmd"]}, "Fit": {"action": "none"}},"#
         + #" "apps": {"com.autodesk.fusion360": {"buttons": {"Top": {"action": "key", "key": "f5"}}}}}"#
@@ -608,6 +664,19 @@ func selftest() -> Bool {
         check("double-click is opt-in (off by default, dropped from the mapping)", oc.mapping(for: nil)["Esc:double"] == nil)
         oc.doubleClick = true
         check("double-click on → kept in the mapping", oc.mapping(for: nil)["Esc:double"] == .key("z"))
+        do {   // several profiles per app
+            var pc = Config()
+            pc.apps["com.x"] = AppProfile(name: "X App", buttons: ["1": .key("a")])        // older config: name = app name
+            check("profiles: legacy profile is active and named Default",
+                  pc.activeProfileKey(for: "com.x") == "com.x" && pc.profileName("com.x") == "Default" && pc.mapping(for: "com.x")["1"] == .key("a"))
+            let k2 = pc.addProfile(for: "com.x", appName: "X App", copyFrom: "com.x")
+            pc.apps[k2]?.buttons["1"] = .key("b")
+            check("profiles: a new profile becomes active", pc.activeProfileKey(for: "com.x") == k2 && pc.mapping(for: "com.x")["1"] == .key("b"))
+            check("profiles: cycle wraps", pc.cycleProfile(for: "com.x") == "com.x" && pc.mapping(for: "com.x")["1"] == .key("a")
+                  && pc.cycleProfile(for: "com.x") == k2)
+            check("profiles: title shows app and profile", pc.profileTitle(k2) == "X App · Profile 2")
+            check("profiles: other apps unaffected", pc.mapping(for: "com.y")["1"] == nil && pc.cycleProfile(for: "com.y") == nil)
+        }
         check("gesture: unassigned keys bypass the engine", !GestureEngine.manages("Shift", m) && GestureEngine.manages("Esc", m))
     }
     check("keys: every default key name is known", Config.defaultButtons.values.allSatisfy { $0.action != "key" || keyCodes[$0.key!] != nil })
@@ -654,6 +723,10 @@ case "lcd-preview":   // render the LCD pages to PNG with a sample state, in bot
         st.darkTheme = theme
         try? LCDScreen.png(st)?.write(to: URL(fileURLWithPath: "\(dir)/lcd-\(theme ? "dark" : "light")-menu.png"))
     }
+    st.menuOpen = false; st.saver = true; st.saverTime = "14:07"; st.saverSlot = 3
+    try? LCDScreen.png(st)?.write(to: URL(fileURLWithPath: "\(dir)/lcd-dark-saver.png"))
+    st.saver = false; st.dominant = true; st.page = 2
+    try? LCDScreen.png(st)?.write(to: URL(fileURLWithPath: "\(dir)/lcd-dark-status-dominant.png"))
     print("wrote previews to \(dir)")
 case "print-config": print(Config.load(configPath).0.json())
 default:

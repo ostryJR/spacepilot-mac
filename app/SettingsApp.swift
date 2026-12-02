@@ -194,7 +194,7 @@ struct MenuContent: View {
             Divider()
             HStack {
                 Image(systemName: "speedometer")
-                Slider(value: store.binding(\.speed), in: 0.05...5)
+                Slider(value: store.binding(\.speed), in: 0.05...Config.maxSpeed)
                 Text(String(format: "%.2f", store.config.speed)).monospacedDigit().frame(width: 36)
             }
             MenuSwitch(title: "Rotation", icon: "arrow.triangle.2.circlepath",
@@ -318,7 +318,7 @@ struct GeneralTab: View {
             Section {
                 LabeledContent {
                     Image(systemName: "tortoise").foregroundStyle(.secondary)
-                    Slider(value: store.binding(\.speed), in: 0.05...5)
+                    Slider(value: store.binding(\.speed), in: 0.05...Config.maxSpeed)
                     Image(systemName: "hare").foregroundStyle(.secondary)
                     Text(String(format: "%.2f", store.config.speed)).monospacedDigit().frame(width: 40)
                 } label: { Label("Speed", systemImage: "speedometer") }
@@ -342,6 +342,13 @@ struct GeneralTab: View {
                     Image(systemName: "sun.max").foregroundStyle(.secondary)
                     Text("\(store.config.lcdBrightness)%").monospacedDigit().frame(width: 40)
                 } label: { Label("LCD brightness", systemImage: "sun.max") }
+                Picker(selection: store.binding(\.lcdScreenSaver)) {
+                    Text("Off").tag(0)
+                    Text("after 1 min").tag(1)
+                    Text("after 5 min").tag(5)
+                    Text("after 10 min").tag(10)
+                    Text("after 30 min").tag(30)
+                } label: { Label("LCD screen saver", systemImage: "moon.zzz") }
                 Toggle(isOn: store.binding(\.puckLight)) { Label("Puck light (blue ring)", systemImage: "lightbulb") }
                 Toggle(isOn: Binding(get: { !store.config.lockRotation }, set: { v in store.update { $0.lockRotation = !v } })) { Label("Rotation enabled", systemImage: "arrow.triangle.2.circlepath") }
                 Toggle(isOn: Binding(get: { !store.config.lockTranslation }, set: { v in store.update { $0.lockTranslation = !v } })) { Label("Pan / Zoom enabled", systemImage: "move.3d") }

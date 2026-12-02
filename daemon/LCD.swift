@@ -147,6 +147,9 @@ struct LCDState: Equatable {
     var brightness = 100
     var puckLight = true
     var menuOpen = false        // on-device quick settings (LCD menu key)
+    var saver = false           // screen saver: dark screen with a small drifting clock
+    var saverTime = ""          // "HH:mm" shown by the screen saver
+    var saverSlot = 0           // position index, changes every minute (no burn-in)
     var menuIndex = 0
 }
 
@@ -172,6 +175,8 @@ func systemIsDark() -> Bool {
 private struct Theme {
     let bg, panel, panelEdge, header, text, dim, accent, on, off: NSColor
     let dbl = NSColor(red: 0.95, green: 0.6, blue: 0.2, alpha: 1)   // double-click actions
+    let highlight = NSColor(red: 0.95, green: 0.6, blue: 0.2, alpha: 1)   // a mode that is ON (dominant axis)
+    let neutral = NSColor(white: 0.45, alpha: 1)                         // a mode that is simply OFF (not an error)
     static let dark = Theme(bg: NSColor(white: 0.06, alpha: 1), panel: NSColor(red: 0.11, green: 0.13, blue: 0.17, alpha: 1),
                             panelEdge: NSColor(white: 0.28, alpha: 1), header: NSColor(white: 0.12, alpha: 1),
                             text: .white, dim: NSColor(white: 0.6, alpha: 1),
@@ -201,7 +206,7 @@ enum LCDScreen {
             guard !s.dark else { return }
             NSGraphicsContext.saveGraphicsState()
             NSGraphicsContext.current = NSGraphicsContext(cgContext: ctx, flipped: true)
-            draw(s, s.darkTheme ? .dark : .light)
+            if s.saver { saver(s) } else { draw(s, s.darkTheme ? .dark : .light) }
             NSGraphicsContext.restoreGraphicsState()
         }
         return px
@@ -248,7 +253,8 @@ enum LCDScreen {
         }
         let names = ["speedUp": "Speed up", "speedDown": "Speed down", "speedReset": "Speed reset",
                      "toggleRotation": "Rotation on/off", "toggleTranslation": "Pan/Zoom on/off",
-                     "toggleDominant": "Dominant on/off", "openSettings": "Settings"]
+                     "toggleDominant": "Dominant on/off", "openSettings": "Settings",
+                     "nextProfile": "Next profile"]
         return names[a.action] ?? a.action
     }
 
@@ -271,7 +277,8 @@ enum LCDScreen {
         let badges: [(String, Bool)] = [("arrow.triangle.2.circlepath", s.rotationOn), ("move.3d", s.panZoomOn), ("scope", s.dominant)]
         for (i, b) in badges.enumerated() {
             let r = CGRect(x: CGFloat(lcdW) - 6 - CGFloat(3 - i) * 34 + 2, y: 5, width: 30, height: 24)
-            (b.1 ? t.on : t.off).setFill()
+            // rotation / pan-zoom: green on, red locked; dominant is a mode: orange on, grey off (red would read as an error)
+            (i == 2 ? (b.1 ? t.highlight : t.neutral) : (b.1 ? t.on : t.off)).setFill()
             NSBezierPath(roundedRect: r, xRadius: 5, yRadius: 5).fill()
             symbol(b.0, r.insetBy(dx: 7, dy: 5), .white)
         }
@@ -364,7 +371,7 @@ enum LCDScreen {
             symbol(r.0, CGRect(x: 14, y: y + 3, width: 18, height: 18), t.text)
             text(r.1, CGPoint(x: 40, y: y + 3), 14, t.text)
             let pill = CGRect(x: 250, y: y + 3, width: 58, height: 20)
-            (r.2 ? t.on : t.off).setFill()
+            (i == 2 ? (r.2 ? t.highlight : t.neutral) : (r.2 ? t.on : t.off)).setFill()
             NSBezierPath(roundedRect: pill, xRadius: 10, yRadius: 10).fill()
             text(r.2 ? "ON" : "OFF", CGPoint(x: pill.midX, y: pill.minY + 2), 12, .white, weight: .bold, center: true)
         }
@@ -373,6 +380,16 @@ enum LCDScreen {
             NSBezierPath(roundedRect: CGRect(x: 6, y: 40, width: 308, height: 26), xRadius: 6, yRadius: 6).fill()
             text("DRIVER PAUSED", CGPoint(x: 160, y: 44), 14, .white, weight: .bold, center: true)
         }
+    }
+
+    /// Screen saver: black screen, a small dim clock + the app symbol, moved to another spot every minute.
+    private static func saver(_ s: LCDState) {
+        let spots: [CGPoint] = [CGPoint(x: 70, y: 60), CGPoint(x: 220, y: 150), CGPoint(x: 110, y: 170),
+                                CGPoint(x: 230, y: 70), CGPoint(x: 160, y: 110), CGPoint(x: 80, y: 120)]
+        let p = spots[((s.saverSlot % spots.count) + spots.count) % spots.count]
+        let dim = NSColor(white: 0.55, alpha: 1)
+        symbol("cube.transparent", CGRect(x: p.x - 9, y: p.y - 26, width: 18, height: 18), dim)
+        text(s.saverTime, CGPoint(x: p.x, y: p.y - 4), 22, dim, weight: .light, center: true)
     }
 
     private static func menu(_ s: LCDState, _ t: Theme) {
@@ -400,7 +417,8 @@ enum LCDScreen {
             let flag: Bool? = item == .rotation ? s.rotationOn : item == .panZoom ? s.panZoomOn : item == .dominant ? s.dominant
                 : item == .puckLight ? s.puckLight : nil
             let on = flag == true, off = flag == false
-            text(value, CGPoint(x: 268, y: y + 2), 12, sel ? .white : on ? t.on : off ? t.off : t.dim, weight: .bold, center: true)
+            let onColor = item == .dominant ? t.highlight : t.on, offColor = item == .dominant ? t.neutral : t.off
+            text(value, CGPoint(x: 268, y: y + 2), 12, sel ? .white : on ? onColor : off ? offColor : t.dim, weight: .bold, center: true)
         }
     }
 

@@ -24,7 +24,10 @@ let actionChoices: [ActionChoice] = [
     .init(id: "toggleTranslation", title: "Toggle pan / zoom", icon: "move.3d"),
     .init(id: "toggleDominant", title: "Toggle dominant axis", icon: "scope"),
     .init(id: "openSettings", title: "Open these settings", icon: "gearshape"),
+    .init(id: "nextProfile", title: "Next profile for this app", icon: "square.stack"),
 ]
+/// The driver functions, shown under "More" in the action menu (Nothing and Keystroke stay at the top level).
+let moreChoices = actionChoices.filter { $0.id != "none" && $0.id != "key" }
 let inheritChoice = ActionChoice(id: "inherit", title: "Same as All apps", icon: "arrow.uturn.backward")
 
 func choice(for id: String) -> ActionChoice {
@@ -161,16 +164,34 @@ struct ButtonsTab: View {
 struct ProfileBar: View {
     @EnvironmentObject var store: Store
     @Binding var profile: String
+    @State private var renaming = false
+    @State private var newName = ""
+
+    private var cfg: Config { store.config }
+    /// Bundle IDs that have profiles, sorted by app name.
+    private var bundles: [String] {
+        Array(Set(cfg.apps.keys.map { cfg.bundle(ofProfile: $0) })).sorted { appName($0) < appName($1) }
+    }
+    private func appName(_ id: String) -> String {
+        cfg.profileKeys(for: id).compactMap { cfg.apps[$0]?.appName }.first
+            ?? (cfg.apps[id]?.name).flatMap { $0 == "Default" ? nil : $0 } ?? NSRunningApplication.runningApplications(withBundleIdentifier: id).first?.localizedName ?? id
+    }
+    private func isActive(_ key: String) -> Bool { cfg.activeProfileKey(for: cfg.bundle(ofProfile: key)) == key }
 
     var body: some View {
         HStack(spacing: 10) {
             Label("Profile", systemImage: "square.stack")
-            // one menu: pick a profile, add an app, or remove the selected app's profile
+            // one menu: pick a profile, add an app or another profile for it, rename, activate, remove
             Menu {
                 Picker("Profile", selection: $profile) {
                     Label("All apps", systemImage: "globe").tag("")
-                    ForEach(store.config.apps.keys.sorted(), id: \.self) { id in
-                        Label(store.config.apps[id]?.name ?? id, systemImage: "app").tag(id)
+                    ForEach(bundles, id: \.self) { id in
+                        let keys = cfg.profileKeys(for: id)
+                        ForEach(keys, id: \.self) { k in
+                            Label(keys.count > 1 ? "\(appName(id)) · \(cfg.profileName(k))\(isActive(k) ? "  (in use)" : "")"
+                                                 : appName(id),
+                                  systemImage: keys.count > 1 && isActive(k) ? "checkmark.circle" : "app").tag(k)
+                        }
                     }
                 }
                 .pickerStyle(.inline)
@@ -179,24 +200,44 @@ struct ProfileBar: View {
                 Menu {
                     ForEach(runningApps(), id: \.0) { id, name in
                         Button(name) {
-                            store.update { if $0.apps[id] == nil { $0.apps[id] = AppProfile(name: name, buttons: [:]) } }
-                            profile = id
+                            var key = ""
+                            store.update { key = $0.addProfile(for: id, appName: name) }
+                            profile = key
                         }
-                        .disabled(store.config.apps[id] != nil)
+                        .disabled(!cfg.profileKeys(for: id).isEmpty)
                     }
                 } label: { Label("Add app", systemImage: "plus") }
                 if !profile.isEmpty {
+                    let id = cfg.bundle(ofProfile: profile), app = appName(id)
+                    Button { addAnother(id, app, copy: nil) } label: { Label("New profile for \(app)", systemImage: "plus.square.on.square") }
+                    Button { addAnother(id, app, copy: profile) } label: { Label("Duplicate this profile", systemImage: "doc.on.doc") }
+                    if !isActive(profile) {
+                        Button { let k = profile; store.update { $0.activeProfiles[id] = k } } label: {
+                            Label("Use this profile for \(app)", systemImage: "checkmark.circle")
+                        }
+                    }
+                    Button { newName = cfg.profileName(profile); renaming = true } label: { Label("Rename profile…", systemImage: "pencil") }
+                    Divider()
                     Button(role: .destructive) {
-                        let id = profile
+                        let k = profile
                         profile = ""
-                        store.update { $0.apps[id] = nil }
-                    } label: { Label("Remove “\(store.config.apps[profile]?.name ?? profile)” profile", systemImage: "trash") }
+                        store.update { c in
+                            c.apps[k] = nil
+                            if c.activeProfiles[id] == k { c.activeProfiles[id] = nil }
+                        }
+                    } label: { Label("Remove this profile", systemImage: "trash") }
                 }
             } label: {
-                Label(profile.isEmpty ? "All apps" : store.config.apps[profile]?.name ?? profile,
-                      systemImage: profile.isEmpty ? "globe" : "app")
+                Label(profile.isEmpty ? "All apps" : cfg.profileTitle(profile), systemImage: profile.isEmpty ? "globe" : "app")
             }
             .fixedSize()
+            if !profile.isEmpty, cfg.profileKeys(for: cfg.bundle(ofProfile: profile)).count > 1 {
+                if isActive(profile) {
+                    Label("In use", systemImage: "checkmark.circle.fill").foregroundStyle(.green).font(.callout)
+                } else {
+                    Button("Use this profile") { let k = profile; store.update { $0.activeProfiles[$0.bundle(ofProfile: k)] = k } }
+                }
+            }
             Spacer()
             Divider().frame(height: 18)
             Label("Double-click actions", systemImage: "2.circle")
@@ -204,6 +245,20 @@ struct ProfileBar: View {
                 .help("Off: no double-click column, and single presses react instantly. On: every key can also have a double-click action (its single press then waits ~0.3 s).")
         }
         .panel(padding: 10)
+        .alert("Rename profile", isPresented: $renaming) {
+            TextField("Name", text: $newName)
+            Button("Rename") {
+                let k = profile, n = newName.trimmingCharacters(in: .whitespaces)
+                if !n.isEmpty { store.update { $0.apps[k]?.name = n } }
+            }
+            Button("Cancel", role: .cancel) {}
+        }
+    }
+
+    private func addAnother(_ id: String, _ app: String, copy: String?) {
+        var key = ""
+        store.update { key = $0.addProfile(for: id, appName: app, copyFrom: copy) }
+        profile = key
     }
 
     private func runningApps() -> [(String, String)] {
@@ -475,10 +530,7 @@ struct KeyEditor: View {
     let caption: String?
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                KeyCap(spec: spec)
-                Text(caption ?? spec.press).font(.headline)
-            }
+            Text(caption ?? spec.press).font(.headline)
             ActionEditor(name: spec.press, profile: profile, title: "Press")
             ActionEditor(name: spec.holdName, profile: profile,
                          title: spec.hold != nil ? "Press and hold (key \(spec.hold!))" : "Press and hold (0.5 s)")
@@ -610,25 +662,40 @@ struct ActionEditor: View {
         }
     }
 
+    private func pick(_ id: String) {
+        switch id {
+        case "inherit": set(nil)
+        case "key": set(.key(current?.key ?? "a", current?.modifiers))
+        default: set(.fn(id))
+        }
+    }
+
     var body: some View {
+        let sel = current?.action ?? (profile.isEmpty ? "none" : "inherit")
+        let c = choice(for: sel)
         VStack(alignment: .leading, spacing: 6) {
             Text(title).font(.subheadline.weight(.semibold))
             HStack {
-                Picker("", selection: Binding(get: { current?.action ?? (profile.isEmpty ? "none" : "inherit") }, set: { v in
-                    switch v {
-                    case "inherit": set(nil)
-                    case "key": set(.key(current?.key ?? "a", current?.modifiers))
-                    default: set(.fn(v))
-                    }
-                })) {
-                    if !profile.isEmpty { Label(inheritChoice.title, systemImage: inheritChoice.icon).tag(inheritChoice.id) }
-                    ForEach(actionChoices) { Label($0.title, systemImage: $0.icon).tag($0.id) }
+                // top level: Keystroke (or nothing / inherit); every driver function is under "More"
+                Menu {
+                    if !profile.isEmpty { item(inheritChoice, sel) }
+                    item(choice(for: "none"), sel)
+                    item(choice(for: "key"), sel)
+                    Divider()
+                    Menu {
+                        ForEach(moreChoices) { item($0, sel) }
+                    } label: { Label("More", systemImage: "ellipsis.circle") }
+                } label: {
+                    Label(c.title, systemImage: c.icon)
                 }
-                .labelsHidden()
                 .frame(width: 190)
                 if current?.action == "key" { ShortcutField(action: current!) { set($0) } }
             }
         }
+    }
+
+    @ViewBuilder private func item(_ c: ActionChoice, _ sel: String) -> some View {
+        Button { pick(c.id) } label: { Label(c.title, systemImage: sel == c.id ? "checkmark" : c.icon) }
     }
 }
 
