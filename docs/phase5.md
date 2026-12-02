@@ -110,3 +110,4 @@ No initialisation is sent.
   close): speed, **LCD brightness** (vendor 0x0a as observed, first byte = 0…100 %; also a slider in the settings app),
   **Puck light** (HID output report 4 bit, `04 00`/`04 01`; re-sent every ~6 s like 3DxWare; also a switch in the app),
   rotation, pan & zoom, dominant, pause, open settings on Mac. Home now toggles Status ↔ first page.
+- Puck twist (Rz) scrolls the LCD quick-settings menu while it is open: clockwise = down, CCW = up; threshold 140 / release 70 raw counts, first step immediate, then every 0.32 s while held. Motion is withheld from apps while the menu is open (one zero frame).

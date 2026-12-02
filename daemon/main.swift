@@ -156,6 +156,28 @@ final class Daemon {
 
     private var popupCounter = 0
 
+    // Twist (Rz, rotation about the vertical axis) scrolls the quick-settings menu: clockwise = down,
+    // counter-clockwise = up. One step when the twist passes the threshold, then repeats while held.
+    private var menuScrollDir = 0
+    private var menuScrollNext = Date.distantPast
+    private static let menuScrollOn = 140      // raw counts of ±500
+    private static let menuScrollOff = 70      // hysteresis: release below this
+    private static let menuScrollRepeat = 0.32 // seconds between steps while held
+
+    func menuScroll(_ raw: Frame) {
+        let rz = raw.axes[5]
+        let dir = rz > Self.menuScrollOn ? 1 : rz < -Self.menuScrollOn ? -1 : abs(rz) < Self.menuScrollOff ? 0 : menuScrollDir
+        if dir == 0 { menuScrollDir = 0; return }
+        let now = Date()
+        if dir != menuScrollDir || now >= menuScrollNext {
+            let n = LCDMenuItem.allCases.count
+            lcdState.menuIndex = (lcdState.menuIndex + dir + n) % n
+            menuScrollNext = now.addingTimeInterval(dir != menuScrollDir ? 0.45 : Self.menuScrollRepeat)
+            menuScrollDir = dir
+            redrawLCD()
+        }
+    }
+
     /// Centre pop-up on the LCD for ~1.2 s, like 3DxWare's (shows the state *after* the action).
     func showPopup(for a: ButtonAction) {
         let p: LCDPopup
@@ -246,6 +268,12 @@ final class Daemon {
         switch ev {
         case .motion(let raw):
             frames += 1
+            if lcdState.menuOpen {        // the puck navigates the LCD quick-settings menu instead of the app
+                menuScroll(raw)
+                lastOut = Frame()
+                emit(lastOut)              // one zero frame to the app, then silence
+                return
+            }
             let out = config.paused ? Frame() : process(raw, config)
             lastOut = out
             emit(out)
