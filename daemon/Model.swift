@@ -118,6 +118,8 @@ struct Config: Codable, Equatable {
     var dominant = false                                     // only the strongest axis passes
     var outputHz = 60.0                                      // steady re-send rate while moving (0 = device rate)
     var paused = false                                       // no motion or button actions while paused
+    var lcdBrightness = 100                                  // LCD backlight 0…100 %
+    var puckLight = true                                     // blue LED ring under the puck
 
     init() {}
 
@@ -133,6 +135,8 @@ struct Config: Codable, Equatable {
         dominant = try c.decodeIfPresent(Bool.self, forKey: .dominant) ?? def.dominant
         outputHz = max(0, min(240, try c.decodeIfPresent(Double.self, forKey: .outputHz) ?? def.outputHz))
         paused = try c.decodeIfPresent(Bool.self, forKey: .paused) ?? def.paused
+        lcdBrightness = max(0, min(100, try c.decodeIfPresent(Int.self, forKey: .lcdBrightness) ?? def.lcdBrightness))
+        puckLight = try c.decodeIfPresent(Bool.self, forKey: .puckLight) ?? def.puckLight
         // file entries overlay the defaults, so adding one mapping doesn't drop the others
         let fileButtons = try c.decodeIfPresent([String: ButtonAction].self, forKey: .buttons) ?? [:]
         buttons = def.buttons.merging(fileButtons) { _, f in f }

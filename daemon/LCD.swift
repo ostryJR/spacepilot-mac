@@ -57,6 +57,21 @@ final class LCDController {
         }
     }
 
+    /// LCD backlight 0…100 %. Exactly the request 3DxWare sends on Windows (vendor OUT 0x0a to IF0,
+    /// `64 00 00 00 00 00 00 00 f4` for 100 %); only the first byte (the brightness, per the G19 reference) varies.
+    func setBrightness(_ percent: Int) {
+        queue.async {
+            guard self.isOpen, let i = self.iface else { return }
+            let v = UInt8(max(0, min(100, percent)))
+            let req = IOUSBDeviceRequest(bmRequestType: 0x41, bRequest: 0x0a, wValue: 0, wIndex: 0, wLength: 9)
+            let payload: [UInt8] = [v, 0, 0, 0, 0, 0, 0, 0, 0xf4]
+            let d = NSMutableData(bytes: payload, length: payload.count)
+            var n: UInt = 0
+            do { try i.__send(req, data: d, bytesTransferred: &n, completionTimeout: 1) }
+            catch { log("LCD brightness failed: \(error.localizedDescription)") }
+        }
+    }
+
     func close() {
         guard isOpen else { return }
         isOpen = false
@@ -125,11 +140,29 @@ struct LCDState: Equatable {
     var paused = false
     var mapping: [String: ButtonAction] = [:]
     var popup: LCDPopup?
+    var brightness = 100
+    var puckLight = true
+    var menuOpen = false        // on-device quick settings (LCD menu key)
+    var menuIndex = 0
+}
+
+/// Rows of the on-device quick-settings menu.
+enum LCDMenuItem: Int, CaseIterable {
+    case speed, brightness, puckLight, rotation, panZoom, dominant, pause, macSettings
+    var title: String {
+        ["Speed", "LCD brightness", "Puck light", "Rotation", "Pan & Zoom", "Dominant axis", "Pause driver", "Open settings on Mac"][rawValue]
+    }
+    var icon: String {
+        ["speedometer", "sun.max", "lightbulb", "arrow.triangle.2.circlepath", "move.3d", "scope", "pause.circle", "macbook"][rawValue]
+    }
 }
 
 /// Reads the current macOS appearance (works from a LaunchAgent; "Auto" is reflected too).
 func systemIsDark() -> Bool {
-    UserDefaults(suiteName: UserDefaults.globalDomain)?.string(forKey: "AppleInterfaceStyle") == "Dark"
+    // UserDefaults(suiteName: globalDomain) returns nil, so read the global domain through CFPreferences,
+    // synchronising first so a live light/dark switch is seen immediately.
+    CFPreferencesAppSynchronize(kCFPreferencesAnyApplication)
+    return (CFPreferencesCopyAppValue("AppleInterfaceStyle" as CFString, kCFPreferencesAnyApplication) as? String) == "Dark"
 }
 
 private struct Theme {
@@ -226,10 +259,10 @@ enum LCDScreen {
         let pi = CGRect(x: 6, y: 4, width: 26, height: 26)
         let pib = NSBezierPath(roundedRect: pi, xRadius: 6, yRadius: 6)
         t.panelEdge.setStroke(); pib.lineWidth = 1.2; pib.stroke()
-        symbol(pageIcons[s.page], pi.insetBy(dx: 5, dy: 5), t.text)
+        symbol(s.menuOpen ? "slider.horizontal.3" : pageIcons[s.page], pi.insetBy(dx: 5, dy: 5), t.text)
         t.panelEdge.setFill()
         CGRect(x: 38, y: 6, width: 1, height: 22).fill()
-        text(s.appName, CGPoint(x: 46, y: 8), 15, t.text, weight: .semibold, maxWidth: 160)
+        text(s.menuOpen ? "Quick settings" : s.appName, CGPoint(x: 46, y: 8), 15, t.text, weight: .semibold, maxWidth: 160)
         let badges: [(String, Bool)] = [("arrow.triangle.2.circlepath", s.rotationOn), ("move.3d", s.panZoomOn), ("scope", s.dominant)]
         for (i, b) in badges.enumerated() {
             let r = CGRect(x: CGFloat(lcdW) - 6 - CGFloat(3 - i) * 34 + 2, y: 5, width: 30, height: 24)
@@ -238,6 +271,11 @@ enum LCDScreen {
             symbol(b.0, r.insetBy(dx: 7, dy: 5), .white)
         }
 
+        if s.menuOpen {
+            menu(s, t)
+            if let p = s.popup { popup(p, t) }
+            return
+        }
         switch s.page {
         case 0: cross(s, t, tl: ("1", "1", "6", "6"), tr: ("2", "2", "7", "7"), c: ("5", "5", "10", "10"),
                       bl: ("3", "3", "8", "8"), br: ("4", "4", "9", "9"))
@@ -247,11 +285,15 @@ enum LCDScreen {
         }
 
         // footer: long-press legend, page position
-        if s.page < 2 {
+        if s.menuOpen {
+            text("▲▼ select   OK toggle   ◀▶ adjust   BACK close", CGPoint(x: 8, y: CGFloat(lcdH) - 20), 10.5, t.dim)
+        } else if s.page < 2 {
             symbol("timer", CGRect(x: 8, y: CGFloat(lcdH) - 19, width: 12, height: 12), t.accent)
             text("long press", CGPoint(x: 24, y: CGFloat(lcdH) - 20), 10.5, t.accent)
         }
-        text("◀  \(s.page + 1)/\(pages.count)  ▶", CGPoint(x: CGFloat(lcdW) - 60, y: CGFloat(lcdH) - 20), 10.5, t.dim)
+        if !s.menuOpen {
+            text("◀  \(s.page + 1)/\(pages.count)  ▶", CGPoint(x: CGFloat(lcdW) - 60, y: CGFloat(lcdH) - 20), 10.5, t.dim)
+        }
 
         if let p = s.popup { popup(p, t) }
     }
@@ -312,6 +354,35 @@ enum LCDScreen {
             t.off.setFill()
             NSBezierPath(roundedRect: CGRect(x: 6, y: 40, width: 308, height: 26), xRadius: 6, yRadius: 6).fill()
             text("DRIVER PAUSED", CGPoint(x: 160, y: 44), 14, .white, weight: .bold, center: true)
+        }
+    }
+
+    private static func menu(_ s: LCDState, _ t: Theme) {
+        for item in LCDMenuItem.allCases {
+            let y = 37 + CGFloat(item.rawValue) * 22
+            let r = CGRect(x: 6, y: y, width: 308, height: 20)
+            let sel = item.rawValue == s.menuIndex
+            let path = NSBezierPath(roundedRect: r, xRadius: 6, yRadius: 6)
+            (sel ? t.accent : t.panel).setFill(); path.fill()
+            if !sel { t.panelEdge.setStroke(); path.lineWidth = 1; path.stroke() }
+            let fg = sel ? NSColor.white : t.text
+            symbol(item.icon, CGRect(x: 14, y: y + 3, width: 15, height: 14), fg)
+            text(item.title, CGPoint(x: 40, y: y + 2), 12.5, fg, weight: sel ? .semibold : .regular)
+            let value: String
+            switch item {
+            case .speed: value = String(format: "◀ %.2f× ▶", s.speed)
+            case .brightness: value = "◀ \(s.brightness)% ▶"
+            case .puckLight: value = s.puckLight ? "ON" : "OFF"
+            case .rotation: value = s.rotationOn ? "ON" : "OFF"
+            case .panZoom: value = s.panZoomOn ? "ON" : "OFF"
+            case .dominant: value = s.dominant ? "ON" : "OFF"
+            case .pause: value = s.paused ? "PAUSED" : "OFF"
+            case .macSettings: value = "OK"
+            }
+            let flag: Bool? = item == .rotation ? s.rotationOn : item == .panZoom ? s.panZoomOn : item == .dominant ? s.dominant
+                : item == .puckLight ? s.puckLight : nil
+            let on = flag == true, off = flag == false
+            text(value, CGPoint(x: 268, y: y + 2), 12, sel ? .white : on ? t.on : off ? t.off : t.dim, weight: .bold, center: true)
         }
     }
 

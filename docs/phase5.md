@@ -105,3 +105,8 @@ No initialisation is sent.
   light/dark** (`AppleInterfaceStyle`, live via `AppleInterfaceThemeChangedNotification`). **Centre pop-up for 1.2 s** on every
   mapped button press (keystroke, speed with the new value, toggles with the new state, Settings) and on ▲/▼. Previews:
   `docs/img/lcd-{dark,light}-page*.png`, `lcd-popup.png`.
+- 2026-12-02 20:17: **dark-mode fix** (`UserDefaults(suiteName: globalDomain)` returns nil, so the LCD was always light;
+  now CFPreferences with a sync); **LCD menu key → on-device "Quick settings"** (▲▼ select, OK toggle, ◀▶ adjust, Back/Menu
+  close): speed, **LCD brightness** (vendor 0x0a as observed, first byte = 0…100 %; also a slider in the settings app),
+  **Puck light** (HID output report 4 bit, `04 00`/`04 01`; re-sent every ~6 s like 3DxWare; also a switch in the app),
+  rotation, pan & zoom, dominant, pause, open settings on Mac. Home now toggles Status ↔ first page.

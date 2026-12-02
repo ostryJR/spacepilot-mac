@@ -50,6 +50,7 @@ final class Daemon {
     var lcdState = LCDState()
     private var lcdLastSent: LCDState?
     private var lcdPrevPage = 0
+    var lcdAppliedBrightness = -1
     var saveWork: DispatchWorkItem?
     let debug: Bool
     var lastPrint = Date.distantPast
@@ -70,6 +71,9 @@ final class Daemon {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
                 guard let self else { return }
                 log(self.lcd.open())
+                self.lcd.setBrightness(self.config.lcdBrightness)
+                self.device.setPuckLight(self.config.puckLight)
+                self.lcdAppliedBrightness = self.config.lcdBrightness
                 self.redrawLCD(force: true)
             }
         }
@@ -101,7 +105,13 @@ final class Daemon {
         // status.json for the settings app: written on changes and as a 2 s heartbeat
         let hb = DispatchSource.makeTimerSource(queue: .main)
         hb.schedule(deadline: .now() + 1, repeating: 2, leeway: .milliseconds(200))
-        hb.setEventHandler { [weak self] in self?.writeStatus() }
+        var beats = 0
+        hb.setEventHandler { [weak self] in
+            guard let self else { return }
+            self.writeStatus()
+            beats += 1
+            if beats % 3 == 0 { self.device.setPuckLight(self.config.puckLight) }   // ~every 6 s, as 3DxWare repeats it
+        }
         hb.resume()
         heartbeat = hb
     }
@@ -133,6 +143,12 @@ final class Daemon {
         lcdState.dominant = config.dominant
         lcdState.paused = config.paused
         lcdState.mapping = config.mapping(for: ipc.frontBundleID)
+        lcdState.brightness = config.lcdBrightness
+        lcdState.puckLight = config.puckLight
+        if config.lcdBrightness != lcdAppliedBrightness {       // from the settings app, the menu, or a config edit
+            lcdAppliedBrightness = config.lcdBrightness
+            lcd.setBrightness(config.lcdBrightness)
+        }
         guard force || lcdState != lcdLastSent else { return }
         lcdLastSent = lcdState
         lcd.send(LCDScreen.frame(lcdState))
@@ -165,6 +181,8 @@ final class Daemon {
 
     func handleLCDKey(_ k: LCDKey) {
         log("LCD key \(k.rawValue)")
+        if lcdState.dark && k != .light { lcdState.dark = false; redrawLCD(); return }   // first key just wakes the screen
+        if lcdState.menuOpen { handleMenuKey(k); redrawLCD(); return }
         let n = LCDScreen.pages.count
         func go(_ p: Int) { lcdPrevPage = lcdState.page; lcdState.page = p }
         switch k {
@@ -172,15 +190,56 @@ final class Daemon {
         case .right: go((lcdState.page + 1) % n)
         case .up: _ = driverFunction("speedUp"); showPopup(for: .fn("speedUp"))
         case .down: _ = driverFunction("speedDown"); showPopup(for: .fn("speedDown"))
-        case .home: go(0)
+        case .home: go(lcdState.page == 2 ? 0 : 2)          // toggles between Status and the first page
         case .back: go(lcdPrevPage)
-        case .menu: log(openSettingsApp())
+        case .menu: lcdState.menuOpen = true; lcdState.menuIndex = 0   // on-device quick settings
         case .light: lcdState.dark.toggle()
         case .ok: break
         }
-        if lcdState.dark && k != .light { lcdState.dark = false }   // any other key wakes the screen
         redrawLCD()
     }
+
+    /// On-device quick settings: ▲▼ select, OK toggle/activate, ◀▶ speed, Back / LCD menu close, Home → Status.
+    func handleMenuKey(_ k: LCDKey) {
+        let items = LCDMenuItem.allCases
+        let item = items[lcdState.menuIndex]
+        switch k {
+        case .up: lcdState.menuIndex = (lcdState.menuIndex + items.count - 1) % items.count
+        case .down: lcdState.menuIndex = (lcdState.menuIndex + 1) % items.count
+        case .left where item == .speed: _ = driverFunction("speedDown")
+        case .right where item == .speed: _ = driverFunction("speedUp")
+        case .left where item == .brightness, .right where item == .brightness:
+            config.lcdBrightness = max(0, min(100, config.lcdBrightness + (k == .right ? 10 : -10)))
+            log("LCD brightness \(config.lcdBrightness)%; config \(config.save(configPath))")
+            writeStatus()
+        case .ok:
+            switch item {
+            case .speed: _ = driverFunction("speedReset")
+            case .puckLight:
+                config.puckLight.toggle()
+                device.setPuckLight(config.puckLight)
+                log("puck light \(config.puckLight ? "on" : "off"); config \(config.save(configPath))")
+                writeStatus()
+            case .brightness:
+                config.lcdBrightness = config.lcdBrightness > 0 ? 0 : 100
+                log("LCD brightness \(config.lcdBrightness)%; config \(config.save(configPath))")
+                writeStatus()
+            case .rotation: _ = driverFunction("toggleRotation")
+            case .panZoom: _ = driverFunction("toggleTranslation")
+            case .dominant: _ = driverFunction("toggleDominant")
+            case .pause:
+                config.paused.toggle()
+                log("config \(config.save(configPath))")
+                writeStatus()
+            case .macSettings: log(openSettingsApp()); lcdState.menuOpen = false
+            }
+        case .back, .menu: lcdState.menuOpen = false
+        case .home: lcdState.menuOpen = false; lcdPrevPage = lcdState.page; lcdState.page = 2
+        case .light: lcdState.dark = true
+        default: break
+        }
+    }
+
 
     func handle(_ id: UInt32, _ bytes: [UInt8]) {
         guard let ev = parser.feed(id: id, bytes: bytes) else { return }
@@ -259,6 +318,7 @@ final class Daemon {
         let (c, msg) = Config.load(configPath)
         config = c
         log("config: \(msg)")
+        device.setPuckLight(config.puckLight)
         writeStatus()
     }
 }
@@ -458,6 +518,11 @@ case "lcd-preview":   // render the LCD pages to PNG with a sample state, in bot
     st.darkTheme = true; st.page = 1
     st.popup = LCDPopup(icon: "scope", title: "Dominant on")
     try? LCDScreen.png(st)?.write(to: URL(fileURLWithPath: "\(dir)/lcd-popup.png"))
+    st.popup = nil; st.menuOpen = true; st.menuIndex = 3
+    for theme in [true, false] {
+        st.darkTheme = theme
+        try? LCDScreen.png(st)?.write(to: URL(fileURLWithPath: "\(dir)/lcd-\(theme ? "dark" : "light")-menu.png"))
+    }
     print("wrote previews to \(dir)")
 case "print-config": print(Config.load(configPath).0.json())
 default:

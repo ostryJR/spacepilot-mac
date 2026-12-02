@@ -18,6 +18,7 @@ final class SpaceDevice {
     private let seize: Bool
     private var retryTimer: Timer?
     private(set) var connected = 0
+    private var hidDevice: IOHIDDevice?   // for output reports (puck LED ring)
 
     init(seize: Bool) {
         self.seize = seize
@@ -32,12 +33,14 @@ final class SpaceDevice {
         IOHIDManagerRegisterDeviceMatchingCallback(manager, { ctx, _, _, dev in
             let me = Unmanaged<SpaceDevice>.fromOpaque(ctx!).takeUnretainedValue()
             me.connected += 1
+            me.hidDevice = dev
             let v = (IOHIDDeviceGetProperty(dev, kIOHIDVersionNumberKey as CFString) as? NSNumber)?.intValue ?? 0
             me.onAttach?(String(format: "046d:c629 bcdDevice %x.%02x", v >> 8, v & 0xff))
         }, ctx)
         IOHIDManagerRegisterDeviceRemovalCallback(manager, { ctx, _, _, _ in
             let me = Unmanaged<SpaceDevice>.fromOpaque(ctx!).takeUnretainedValue()
             me.connected = max(0, me.connected - 1)
+            if me.connected == 0 { me.hidDevice = nil }
             me.onDetach?()
         }, ctx)
         IOHIDManagerRegisterInputReportWithTimeStampCallback(manager, { ctx, _, _, _, id, report, len, _ in
@@ -59,6 +62,15 @@ final class SpaceDevice {
             log("retrying open: \(self.open())")
         }
         return "open failed \(String(format: "0x%08x", UInt32(bitPattern: r)))\(explain(r)); retrying in 5 s"
+    }
+
+    /// Blue LED ring under the puck: HID output report 4 (LED page "Generic Indicator", 1 bit).
+    /// 3DxWare on Windows sends `04 01` every 5 s; `04 00` clears the bit.
+    @discardableResult
+    func setPuckLight(_ on: Bool) -> IOReturn {
+        guard let d = hidDevice else { return kIOReturnNotOpen }
+        var r: [UInt8] = [0x04, on ? 1 : 0]
+        return IOHIDDeviceSetReport(d, kIOHIDReportTypeOutput, 0x04, &r, 2)
     }
 
     private func explain(_ r: IOReturn) -> String {

@@ -282,6 +282,14 @@ struct GeneralTab: View {
                         Text("120 Hz").tag(120.0)
                     }.labelsHidden()
                 } label: { Label("Update rate", systemImage: "waveform.path") }
+                LabeledContent {
+                    Image(systemName: "sun.min").foregroundStyle(.secondary)
+                    Slider(value: Binding(get: { Double(store.config.lcdBrightness) }, set: { v in store.update { $0.lcdBrightness = Int(v) } }),
+                           in: 0...100, step: 5)
+                    Image(systemName: "sun.max").foregroundStyle(.secondary)
+                    Text("\(store.config.lcdBrightness)%").monospacedDigit().frame(width: 40)
+                } label: { Label("LCD brightness", systemImage: "sun.max") }
+                Toggle(isOn: store.binding(\.puckLight)) { Label("Puck light (blue ring)", systemImage: "lightbulb") }
                 Toggle(isOn: Binding(get: { !store.config.lockRotation }, set: { v in store.update { $0.lockRotation = !v } })) { Label("Rotation enabled", systemImage: "arrow.triangle.2.circlepath") }
                 Toggle(isOn: Binding(get: { !store.config.lockTranslation }, set: { v in store.update { $0.lockTranslation = !v } })) { Label("Pan / Zoom enabled", systemImage: "move.3d") }
                 Toggle(isOn: store.binding(\.dominant)) { Label("Dominant axis only", systemImage: "scope") }
