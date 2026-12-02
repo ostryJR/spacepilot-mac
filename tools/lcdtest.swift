@@ -33,7 +33,10 @@ func opt(_ n: String) -> String? {
 }
 let listen = Double(opt("--listen") ?? "0") ?? 0
 let watchHID = args.contains("--hid")
-args.removeAll { $0 == "--hid" }
+// --init: replay exactly what the Windows driver was observed to send (captures/windows-lcdkeys-20261202.pcapng):
+// vendor OUT req 0x0a to IF0 with 64 00 00 00 00 00 00 00 f4, HID feature 0x13 = 1a, HID output 4 = 01 every 5 s.
+let doInit = args.contains("--init")
+args.removeAll { $0 == "--hid" || $0 == "--init" }
 let mode = args.first ?? "bars"
 
 // MARK: - image → RGB565 column-major
@@ -164,13 +167,36 @@ do {
                 }
             } catch { print("EP 0x81 enqueue failed: \(error)") }
         }
+        if doInit {
+            let req = IOUSBDeviceRequest(bmRequestType: 0x41, bRequest: 0x0a, wValue: 0, wIndex: 0, wLength: 9)
+            let payload: [UInt8] = [0x64, 0, 0, 0, 0, 0, 0, 0, 0xf4]
+            let d = NSMutableData(bytes: payload, length: payload.count)
+            var n: UInt = 0
+            do {
+                try iface.__send(req, data: d, bytesTransferred: &n, completionTimeout: 2)
+                print("init: vendor req 0x0a (brightness 0x64) OK, \(n) bytes")
+            } catch { print("init: vendor req 0x0a failed: \(error)") }
+        }
         queue.sync { arm() }
         if watchHID { startHIDWatch(start) }
+        var nextKeepAlive = Date()
         let end = Date().addingTimeInterval(listen)
         var nextBeat = Date().addingTimeInterval(10)
         while Date() < end {
             RunLoop.main.run(until: min(end, Date().addingTimeInterval(0.1)))
-            if watchHID { pollFeatures(start) }
+            if watchHID && !doInit { pollFeatures(start) }
+            if doInit, watchHID, let dev = hidDevice, Date() >= nextKeepAlive {
+                if lastFeature[0x13] == nil {   // once: feature 0x13 = 1a
+                    var f: [UInt8] = [0x13, 0x1a]
+                    let r = IOHIDDeviceSetReport(dev, kIOHIDReportTypeFeature, 0x13, &f, 2)
+                    print(String(format: "init: feature 0x13 = 1a → 0x%08x", UInt32(bitPattern: r)))
+                    lastFeature[0x13] = f
+                }
+                var o: [UInt8] = [0x04, 0x01]
+                let r = IOHIDDeviceSetReport(dev, kIOHIDReportTypeOutput, 0x04, &o, 2)
+                print(String(format: "%6.2f s  keep-alive: output 4 = 01 → 0x%08x", Date().timeIntervalSince(start), UInt32(bitPattern: r)))
+                nextKeepAlive = Date().addingTimeInterval(5)
+            }
             if Date() >= nextBeat {
                 print(String(format: "%6.2f s  …still listening (EP 0x81 completed reads: %d)", Date().timeIntervalSince(start), reads))
                 nextBeat = Date().addingTimeInterval(10)

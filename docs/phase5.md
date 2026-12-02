@@ -57,3 +57,12 @@ which looks like calibration or sensor data.
   (they could change device state). Next for the keys: **black-box USB capture of the official driver** (PLAN.md §5, Phase 5
   step 1): Wireshark + USBPcap on Windows with 3DxWare, or usbmon on Linux. Then replicate only what's observed.
 - LCD **output** doesn't depend on this, so Gate 5 (our own screen content) can go ahead.
+
+## Windows capture decoded (2026-12-02, `captures/windows-lcdkeys-20261202.pcapng`, 3DxWare on Windows)
+
+- LCD keys report on **EP 0x81, 2 bytes** (press, then `00 00` on release). Presses in the order up, down, left, right, OK,
+  Home, Back, LCD light, LCD menu: `80 00`, `40 00`, `20 00`, `10 00`, `08 00`, `04 00`, `02 00`, `00 02`, `01 00`.
+- What the driver sends: **vendor OUT req 0x0a** to IF0 (bmRequestType 0x41) with `64 00 00 00 00 00 00 00 f4` (G19:
+  brightness = 0x64 = 100 %); HID **feature 0x13 = 1a** once; HID **output 4 = 01 every 5 s** (keep-alive).
+- `lcdtest --init` replays exactly that. Run with the agent stopped (`launchctl bootout`), then
+  `build/lcdtest text --listen 120 --hid --init`, press the LCD keys, and restart the agent. **Not tested on the Mac yet.**
