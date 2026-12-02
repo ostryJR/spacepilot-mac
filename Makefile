@@ -58,12 +58,17 @@ AGENT_PLIST := $(HOME)/Library/LaunchAgents/$(AGENT_LABEL).plist
 AGENT_DIR   := $(HOME)/Library/Application Support/spp/bin
 AGENT_BIN   := $(AGENT_DIR)/spp-daemon
 AGENT_LOG   := $(HOME)/Library/Logs/spp-daemon.log
+# Local self-signed code-signing identity in the login keychain (created 2026-12-02). A stable identity keeps the
+# daemon's Accessibility permission across rebuilds; ad-hoc signatures change with every build.
+SIGN_ID     := spacepilot-mac local signing
 
 install-agent: $(BUILD)/spp-daemon
 	-launchctl bootout gui/$$(id -u)/$(AGENT_LABEL) 2>/dev/null
 	mkdir -p "$(AGENT_DIR)" "$(HOME)/Library/LaunchAgents"
 	cp $(BUILD)/spp-daemon "$(AGENT_BIN)"
-	codesign --force --sign - "$(AGENT_BIN)"
+	@if security find-identity -p codesigning 2>/dev/null | grep -q "$(SIGN_ID)"; then \
+	  codesign --force --sign "$(SIGN_ID)" --identifier $(AGENT_LABEL) "$(AGENT_BIN)" && echo "signed with $(SIGN_ID) (Accessibility permission survives updates)"; \
+	else codesign --force --sign - "$(AGENT_BIN)" && echo "signed ad-hoc (no '$(SIGN_ID)' identity: Accessibility must be re-granted after updates)"; fi
 	sed -e 's|@BIN@|$(AGENT_BIN)|' -e 's|@LOG@|$(AGENT_LOG)|' daemon/$(AGENT_LABEL).plist.in > "$(AGENT_PLIST)"
 	launchctl bootstrap gui/$$(id -u) "$(AGENT_PLIST)"
 	@sleep 1; launchctl print gui/$$(id -u)/$(AGENT_LABEL) | grep -E "state|pid" | head -3; tail -3 "$(AGENT_LOG)"
