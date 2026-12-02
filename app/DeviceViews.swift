@@ -304,10 +304,24 @@ struct CalloutCross: View {
                 // labels inside the block
                 for (i, key) in keys.enumerated() {
                     let p = CGPoint(x: 1 + anchors[i].x * d, y: y0 + anchors[i].y * d)
+                    let blue = Color(red: 0.25, green: 0.6, blue: 1)    // long-press label, printed in blue on the device
+                    let subFont = Font.system(size: 8, weight: .bold, design: .rounded)
                     if let sym = key.symbol {
                         ctx.draw(Text(Image(systemName: sym)).font(.system(size: 11, weight: .semibold)), at: p)
+                        if let sub = key.sub {
+                            ctx.draw(Text(sub).font(.system(size: 9, weight: .bold)).foregroundColor(blue), at: CGPoint(x: p.x + 8, y: p.y + 7))
+                        }
+                    } else if i == 2, let sub = key.sub {           // centre key: long-press label stacked underneath
+                        let size: CGFloat = key.label.count > 2 ? 8.5 : 12
+                        ctx.draw(Text(key.label).font(.system(size: size, weight: .bold, design: .rounded)), at: CGPoint(x: p.x, y: p.y - 4))
+                        ctx.draw(Text(sub).font(key.label.count > 2 ? .system(size: 8.5, weight: .bold, design: .rounded) : subFont)
+                                    .foregroundColor(blue), at: CGPoint(x: p.x + (key.label.count > 2 ? 0 : 6), y: p.y + 7))
                     } else {
                         ctx.draw(Text(key.label).font(.system(size: key.label.count > 2 ? 8.5 : 12, weight: .bold, design: .rounded)), at: p)
+                        if let sub = key.sub {                       // subscript, bottom-right of the label
+                            ctx.draw(Text(sub).font(subFont).foregroundColor(blue),
+                                     at: CGPoint(x: p.x + 6 + CGFloat(sub.count - 1) * 2.5, y: p.y + 6))
+                        }
                     }
                 }
                 // leader lines: from each key to its text line; the outer two route around the block
@@ -316,9 +330,10 @@ struct CalloutCross: View {
                     let rowY = rowH * (CGFloat(i) + 0.5) + (height - rowH * 5) / 2
                     let end = CGPoint(x: textX - 6, y: rowY)
                     var path = Path()
-                    path.move(to: CGPoint(x: k.x + (i == 2 ? 10 : 6), y: k.y))
+                    let side: CGFloat = i == 2 ? 10 : (keys[i].sub == nil ? 6 : 14)   // clear of the blue subscript
+                    path.move(to: CGPoint(x: k.x + side, y: k.y))
                     let origin = i == 0 ? CGPoint(x: k.x, y: k.y - 7) : i == 4 ? CGPoint(x: k.x, y: k.y + 7)
-                        : CGPoint(x: k.x + (i == 2 ? 10 : 6), y: k.y)
+                        : CGPoint(x: k.x + side, y: k.y)
                     ctx.fill(Path(ellipseIn: CGRect(x: origin.x - 1.8, y: origin.y - 1.8, width: 3.6, height: 3.6)), with: .color(.secondary))
                     switch i {
                     case 0:   // top-left: up over the block, then right
