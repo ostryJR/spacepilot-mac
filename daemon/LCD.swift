@@ -360,7 +360,7 @@ enum LCDScreen {
         let bar = CGRect(x: 16, y: 86, width: 288, height: 12)
         t.panelEdge.setFill(); NSBezierPath(roundedRect: bar, xRadius: 6, yRadius: 6).fill()
         t.accent.setFill()
-        NSBezierPath(roundedRect: CGRect(x: bar.minX, y: bar.minY, width: max(12, min(bar.width, bar.width * s.speed / 2)), height: bar.height),
+        NSBezierPath(roundedRect: CGRect(x: bar.minX, y: bar.minY, width: max(12, min(bar.width, bar.width * s.speed / Config.maxSpeed)), height: bar.height),
                      xRadius: 6, yRadius: 6).fill()
         let rows: [(String, String, Bool)] = [("arrow.triangle.2.circlepath", "Rotation", s.rotationOn),
                                               ("move.3d", "Pan & Zoom", s.panZoomOn), ("scope", "Dominant axis", s.dominant)]

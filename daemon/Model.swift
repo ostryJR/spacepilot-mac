@@ -88,8 +88,9 @@ struct AppProfile: Codable, Equatable {
 struct Config: Codable, Equatable {
     /// Defaults for every app. Keys are button names (`buttonNames`). Views and 1–10 have no default
     /// keystroke because Fusion has no fixed shortcuts for them; assign your own.
-    /// Highest speed the +/− keys and the sliders reach (finer slider than the old 5×).
-    static let maxSpeed = 1.5
+    /// Speed range of the sliders and the +/− keys (narrow, so the slider gives fine control), and the
+    /// value "Speed reset" returns to.
+    static let minSpeed = 0.02, maxSpeed = 0.6, defaultSpeed = 0.3
 
     static let defaultButtons: [String: ButtonAction] = [
         "Esc": .key("escape"), "Ctrl": .key("control"), "Alt": .key("option"), "Shift": .key("shift"),
@@ -180,7 +181,7 @@ struct Config: Codable, Equatable {
         } catch { return "save failed: \(error)" }
     }
 
-    var speed = 1.0                                          // global multiplier
+    var speed = Config.defaultSpeed                          // global multiplier
     var deadzone = 15                                        // raw counts (of ±500), per axis
     var scale = [Double](repeating: 1, count: 6)             // per axis: tx ty tz rx ry rz
     var invert = [Bool](repeating: false, count: 6)          // per axis
@@ -220,7 +221,7 @@ struct Config: Codable, Equatable {
         if scale.count != 6 { scale = def.scale }
         if invert.count != 6 { invert = def.invert }
         deadzone = max(0, min(400, deadzone))
-        speed = max(0.05, min(Config.maxSpeed, speed))
+        speed = max(Config.minSpeed, min(Config.maxSpeed, speed))
     }
 
     static var defaultPath: String {

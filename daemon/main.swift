@@ -428,8 +428,8 @@ final class Daemon {
             redrawLCD()
             log("profile → \(config.profileTitle(k))")
         case "speedUp": config.speed = min(Config.maxSpeed, (config.speed * 1.25 * 100).rounded() / 100)
-        case "speedDown": config.speed = max(0.05, (config.speed / 1.25 * 100).rounded() / 100)
-        case "speedReset": config.speed = 1
+        case "speedDown": config.speed = max(Config.minSpeed, (config.speed / 1.25 * 100).rounded() / 100)
+        case "speedReset": config.speed = Config.defaultSpeed
         case "toggleRotation": config.lockRotation.toggle()
         case "toggleTranslation": config.lockTranslation.toggle()
         case "toggleDominant": config.dominant.toggle()
@@ -604,6 +604,7 @@ func selftest() -> Bool {
     check("button names: +/−", buttonList(1 << 29 | 1 << 30) == "+" + "+" + "−")
 
     var c = Config()
+    c.speed = 1          // the motion maths below is checked at 1×
     c.deadzone = 20
     check("deadzone zeroes small values", process(Frame(axes: [20, -19, 0, 0, 0, 0]), c).axes == [0, 0, 0, 0, 0, 0])
     check("deadzone rescales: 500 stays 500", process(Frame(axes: [500, 0, 0, 0, 0, -500]), c).axes == [500, 0, 0, 0, 0, -500])
@@ -612,16 +613,18 @@ func selftest() -> Bool {
     c.speed = 0.5
     check("invert + scale + speed", process(Frame(axes: [0, 260, 0, 260, 0, 0]), c).axes == [0, -125, 0, 250, 0, 0])
     c = Config()
+    c.speed = 1
     c.deadzone = 0
     c.dominant = true
     check("dominant keeps only the largest axis", process(Frame(axes: [100, -300, 50, 0, 200, 0]), c).axes == [0, -300, 0, 0, 0, 0])
     c = Config()
+    c.speed = 1
     c.deadzone = 0
     c.lockRotation = true
     check("rotation lock", process(Frame(axes: [1, 2, 3, 4, 5, 6]), c).axes == [1, 2, 3, 0, 0, 0])
-    let json = #"{"speed": 1.2, "invert": [true]}"#
+    let json = #"{"speed": 0.45, "invert": [true]}"#
     let decoded = try? JSONDecoder().decode(Config.self, from: Data(json.utf8))
-    check("config: partial JSON keeps defaults, bad array ignored", decoded?.speed == 1.2 && decoded?.invert == Config().invert)
+    check("config: partial JSON keeps defaults, bad array ignored", decoded?.speed == 0.45 && decoded?.invert == Config().invert)
     let saverCfg = try? JSONDecoder().decode(Config.self, from: Data(#"{"lcdScreenSaver": 10}"#.utf8))
     check("config: screen saver defaults to 5 min, decodes, clamps",
           Config().lcdScreenSaver == 5 && decoded?.lcdScreenSaver == 5 && saverCfg?.lcdScreenSaver == 10
