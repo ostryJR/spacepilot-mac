@@ -131,8 +131,10 @@ final class Daemon {
 
     // MARK: LCD screen saver
 
-    /// The puck's blue ring: on when enabled in the settings, but off while the LCD is off for being idle.
-    var puckLightWanted: Bool { config.puckLight && !lcdState.saver }
+    /// The puck's blue ring: on when enabled in the settings, but off whenever the LCD is off
+    /// (idle turn-off, or switched off with the LCD light key).
+    var puckLightWanted: Bool { config.puckLight && !lcdState.saver && !lcdState.dark }
+    private var puckLightApplied: Bool?
 
     /// Any puck motion, device button or LCD key: ends the screen saver.
     func activity() {
@@ -179,6 +181,10 @@ final class Daemon {
     /// Sends a new LCD frame if anything shown has changed (or when forced).
     func redrawLCD(force: Bool = false) {
         guard lcd.isOpen else { return }
+        if puckLightWanted != puckLightApplied {                 // LCD went off/on (key, idle) or the setting changed
+            puckLightApplied = puckLightWanted
+            device.setPuckLight(puckLightWanted)
+        }
         lcdState.speed = config.speed
         lcdState.rotationOn = !config.lockRotation
         lcdState.panZoomOn = !config.lockTranslation
