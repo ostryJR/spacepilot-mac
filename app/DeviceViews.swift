@@ -206,6 +206,43 @@ struct ProfileBar: View {
     }
 }
 
+/// The 90° roll key's icon, as printed on the device: a square, a white −90° (counter-clockwise) arrow round its
+/// top-left corner, and the same arrow mirrored (across the other diagonal) in blue round the bottom-right corner.
+func drawRollIcon(_ ctx: GraphicsContext, at c: CGPoint, scale k: CGFloat = 1, ink: Color, accent: Color) {
+    let r = 9 * k, sq = 4.5 * k
+    ctx.stroke(Path(roundedRect: CGRect(x: c.x - sq, y: c.y - sq, width: 2 * sq, height: 2 * sq), cornerRadius: 1.2 * k),
+               with: .color(ink), lineWidth: 1.4 * k)
+    // white arrow, relative to the centre: from the top round the top-left corner to the left, head pointing down
+    func arrow(_ m: @escaping (CGPoint) -> CGPoint, _ color: Color) {
+        let pt = { (x: CGFloat, y: CGFloat) in m(CGPoint(x: x, y: y)) }
+        var arc = Path()
+        let a = pt(1.5 * k, -r), b = pt(-r, 0), ctl = pt(-r, -r)
+        arc.move(to: CGPoint(x: c.x + a.x, y: c.y + a.y))
+        arc.addQuadCurve(to: CGPoint(x: c.x + b.x, y: c.y + b.y - 0), control: CGPoint(x: c.x + ctl.x, y: c.y + ctl.y))
+        ctx.stroke(arc, with: .color(color), lineWidth: 1.4 * k)
+        var head = Path()
+        for (i, q) in [pt(-r, 3 * k), pt(-r - 2.8 * k, -1.5 * k), pt(-r + 2.8 * k, -1.5 * k)].enumerated() {
+            let v = CGPoint(x: c.x + q.x, y: c.y + q.y)
+            if i == 0 { head.move(to: v) } else { head.addLine(to: v) }
+        }
+        head.closeSubpath()
+        ctx.fill(head, with: .color(color))
+    }
+    arrow({ $0 }, ink)
+    arrow({ CGPoint(x: -$0.y, y: -$0.x) }, accent)   // mirror across the top-right ↔ bottom-left diagonal
+}
+
+struct RollIcon: View {
+    var size: CGFloat = 26
+    var body: some View {
+        Canvas { ctx, sz in
+            drawRollIcon(ctx, at: CGPoint(x: sz.width / 2, y: sz.height / 2), scale: sz.width / 26,
+                         ink: .white, accent: Color(red: 0.25, green: 0.6, blue: 1))
+        }
+        .frame(width: size, height: size)
+    }
+}
+
 /// The panel look shared by all tabs (like a grouped Form section).
 struct Panel: ViewModifier {
     var padding: CGFloat = 12
@@ -301,48 +338,42 @@ struct CalloutCross: View {
                 ctx.stroke(div, with: ink, lineWidth: 1.1)
                 ctx.stroke(Path(roundedRect: CGRect(x: c.x - half, y: c.y - half, width: 2 * half, height: 2 * half), cornerRadius: 6),
                            with: ink, lineWidth: 1.3)
-                // labels inside the block
+                // labels inside the block: label + blue long-press subscript as one text, centred in each key
+                let blue = Color(red: 0.25, green: 0.6, blue: 1)    // long-press label, printed in blue on the device
                 for (i, key) in keys.enumerated() {
                     let p = CGPoint(x: 1 + anchors[i].x * d, y: y0 + anchors[i].y * d)
-                    let blue = Color(red: 0.25, green: 0.6, blue: 1)    // long-press label, printed in blue on the device
-                    let subFont = Font.system(size: 8, weight: .bold, design: .rounded)
-                    if let sym = key.symbol {
-                        ctx.draw(Text(Image(systemName: sym)).font(.system(size: 11, weight: .semibold)), at: p)
-                        if let sub = key.sub {
-                            ctx.draw(Text(sub).font(.system(size: 9, weight: .bold)).foregroundColor(blue), at: CGPoint(x: p.x + 8, y: p.y + 7))
-                        }
-                    } else if i == 2, let sub = key.sub {           // centre key: long-press label stacked underneath
-                        let size: CGFloat = key.label.count > 2 ? 8.5 : 12
-                        ctx.draw(Text(key.label).font(.system(size: size, weight: .bold, design: .rounded)), at: CGPoint(x: p.x, y: p.y - 4))
-                        ctx.draw(Text(sub).font(key.label.count > 2 ? .system(size: 8.5, weight: .bold, design: .rounded) : subFont)
-                                    .foregroundColor(blue), at: CGPoint(x: p.x + (key.label.count > 2 ? 0 : 6), y: p.y + 7))
+                    if key.id == "roll" {
+                        drawRollIcon(ctx, at: p, ink: .primary, accent: blue)
+                    } else if key.label.count > 2, let sub = key.sub {   // ISO1 over ISO2, as printed on the key
+                        let f = Font.system(size: 8.5, weight: .bold, design: .rounded)
+                        ctx.draw(Text(key.label).font(f), at: CGPoint(x: p.x, y: p.y - 5))
+                        ctx.draw(Text(sub).font(f).foregroundColor(blue), at: CGPoint(x: p.x, y: p.y + 6))
                     } else {
-                        ctx.draw(Text(key.label).font(.system(size: key.label.count > 2 ? 8.5 : 12, weight: .bold, design: .rounded)), at: p)
-                        if let sub = key.sub {                       // subscript, bottom-right of the label
-                            ctx.draw(Text(sub).font(subFont).foregroundColor(blue),
-                                     at: CGPoint(x: p.x + 6 + CGFloat(sub.count - 1) * 2.5, y: p.y + 6))
+                        var t = Text(key.label).font(.system(size: 12, weight: .bold, design: .rounded))
+                        if let sub = key.sub {
+                            t = t + Text(sub).font(.system(size: 8, weight: .bold, design: .rounded)).foregroundColor(blue).baselineOffset(-3)
                         }
+                        ctx.draw(t, at: p)
                     }
                 }
-                // leader lines: from each key to its text line; the outer two route around the block
+                // leader lines start at the small dot in each key's outer corner (like the dots on the device)
+                let inset: CGFloat = 9
+                let starts: [CGPoint] = [CGPoint(x: 1 + inset, y: y0 + inset), CGPoint(x: 1 + d - inset, y: y0 + inset),
+                                         CGPoint(x: c.x + half, y: c.y),
+                                         CGPoint(x: 1 + d - inset, y: y0 + d - inset), CGPoint(x: 1 + inset, y: y0 + d - inset)]
                 for i in 0..<5 {
-                    let k = CGPoint(x: 1 + anchors[i].x * d + (i == 2 ? 6 : 0), y: y0 + anchors[i].y * d + (i == 2 ? 0 : 0))
+                    let k = starts[i]
                     let rowY = rowH * (CGFloat(i) + 0.5) + (height - rowH * 5) / 2
                     let end = CGPoint(x: textX - 6, y: rowY)
+                    ctx.fill(Path(ellipseIn: CGRect(x: k.x - 1.8, y: k.y - 1.8, width: 3.6, height: 3.6)), with: .color(.secondary))
                     var path = Path()
-                    let side: CGFloat = i == 2 ? 10 : (keys[i].sub == nil ? 6 : 14)   // clear of the blue subscript
-                    path.move(to: CGPoint(x: k.x + side, y: k.y))
-                    let origin = i == 0 ? CGPoint(x: k.x, y: k.y - 7) : i == 4 ? CGPoint(x: k.x, y: k.y + 7)
-                        : CGPoint(x: k.x + side, y: k.y)
-                    ctx.fill(Path(ellipseIn: CGRect(x: origin.x - 1.8, y: origin.y - 1.8, width: 3.6, height: 3.6)), with: .color(.secondary))
+                    path.move(to: k)
                     switch i {
                     case 0:   // top-left: up over the block, then right
-                        path.move(to: CGPoint(x: k.x, y: k.y - 7))
-                        path.addLine(to: CGPoint(x: k.x + 6, y: y0 - 6))
+                        path.addLine(to: CGPoint(x: k.x, y: y0 - 6))
                         path.addLine(to: CGPoint(x: end.x - 14, y: y0 - 6))
                     case 4:   // bottom-left: down under the block, then right
-                        path.move(to: CGPoint(x: k.x, y: k.y + 7))
-                        path.addLine(to: CGPoint(x: k.x + 6, y: y0 + d + 6))
+                        path.addLine(to: CGPoint(x: k.x, y: y0 + d + 6))
                         path.addLine(to: CGPoint(x: end.x - 14, y: y0 + d + 6))
                     default:
                         path.addLine(to: CGPoint(x: 1 + d + 8, y: k.y))
@@ -472,7 +503,9 @@ struct KeyCap: View {
                 .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Color(white: 0.45), lineWidth: 0.5))
                 .shadow(color: .black.opacity(0.3), radius: 1, y: 1)
             Group {
-                if let s = spec.symbol {
+                if spec.id == "roll" {
+                    RollIcon(size: small ? 18 : 24)
+                } else if let s = spec.symbol {
                     Image(systemName: s).font(.system(size: 13, weight: .semibold))
                 } else {
                     Text(spec.label).font(.system(size: spec.label.count > 2 ? 9 : 14, weight: .semibold, design: .rounded))
@@ -480,7 +513,7 @@ struct KeyCap: View {
             }
             .foregroundStyle(.white)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            if let sub = spec.sub {
+            if let sub = spec.sub, spec.id != "roll" {
                 Text(sub).font(.system(size: 8, weight: .bold, design: .rounded))
                     .foregroundStyle(Color(red: 0.25, green: 0.6, blue: 1)).padding(3)
             }
