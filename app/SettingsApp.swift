@@ -105,7 +105,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func snapshot(to dir: String) {
         let tabs: [(String, AnyView)] = [("general", AnyView(GeneralTab())), ("axes", AnyView(AxesTab())),
-                                          ("buttons", AnyView(ButtonsTab())), ("menu", AnyView(MenuContent()))]
+                                          ("buttons", AnyView(ButtonsTab())), ("about", AnyView(AboutTab())),
+                                          ("menu", AnyView(MenuContent()))]
         for (name, view) in tabs {
             let size = name == "menu" ? NSSize(width: 300, height: 330) : NSSize(width: 900, height: 680)
             let host = NSHostingView(rootView: view.environmentObject(store).padding().frame(width: size.width, height: size.height)
@@ -246,12 +247,59 @@ struct StatusLines: View {
 
 // MARK: - settings window
 
+struct AboutTab: View {
+    private var version: String {
+        let v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?"
+        let b = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "?"
+        return "\(v) (\(b))"
+    }
+
+    var body: some View {
+        VStack(spacing: 14) {
+            Image(systemName: "cube.transparent.fill").font(.system(size: 54)).foregroundStyle(.tint)
+            Text("SpacePilot Settings").font(.title.weight(.semibold))
+            Text("spacepilot-mac · version \(version)").foregroundStyle(.secondary)
+            Text("An open-source, user-space driver that makes the discontinued 3Dconnexion SpacePilot Pro work on Apple Silicon Macs.")
+                .multilineTextAlignment(.center).frame(maxWidth: 460)
+
+            GroupBox {
+                Label {
+                    Text("Unofficial. ").bold()
+                        + Text("Not affiliated with, endorsed by, or supported by 3Dconnexion or Logitech. "
+                               + "3Dconnexion, SpacePilot and 3DxWare are trademarks of their respective owners. Contains no 3Dconnexion code.")
+                } icon: { Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange) }
+                .frame(maxWidth: 460, alignment: .leading)
+                .padding(4)
+            }
+
+            GroupBox("Credits") {
+                VStack(alignment: .leading, spacing: 8) {
+                    Label("Mikolaj Ostrowski", systemImage: "person.fill")
+                    Label { Link("github.com/ostryJR", destination: URL(string: "https://github.com/ostryJR")!) }
+                        icon: { Image(systemName: "chevron.left.forwardslash.chevron.right") }
+                    Label { Link("mikolaj.p.ostrowski@gmail.com", destination: URL(string: "mailto:mikolaj.p.ostrowski@gmail.com")!) }
+                        icon: { Image(systemName: "envelope.fill") }
+                    Label("Created with Claude (Anthropic)", systemImage: "sparkles")
+                }
+                .frame(width: 460, alignment: .leading)
+                .padding(4)
+            }
+
+            Text("Licensed under the GNU General Public License v3.0 or later.").font(.caption).foregroundStyle(.secondary)
+            Spacer()
+        }
+        .padding(.top, 20)
+        .frame(maxWidth: .infinity)
+    }
+}
+
 struct SettingsView: View {
     var body: some View {
         TabView {
             GeneralTab().tabItem { Label("General", systemImage: "gearshape") }
             AxesTab().tabItem { Label("Axes", systemImage: "move.3d") }
             ButtonsTab().tabItem { Label("Buttons", systemImage: "keyboard") }
+            AboutTab().tabItem { Label("About", systemImage: "info.circle") }
         }
         .padding()
     }

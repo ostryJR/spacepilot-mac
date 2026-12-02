@@ -10,7 +10,8 @@ Short running log. Newest entries at the top of each section.
 - **Phase 3: Gate 3 PASSED** (user, 2026-12-01).
 - **Phase 4: Gate 4 PASSED** (user, 2026-12-02): buttons → keystrokes and driver functions, held modifiers via an event tap, steady 60 Hz output, SpacePilot Settings menu bar app. See `docs/phase4.md`.
 - **Phase 5 (LCD): Gate 5 PASSED** (user, 2026-12-02). See `docs/phase5.md`.
-- Still open: Gate 2 reboot + sleep/wake check (deferred by the user). Next: Phase 6 (packaging/release).
+- **Phase 6 (packaging): done** on `feat/phase6-packaging` (2026-12-02): install.sh / uninstall.sh, README, docs/protocol.md, GPL-3.0 licence, About tab with credits. See `docs/phase6.md`.
+- Still open: Gate 2 reboot + sleep/wake check (deferred by the user); a real install/uninstall cycle test.
 
 ## Findings
 

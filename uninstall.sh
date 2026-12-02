@@ -1,0 +1,56 @@
+#!/bin/bash
+# spacepilot-mac uninstaller.
+#
+#   ./uninstall.sh                     remove the daemon, framework and settings app (keeps your settings)
+#   ./uninstall.sh --all               also remove settings (~/Library/Application Support/spp), logs and the signing identity
+#   ./uninstall.sh --dry-run [--all]   show what would happen
+#
+# Only removes what spacepilot-mac installed; never touches 3Dconnexion files. To go back to the official driver, run
+# this, then reinstall 3DxWare from its .dmg.
+set -euo pipefail
+cd "$(dirname "$0")"
+
+DRY=0; ALL=0
+for a in "$@"; do
+  case "$a" in
+    --dry-run) DRY=1 ;;
+    --all) ALL=1 ;;
+    *) echo "usage: ./uninstall.sh [--all] [--dry-run]"; exit 2 ;;
+  esac
+done
+say() { printf '\033[1m==> %s\033[0m\n' "$*"; }
+run() { if [ $DRY = 1 ]; then echo "   [dry-run] $*"; else eval "$@" || true; fi; }
+
+LABEL=io.github.ostryjr.spp-daemon
+FW=/Library/Frameworks/3DconnexionClient.framework
+
+say "Stopping and removing the driver daemon"
+run "launchctl bootout gui/$(id -u)/$LABEL 2>/dev/null"
+run "rm -f \"$HOME/Library/LaunchAgents/$LABEL.plist\" \"$HOME/Library/Application Support/spp/bin/spp-daemon\""
+
+say "Removing SpacePilot Settings"
+run "pkill -f 'SpacePilot Settings.app/Contents/MacOS' 2>/dev/null"
+run "rm -rf \"$HOME/Applications/SpacePilot Settings.app\""
+
+say "Removing the framework (needs your password; only if it is ours)"
+if [ -e "$FW" ]; then
+  if /usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$FW/Resources/Info.plist" 2>/dev/null \
+       | grep -q '^io.github.ostryjr.spacepilot-mac'; then
+    run "sudo rm -rf \"$FW\""
+  else
+    echo "   $FW is not ours (3DxWare?), leaving it alone"
+  fi
+else
+  echo "   not installed"
+fi
+
+if [ $ALL = 1 ]; then
+  say "Removing settings, logs and the signing identity"
+  run "rm -rf \"$HOME/Library/Application Support/spp\""
+  run "rm -f \"$HOME/Library/Logs/spp-daemon.log\" \"$HOME/Library/Logs/spp-framework.log\" \"$HOME/Library/Logs/spp-stub.log\""
+  run "security delete-identity -c 'spacepilot-mac local signing' 2>/dev/null"
+  echo "   also remove spp-daemon from System Settings → Privacy & Security → Accessibility"
+fi
+
+echo
+echo "Done. To use the official driver again, reinstall 3DxWare from its .dmg."

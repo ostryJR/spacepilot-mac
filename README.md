@@ -1,50 +1,112 @@
 # spacepilot-mac
 
-An open-source, user-space driver that makes the discontinued **3Dconnexion SpacePilot Pro** usable on
-Apple Silicon Macs. 3DxWare 10.8 on Apple Silicon handles the device's buttons and LCD but ignores
-puck motion. The goal is to get 6-DoF motion working in Autodesk Fusion (Legacy SpaceMouse mode),
-followed by button mapping, settings and, eventually, our own LCD content.
+An open-source, user-space driver that brings the discontinued **3Dconnexion SpacePilot Pro** back to life on
+**Apple Silicon Macs**. 3Dconnexion's current driver (3DxWare 10.8) still drives its buttons and LCD on Apple Silicon,
+but ignores the puck's motion.
 
-**Status:** Phase 0 (device protocol) and Phase 1 (Fusion loads our framework) done; Phase 2 (daemon) next. See [PLAN.md](PLAN.md) for the full plan
-and [NOTES.md](NOTES.md) for findings and decisions.
+> **Unofficial.** Not affiliated with, endorsed by, or supported by 3Dconnexion or Logitech. 3Dconnexion, SpacePilot and
+> 3DxWare are trademarks of their respective owners. This project contains no 3Dconnexion code, headers or binaries.
+> Everything about the device was learned from open-source projects and black-box observation of our own hardware
+> ([docs/protocol.md](docs/protocol.md)).
 
-> Not affiliated with or endorsed by 3Dconnexion or Logitech. This project contains no 3Dconnexion
-> code, headers or binaries. Everything about the device is learned from open-source projects and
-> black-box observation of our own hardware.
+## What works
 
-## Build
+- **6-DoF navigation in Autodesk Fusion** (SpaceMouse driver = *Legacy*) through a drop-in replacement for
+  `3DconnexionClient.framework`. Motion goes only to the app in front, at a steady 60 Hz.
+- **All 31 button functions**, including the long-press variants (6–10, Bottom/Left/Back, ISO2, roll CCW). Each can send a
+  keystroke (Esc/Ctrl/Alt/Shift are real held modifiers) or a driver function (speed ±, rotation / pan-zoom lock,
+  dominant axis, open settings), globally or per app.
+- **The colour LCD** with our own screens: function keys and QuickView labels for the active app, a status page,
+  pop-ups on button presses, light/dark following macOS, and an on-device quick-settings menu (LCD menu key; twist the puck
+  to scroll, slide it to change values). Plus LCD brightness and the blue puck light.
+- **SpacePilot Settings**, a menu bar app to configure everything: speed, deadzone, update rate, per-axis scale and
+  invert, button mapping with a shortcut recorder, per-app profiles, LCD brightness, puck light, pause.
 
-Requires Xcode (or the Command Line Tools) on macOS 14 or later, Apple Silicon.
+<p align="center"><img src="docs/img/settings-buttons.png" width="49%"> <img src="docs/img/settings-axes.png" width="49%"></p>
+<p align="center"><img src="docs/img/lcd-dark-page0.png" width="32%"> <img src="docs/img/lcd-dark-page1.png" width="32%"> <img src="docs/img/lcd-dark-menu.png" width="32%"></p>
+
+## Requirements
+
+- An Apple Silicon Mac with macOS 14 or later (developed on macOS 26)
+- Xcode or the Command Line Tools (`xcode-select --install`)
+- A SpacePilot Pro (USB 046d:c629)
+- **3DxWare must not be installed**: remove it with `/Applications/3DconnexionUninstaller.app` (keep its `.dmg` to go back).
+
+## Install
 
 ```sh
-make            # builds build/hidraw and build/usbdesc
+git clone https://github.com/ostryJR/spacepilot-mac.git && cd spacepilot-mac
+./install.sh            # ./install.sh --dry-run shows what it would do
 ```
 
-## Phase 0 tools
+The installer builds everything and installs:
 
-| tool | what it does |
+| what | where |
 |---|---|
-| `build/hidraw list` | every HID device macOS sees (VID:PID, usages, report sizes) |
-| `build/hidraw read [--seize] [--duration S] [--out f.jsonl]` | prints each raw input report with a timestamp (default device 046d:c629) |
-| `build/hidraw guided` | interactive capture: walks you through all 12 puck motions and every button, then logs to JSONL |
-| `build/hidraw buttons` (`make buttons`) | live button monitor: names, press and release, hold time; also listens on the LCD interface's interrupt IN endpoint |
-| `build/usbdesc [--hid-report]` | USB device and configuration descriptors: interfaces, endpoints, speed, power, hub position |
-| `tools/hidparse.py --ioreg --vid 0x046d --pid 0xc629` | decodes the HID report descriptor into a report layout |
-| `tools/inventory.py` (`make inventory`) | runs all of the above into `docs/device/` (serial numbers redacted) |
-| `tools/analyze_capture.py <log>` | turns a guided capture into axis and button tables |
+| replacement framework | `/Library/Frameworks/3DconnexionClient.framework` (asks for your password) |
+| driver daemon + LaunchAgent | `~/Library/Application Support/spp/bin/spp-daemon`, `~/Library/LaunchAgents/io.github.ostryjr.spp-daemon.plist` |
+| settings app | `~/Applications/SpacePilot Settings.app` |
+| local code-signing identity | "spacepilot-mac local signing" in your login keychain, so the Accessibility permission survives updates |
 
-All Phase 0 tools are read-only: they never write to the device or change system settings.
+Then, once:
 
-## Phase 1: logging stub (go/no-go for Fusion)
+1. **System Settings → Privacy & Security → Accessibility → +** → `~/Library/Application Support/spp/bin/spp-daemon`
+   (only needed for buttons that send keystrokes), then `launchctl kickstart -k gui/$(id -u)/io.github.ostryjr.spp-daemon`.
+2. **Autodesk Fusion → Preferences → General → SpaceMouse driver = Legacy**, then restart Fusion.
+
+## Use
+
+- Settings: click the cube in the menu bar, or press **Menu** on the SpacePilot.
+- LCD keys: ◀ ▶ pages · ▲ ▼ speed · Home status page · Back previous · LCD light screen off · **LCD menu** quick settings.
+- Speed: **+ / −** on the device, the slider, or ▲ ▼.
+- Config file (written by the app): `~/Library/Application Support/spp/config.json`. Log: `~/Library/Logs/spp-daemon.log`.
+
+## Troubleshooting
+
+| symptom | fix |
+|---|---|
+| The puck moves the mouse pointer | the daemon isn't running: `launchctl print gui/$(id -u)/io.github.ostryjr.spp-daemon`, see the log |
+| Nothing happens in Fusion | SpaceMouse driver must be **Legacy** and Fusion restarted; check `~/Library/Logs/spp-framework.log` for `RegisterConnexionClient` |
+| Esc/Shift/Fit or shortcuts do nothing | grant Accessibility (step 1 above) and restart the daemon |
+| Too fast / slow | +/− on the device, or Speed in the settings app |
+| Want the official driver back | `./uninstall.sh`, then reinstall 3DxWare from its `.dmg` |
+
+## Uninstall
+
+```sh
+./uninstall.sh          # keeps your settings
+./uninstall.sh --all    # also removes settings, logs and the signing identity
+```
+
+## How it works
+
+```
+SpacePilot Pro ──HID (seized)──▶ spp-daemon (LaunchAgent) ──Unix socket──▶ 3DconnexionClient.framework (inside Fusion)
+               ◀──LCD frames/keys──┘   │ buttons → keystrokes / driver functions        └▶ '3dSR' messages to Fusion
+                                       └ config.json ◀── SpacePilot Settings.app
+```
+
+The development history (phase plan, gates, findings) is in [PLAN.md](PLAN.md), [NOTES.md](NOTES.md) and
+`docs/phase*.md`.
+
+## Developer tools
 
 | command | what it does |
 |---|---|
-| `make stub` | builds `build/stub/3DconnexionClient.framework`, a replacement that only logs API calls |
-| `make stubtest` | loads the built stub like a client does and calls every function (nothing is installed) |
-| `make install-stub` / `make uninstall-stub` | installs/removes it in `/Library/Frameworks` (asks for your password; won't overwrite 3DxWare's, and only removes ours) |
+| `make daemon` / `framework` / `settings-app` | build the parts into `build/` |
+| `make daemon-test` | self-tests + replay of a recorded capture through the parser |
+| `make fwtest` | end-to-end test without the device (recorded capture → daemon → framework → a Fusion-style client) |
+| `build/spp-daemon lcd-preview DIR` | render the LCD screens to PNG |
+| `build/hidraw list / read / guided / buttons` | raw HID inspection and guided capture (Phase 0) |
+| `build/usbdesc`, `make inventory` | USB descriptors and the device inventory in `docs/device/` |
+| `build/lcdtest`, `tools/usbpcap_dump.py` | LCD probe; analyse a Windows USBPcap capture |
 
-See [docs/phase1.md](docs/phase1.md) for findings and the test procedure.
+## Credits
+
+Made by **Mikolaj Ostrowski** ([github.com/ostryJR](https://github.com/ostryJR)) · created with Claude (Anthropic).
+API names and struct layout come from Blender's and FreeCAD's open-source 3Dconnexion client code; the LCD frame format
+comes from the open-source Logitech G19 Linux daemon.
 
 ## Licence
 
-To be decided before the first public release (GPLv3 if we reuse code from spacenavd or Blender).
+GNU General Public License v3.0 or later. See [LICENSE](LICENSE).
