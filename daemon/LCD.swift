@@ -286,7 +286,7 @@ enum LCDScreen {
 
         // footer: long-press legend, page position
         if s.menuOpen {
-            text("▲▼ select   OK toggle   ◀▶ adjust   BACK close", CGPoint(x: 8, y: CGFloat(lcdH) - 20), 10.5, t.dim)
+            text("twist / ▲▼ select   slide / ◀▶ adjust   OK   BACK close", CGPoint(x: 8, y: CGFloat(lcdH) - 20), 10.5, t.dim)
         } else if s.page < 2 {
             symbol("timer", CGRect(x: 8, y: CGFloat(lcdH) - 19, width: 12, height: 12), t.accent)
             text("long press", CGPoint(x: 24, y: CGFloat(lcdH) - 20), 10.5, t.accent)

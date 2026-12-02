@@ -156,26 +156,59 @@ final class Daemon {
 
     private var popupCounter = 0
 
-    // Twist (Rz, rotation about the vertical axis) scrolls the quick-settings menu: clockwise = down,
-    // counter-clockwise = up. One step when the twist passes the threshold, then repeats while held.
-    private var menuScrollDir = 0
-    private var menuScrollNext = Date.distantPast
-    private static let menuScrollOn = 140      // raw counts of ±500
-    private static let menuScrollOff = 70      // hysteresis: release below this
-    private static let menuScrollRepeat = 0.32 // seconds between steps while held
+    // Puck control of the quick-settings menu:
+    //  • twist (Rz) scrolls: clockwise = down, counter-clockwise = up
+    //  • slide left/right (Tx) changes the selected value: speed/brightness −/+, on/off rows left = OFF, right = ON
+    // One step when the motion passes the threshold, then repeats while held. Only the stronger of the two counts.
+    private struct MenuStepper {
+        var dir = 0
+        var next = Date.distantPast
+        /// Returns −1/+1 when a step should happen now, 0 otherwise.
+        mutating func update(_ v: Int, enabled: Bool) -> Int {
+            let d = !enabled ? 0 : v > Self.on ? 1 : v < -Self.on ? -1 : abs(v) < Self.off ? 0 : dir
+            if d == 0 { dir = 0; return 0 }
+            let now = Date()
+            guard d != dir || now >= next else { return 0 }
+            next = now.addingTimeInterval(d != dir ? Self.firstRepeat : Self.repeatEvery)
+            dir = d
+            return d
+        }
+        static let on = 110            // raw counts of ±500 (~22 %)
+        static let off = 55            // hysteresis: released below this
+        static let firstRepeat = 0.28  // s before auto-repeat starts
+        static let repeatEvery = 0.14  // s between steps while held (~7 per second)
+    }
+    private var scrollStepper = MenuStepper()
+    private var valueStepper = MenuStepper()
 
     func menuScroll(_ raw: Frame) {
-        let rz = raw.axes[5]
-        let dir = rz > Self.menuScrollOn ? 1 : rz < -Self.menuScrollOn ? -1 : abs(rz) < Self.menuScrollOff ? 0 : menuScrollDir
-        if dir == 0 { menuScrollDir = 0; return }
-        let now = Date()
-        if dir != menuScrollDir || now >= menuScrollNext {
+        let rz = raw.axes[5], tx = raw.axes[0]
+        let twistWins = abs(rz) >= abs(tx)
+        let scroll = scrollStepper.update(rz, enabled: twistWins)
+        let value = valueStepper.update(tx, enabled: !twistWins)
+        if scroll != 0 {
             let n = LCDMenuItem.allCases.count
-            lcdState.menuIndex = (lcdState.menuIndex + dir + n) % n
-            menuScrollNext = now.addingTimeInterval(dir != menuScrollDir ? 0.45 : Self.menuScrollRepeat)
-            menuScrollDir = dir
+            lcdState.menuIndex = (lcdState.menuIndex + scroll + n) % n
             redrawLCD()
         }
+        if value != 0 { menuChangeValue(right: value > 0) }
+    }
+
+    /// Slide left/right on the selected quick-settings row.
+    func menuChangeValue(right: Bool) {
+        let item = LCDMenuItem.allCases[lcdState.menuIndex]
+        func set(_ current: Bool, _ toggle: String) { if current != right { _ = driverFunction(toggle) } }
+        switch item {
+        case .speed, .brightness: handleMenuKey(right ? .right : .left)
+        case .rotation: set(!config.lockRotation, "toggleRotation")
+        case .panZoom: set(!config.lockTranslation, "toggleTranslation")
+        case .dominant: set(config.dominant, "toggleDominant")
+        case .puckLight, .pause:
+            let current = item == .puckLight ? config.puckLight : config.paused
+            if current != right { handleMenuKey(.ok) }
+        case .macSettings: return
+        }
+        redrawLCD()
     }
 
     /// Centre pop-up on the LCD for ~1.2 s, like 3DxWare's (shows the state *after* the action).
