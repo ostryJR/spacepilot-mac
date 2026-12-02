@@ -128,16 +128,37 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func showSettings() {
+        closeMenuBarPanel()
         if window == nil {
-            let w = NSWindow(contentViewController: NSHostingController(
-                rootView: SettingsView().environmentObject(store).frame(minWidth: 900, minHeight: 680)))
+            let size = NSSize(width: 900, height: 680)
+            let host = NSHostingController(rootView: SettingsView().environmentObject(store).frame(minWidth: size.width, minHeight: size.height))
+            let w = NSWindow(contentViewController: host)
             w.title = "SpacePilot Settings"
             w.isReleasedWhenClosed = false
-            w.center()
+            w.setContentSize(size)          // final size first, so centring uses it (was: centred while still small)
             window = w
         }
+        if let w = window, !w.isVisible { place(w) }
         NSApp.activate(ignoringOtherApps: true)
         window?.makeKeyAndOrderFront(nil)
+    }
+
+    /// Centres the window on the screen with the mouse pointer, kept inside the visible area.
+    private func place(_ w: NSWindow) {
+        let mouse = NSEvent.mouseLocation
+        guard let screen = NSScreen.screens.first(where: { NSMouseInRect(mouse, $0.frame, false) }) ?? NSScreen.main else { return }
+        let vis = screen.visibleFrame
+        var f = w.frame
+        f.size.width = min(f.width, vis.width)
+        f.size.height = min(f.height, vis.height)
+        f.origin.x = vis.midX - f.width / 2
+        f.origin.y = vis.midY - f.height / 2
+        w.setFrame(f, display: false)
+    }
+
+    /// Closes the MenuBarExtra popover (it doesn't close by itself when we open another window).
+    func closeMenuBarPanel() {
+        for w in NSApp.windows where w.className.contains("MenuBarExtra") && w.isVisible { w.orderOut(nil) }
     }
 }
 
@@ -159,6 +180,7 @@ struct SpacePilotSettingsApp: App {
 
 struct MenuContent: View {
     @EnvironmentObject var store: Store
+    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -177,7 +199,7 @@ struct MenuContent: View {
             MenuSwitch(title: "Pause driver", icon: "pause.circle", isOn: store.binding(\.paused))
             Divider()
             HStack {
-                Button { AppDelegate.shared.showSettings() } label: { Label("Settings…", systemImage: "gearshape") }
+                Button { dismiss(); AppDelegate.shared.showSettings() } label: { Label("Settings…", systemImage: "gearshape") }
                 Spacer()
                 Button { NSApp.terminate(nil) } label: { Label("Quit", systemImage: "power") }
             }

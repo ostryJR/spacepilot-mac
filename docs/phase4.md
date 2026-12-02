@@ -109,3 +109,4 @@ Based on the device layout in the user's feature guide (`SpacePilotPro.pdf`, ren
   (taller top ellipse) for Rx, rocked −14° for Ry; twist keeps the ring at the base (yaw is correct for twist). Bolder cap
   outline; pan-Y and zoom arrows moved off the rim. Buttons: "Press" / "⏱ Hold" column headers above the callouts,
   origin dots at the key end of each leader line. The callout line order stays as the user sketched it.
+- Window placement + popover (2026-12-02): the settings window opened partly off-screen right (centred before SwiftUI sized it). Now setContentSize first, then centred on the screen under the mouse inside visibleFrame (verified: 900×712 at x 306 on a 1512-wide screen). Settings… closes the MenuBarExtra popover (dismiss + orderOut of the MenuBarExtra window) before showing the window.
