@@ -110,7 +110,8 @@ $(BUILD)/.app-stamp: $(APP_SRC) app/Info.plist | $(BUILD)
 	rm -rf "$(APP)" && mkdir -p "$(APP)/Contents/MacOS"
 	cp app/Info.plist "$(APP)/Contents/Info.plist"
 	@/usr/libexec/PlistBuddy -c "Add :SPPGitCommit string $$(git rev-parse --short HEAD 2>/dev/null || echo unknown)$$(git diff --quiet HEAD 2>/dev/null || echo +)" \
-	  -c "Add :SPPBuildDate string $$(date '+%Y-%m-%d')" "$(APP)/Contents/Info.plist"
+	  -c "Add :SPPBuildDate string $$(date '+%Y-%m-%d')" \
+	  -c "Set :CFBundleVersion $$(git rev-list --count HEAD 2>/dev/null || echo 0)" "$(APP)/Contents/Info.plist"
 	$(SWIFTC) -O -parse-as-library -target arm64-apple-macos14.0 -o "$(APP)/Contents/MacOS/SpacePilotSettings" $(APP_SRC)
 	codesign --force --sign - "$(APP)"
 	touch $@
