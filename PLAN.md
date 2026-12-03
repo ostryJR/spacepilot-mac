@@ -167,6 +167,11 @@ Before building the full driver, prove that Fusion will actually use a replaceme
 - README covering install, permissions, Fusion setting ("SpaceMouse driver = Legacy"), troubleshooting, "not affiliated with 3Dconnexion", and the licence
 - a short `docs/protocol.md` describing the SpacePilot Pro's HID reports and LCD protocol, written from our own observations
 
+### Phase 7: One-file download (.dmg) on GitHub Releases
+
+- everything inside one app (daemon + LaunchAgent via `SMAppService`, framework payload installed by the app with one password dialog), first-run Setup panel, Uninstall… button, `make dmg`, releases on GitHub
+- full plan, decisions D1–D5 and gates 7A–7E: `docs/phase7-dmg.md`
+
 ---
 
 ## 6. Risks and how to detect them early
