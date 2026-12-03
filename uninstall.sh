@@ -7,8 +7,9 @@
 #   ./uninstall.sh --dry-run [--all]   show what would happen
 #
 # Only removes what spacepilot-mac installed; never touches 3Dconnexion files. To go back to the official driver, run
-# this, then reinstall 3DxWare from its .dmg. For the downloaded app, SpacePilot Settings → General → "Uninstall the
-# driver…" does the same.
+# this, then reinstall 3DxWare from its .dmg. For 1.2 and later use SpacePilot Settings → General → "Uninstall the
+# driver…" first: only the app can remove the driver from macOS's Login Items list. This script then cleans up what
+# older source installs (1.1 and earlier) left behind.
 set -euo pipefail
 cd "$(dirname "$0")"
 

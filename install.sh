@@ -84,5 +84,5 @@ Done. SpacePilot Settings is open: finish in its General tab → Setup:
   2. Install Fusion support (asks for your password).
   3. Allow spp-daemon in Accessibility (for buttons that send keystrokes).
   4. Autodesk Fusion → Preferences → General → SpaceMouse driver = Legacy, then restart Fusion.
-Log: ~/Library/Logs/spp-daemon.log   ·   Uninstall: General → "Uninstall the driver…", or ./uninstall.sh
+Log: ~/Library/Logs/spp-daemon.log   ·   Uninstall: General → "Uninstall the driver…"
 EOF
