@@ -81,6 +81,7 @@ enum Install {
             do {
                 if agent.status == .enabled { try? await agent.unregister() }   // re-register = restart from this copy
                 try agent.register()
+                UserDefaults.standard.set(thisCopy, forKey: registeredCopyKey)
                 return nil
             } catch {
                 if agent.status == .requiresApproval { return nil }        // the Setup step shows what to do
@@ -92,6 +93,22 @@ enum Install {
 
     /// Restarts the running driver (after the app was replaced by a newer build).
     static func restartDriver() { run("/bin/launchctl", ["kickstart", "-k", "gui/\(getuid())/\(agentLabel)"]) }
+
+    /// This copy of the app: its build and the bundle's file number (a replaced app is a new file).
+    static var thisCopy: String {
+        let inode = (try? fm.attributesOfItem(atPath: Bundle.main.bundlePath)[.systemFileNumber] as? Int) ?? 0
+        return "\(appBuild)-\(inode)"
+    }
+    private static let registeredCopyKey = "driverRegisteredForCopy"
+
+    /// After the app is replaced (an update), launchd still points at the old copy: it logs "Could not find and/or
+    /// execute program … Contents/MacOS/spp-daemon", the job "needs LWCR update" and never starts. Re-registering from
+    /// the new copy fixes that, so it's done once per copy, at launch.
+    static func reRegisterIfNewCopy() async {
+        guard location == .applications, !hasLegacyInstall, agent.status == .enabled,
+              UserDefaults.standard.string(forKey: registeredCopyKey) != thisCopy else { return }
+        _ = await startDriver()
+    }
 
     /// Runs a shell script as root after the standard macOS password dialog. Returns an error text, or nil if it worked.
     static func runAsAdmin(_ script: String) -> String? {

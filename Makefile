@@ -137,14 +137,15 @@ $(BUILD)/.app-stamp: $(APP_SRC) app/Info.plist $(BUILD)/spp-daemon $(FW) $(AGENT
 	codesign --verify --strict --deep "$(APP)"
 	touch $@
 
-# One copy only, in /Applications (two copies with the same bundle ID confuse the driver registration). Restarts the
-# driver if it already runs from there. The first time, the app's Setup section (General tab) starts it.
+# One copy only, in /Applications (two copies with the same bundle ID confuse the driver registration). Re-registers the
+# driver if it ran from there before. The first time, the app's Setup section (General tab) starts it.
 install-app: settings-app
 	-pkill -x SpacePilotSettings
 	@if [ -d "$(OLD_APP)" ]; then echo "removing the old copy in ~/Applications"; rm -rf "$(OLD_APP)"; fi
 	rm -rf "$(APP_DEST)" && ditto "$(APP)" "$(APP_DEST)"
+	@# A replaced app is a new copy: launchd keeps pointing at the old one until the driver is registered again.
 	@if launchctl print gui/$$(id -u)/$(AGENT_LABEL) 2>/dev/null | grep -q "parent bundle identifier = io.github.ostryjr.spacepilot-settings"; then \
-	  launchctl kickstart -k gui/$$(id -u)/$(AGENT_LABEL) && echo "driver restarted from $(APP_DEST)"; fi
+	  "$(APP_DEST)/Contents/MacOS/SpacePilotSettings" --start-driver; fi
 	open "$(APP_DEST)"
 
 # The download: build/SpacePilot-<version>.dmg (+ .sha256) with the app, an Applications link and a read-me.

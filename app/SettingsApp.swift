@@ -113,6 +113,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         let args = CommandLine.arguments
         if args.contains("--setup-status") { print(Install.describe()); exit(0) }   // developer aids
+        if !args.contains("--snapshot") && !args.contains("--start-driver") {
+            Task { @MainActor in await Install.reRegisterIfNewCopy() }   // after an update
+        }
         if args.contains("--start-driver") {
             Task { @MainActor in print(await Install.startDriver() ?? "driver: \(Install.agent.status.text)"); exit(0) }
             return
