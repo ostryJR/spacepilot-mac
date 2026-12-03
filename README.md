@@ -49,25 +49,30 @@ Uninstall it and reinstall 3DxWare at any time, and the SpacePilot works with th
 
 ## Install
 
+**Download (recommended).** Get `SpacePilot-<version>.dmg` from the
+[Releases page](https://github.com/ostryJR/spacepilot-mac/releases), open it and drag **SpacePilot Settings** to
+Applications. Then:
+
+1. Open the app from Applications. It isn't notarized by Apple, so macOS blocks it the first time: open
+   **System Settings → Privacy & Security**, scroll down and click **Open Anyway**.
+2. Follow the **Setup** steps at the top of the app's General tab:
+   - **Start the driver**, then allow it in **System Settings → General → Login Items** ("spp-daemon") if macOS asks.
+   - **Install Fusion support** (asks for your password once: it copies the framework to `/Library/Frameworks`).
+   - **Allow keystrokes** in Privacy & Security → Accessibility (only needed for buttons that send keystrokes).
+3. **Autodesk Fusion → Preferences → General → SpaceMouse driver = Legacy**, then restart Fusion.
+
+Remove 3Dconnexion's 3DxWare first, with its own uninstaller: the app refuses to replace a framework that isn't ours.
+To update, replace the app in Applications with the new one and open it; the driver restarts by itself.
+
+**From source** (needs the Xcode command line tools):
+
 ```sh
 git clone https://github.com/ostryJR/spacepilot-mac.git && cd spacepilot-mac
-./install.sh            # ./install.sh --dry-run shows what it would do
+./install.sh            # builds the app, copies it to /Applications and opens it; then follow its Setup steps
 ```
 
-The installer builds everything and installs:
-
-| what | where |
-|---|---|
-| replacement framework | `/Library/Frameworks/3DconnexionClient.framework` (asks for your password) |
-| driver daemon + LaunchAgent | `~/Library/Application Support/spp/bin/spp-daemon`, `~/Library/LaunchAgents/io.github.ostryjr.spp-daemon.plist` |
-| settings app | `~/Applications/SpacePilot Settings.app` |
-| local code-signing identity | "spacepilot-mac local signing" in your login keychain, so the Accessibility permission survives updates |
-
-Then, once:
-
-1. **System Settings → Privacy & Security → Accessibility → +** → `~/Library/Application Support/spp/bin/spp-daemon`
-   (only needed for buttons that send keystrokes), then `launchctl kickstart -k gui/$(id -u)/io.github.ostryjr.spp-daemon`.
-2. **Autodesk Fusion → Preferences → General → SpaceMouse driver = Legacy**, then restart Fusion.
+Everything lives in the app (`/Applications/SpacePilot Settings.app`): the driver, its LaunchAgent and the framework
+it installs. Settings stay in `~/Library/Application Support/spp/`, the log in `~/Library/Logs/spp-daemon.log`.
 
 ## Use
 
@@ -88,10 +93,8 @@ Then, once:
 
 ## Uninstall
 
-```sh
-./uninstall.sh          # keeps your settings
-./uninstall.sh --all    # also removes settings, logs and the signing identity
-```
+In the app: **General → Uninstall…** (stops the driver, removes the framework, optionally your settings), then drag the
+app to the Bin. From a source checkout, `./uninstall.sh` does the same (`--all` also removes settings and logs).
 
 ## How it works
 
