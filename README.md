@@ -28,6 +28,55 @@ the SpacePilot exactly as it was ([what it doesn't change](#what-it-doesnt-chang
 <p align="center"><img src="docs/img/settings-buttons.png" width="49%"> <img src="docs/img/settings-axes.png" width="49%"></p>
 <p align="center"><img src="docs/img/lcd-dark-page0.png" width="32%"> <img src="docs/img/lcd-dark-page1.png" width="32%"> <img src="docs/img/lcd-dark-menu.png" width="32%"></p>
 
+## Compared with 3DxWare
+
+What spacepilot-mac does, next to 3Dconnexion's own driver (3DxWare 10 for Mac, as we used it with this device).
+
+| | Meaning |
+|---|---|
+| ✅ | like 3DxWare |
+| 🆕 | new in spacepilot-mac |
+| ➖ | only in 3DxWare, not here (yet) |
+
+**Motion**
+
+| Feature | |
+|---|---|
+| 6-DoF navigation in Autodesk Fusion | ✅ and fixed: 3DxWare 10.8 ignores the puck's motion on Apple Silicon |
+| Speed, per-axis invert, dominant axis, rotation and pan/zoom locks | ✅ |
+| Swap zoom direction (forward/back ↔ up/down) | ✅ |
+| Deadzone, per-axis scale, output rate (Hz) | 🆕 |
+| Safety stop when the device goes silent mid-move (no "still moving" cursor) | 🆕 |
+| Support for many other apps (3DxWare's navigation library) | ➖ Fusion only, in its *Legacy* driver mode |
+
+**Buttons**
+
+| Feature | |
+|---|---|
+| All 31 functions, including the long-press keys (6–10, Bottom/Left/Back, ISO2, roll CCW) | ✅ |
+| Keystrokes or driver functions per key, globally or per app | ✅ |
+| Esc / Ctrl / Alt / Shift work as real held modifiers | ✅ |
+| Press-and-hold action on every key, double-click actions | 🆕 |
+| Several profiles per app, switched from a key | 🆕 |
+| Radial menus, macros, virtual numpad, the apps' command lists | ➖ |
+
+**LCD and lights**
+
+| Feature | |
+|---|---|
+| Function key labels for the app in front, pop-ups on button presses | ✅ |
+| Your own names for keys on the LCD ("Extrude" instead of E) | ✅ |
+| LCD brightness, puck light, display off when idle | ✅ |
+| Status page, on-device quick-settings menu (twist and slide the puck), light/dark following macOS | 🆕 |
+
+**Everything else**
+
+| Feature | |
+|---|---|
+| Open source, no kernel extension, System Integrity Protection stays on | 🆕 |
+| Menu bar settings app with a pause switch | 🆕 |
+| Intel Macs, other 3Dconnexion devices | ➖ SpacePilot Pro on Apple Silicon only |
+
 ## What it doesn't change
 
 - **Not the device's firmware.** spacepilot-mac never flashes or rewrites the SpacePilot Pro's firmware or settings.
