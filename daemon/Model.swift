@@ -81,6 +81,23 @@ struct ButtonAction: Codable, Equatable {
     static func fn(_ a: String) -> ButtonAction { ButtonAction(action: a, key: nil, modifiers: nil) }
 }
 
+/// View actions carried out by the SpacePilot add-in inside Fusion (fusion/SpacePilot): the driver sends it `command`.
+struct ViewAction { let id: String; let command: String; let title: String; let icon: String }
+let viewActions: [ViewAction] = [
+    .init(id: "viewFront", command: "view front", title: "Front view", icon: "square"),
+    .init(id: "viewBack", command: "view back", title: "Back view", icon: "square.dashed"),
+    .init(id: "viewTop", command: "view top", title: "Top view", icon: "square.tophalf.filled"),
+    .init(id: "viewBottom", command: "view bottom", title: "Bottom view", icon: "square.bottomhalf.filled"),
+    .init(id: "viewLeft", command: "view left", title: "Left view", icon: "square.lefthalf.filled"),
+    .init(id: "viewRight", command: "view right", title: "Right view", icon: "square.righthalf.filled"),
+    .init(id: "viewIso1", command: "view iso1", title: "Iso view", icon: "cube"),
+    .init(id: "viewIso2", command: "view iso2", title: "Iso view 2", icon: "cube.fill"),
+    .init(id: "viewHome", command: "view home", title: "Home view", icon: "house"),
+    .init(id: "rollCW", command: "roll cw", title: "Roll 90° right", icon: "rotate.right"),
+    .init(id: "rollCCW", command: "roll ccw", title: "Roll 90° left", icon: "rotate.left"),
+]
+func viewAction(_ id: String) -> ViewAction? { viewActions.first { $0.id == id } }
+
 /// A button profile for one app. An app can have several; `Config.activeProfiles` says which one is in use.
 /// Profiles are keyed in `Config.apps`: the first one by the bundle ID itself (older config files), extra ones
 /// by "<bundleID>#<n>" with `app` set to the bundle ID.
@@ -105,6 +122,10 @@ struct Config: Codable, Equatable {
         "Rotation": .fn("toggleRotation"), "Pan/Zoom": .fn("toggleTranslation"), "Dominant": .fn("toggleDominant"),
         "Fit": .key("f6"),   // Fusion: "Fit" (verify; reassign if your shortcut differs)
         "Menu": .fn("openSettings"),   // like 3DxWare: Menu opens the driver settings
+        // QuickView keys: views in Fusion through the SpacePilot add-in
+        "Top": .fn("viewTop"), "Bottom": .fn("viewBottom"), "Front": .fn("viewFront"), "Back": .fn("viewBack"),
+        "Right": .fn("viewRight"), "Left": .fn("viewLeft"), "ISO1": .fn("viewIso1"), "ISO2": .fn("viewIso2"),
+        "Roll CW": .fn("rollCW"), "Roll CCW": .fn("rollCCW"),
     ]
 
     var buttons = Config.defaultButtons                      // global mapping

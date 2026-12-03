@@ -169,6 +169,34 @@ enum Install {
         return runAsAdmin(refuseForeign + " /bin/rm -rf \"$dst\" && /usr/bin/ditto --noqtn \(quoted(bundledFramework)) \"$dst\"")
     }
 
+    // MARK: Fusion add-in (views on the QuickView keys)
+
+    static var addinPath: String { NSHomeDirectory() + "/Library/Application Support/Autodesk/Autodesk Fusion 360/API/AddIns/SpacePilot" }
+    static var bundledAddin: String { Bundle.main.bundlePath + "/Contents/Resources/SpacePilot" }
+    enum Addin: Equatable { case missing, current, outdated }
+    static var addin: Addin {
+        let file = "/SpacePilot.py"
+        guard fm.fileExists(atPath: addinPath + file) else { return .missing }
+        return fm.contentsEqual(atPath: addinPath + file, andPath: bundledAddin + file)
+            && fm.contentsEqual(atPath: addinPath + "/SpacePilot.manifest", andPath: bundledAddin + "/SpacePilot.manifest")
+            ? .current : .outdated
+    }
+    /// Copies the add-in into Fusion's add-ins folder (no password: it's in your Library). Fusion starts it at its next
+    /// launch (the manifest says runOnStartup).
+    static func installAddin() -> String? {
+        do {
+            try fm.createDirectory(atPath: (addinPath as NSString).deletingLastPathComponent, withIntermediateDirectories: true)
+            if fm.fileExists(atPath: addinPath) { try fm.removeItem(atPath: addinPath) }
+            try fm.copyItem(atPath: bundledAddin, toPath: addinPath)
+            return nil
+        } catch { return "Couldn't install the Fusion add-in: \(error.localizedDescription)" }
+    }
+    /// Only removes our add-in (checked by its manifest ID).
+    static func removeAddin() {
+        let manifest = (try? String(contentsOfFile: addinPath + "/SpacePilot.manifest", encoding: .utf8)) ?? ""
+        if manifest.contains("6e2184e7-6de2-4196-9405-f6fb5c313027") { try? fm.removeItem(atPath: addinPath) }
+    }
+
     static func removeFramework() -> String? {
         guard framework == .current || framework == .outdated else { return nil }
         return runAsAdmin(refuseForeign + " /bin/rm -rf \"$dst\"")
@@ -212,6 +240,7 @@ enum Install {
         var problems: [String] = []
         if let e = removeFramework() { return ["Framework: \(e) Nothing was removed."] }
         removeLegacyInstall()
+        removeAddin()
         do { try agent.unregister() } catch {
             if agent.status != .notRegistered { problems.append("Driver: \(error.localizedDescription)") }
         }
@@ -232,6 +261,7 @@ enum Install {
         old app copy: \(oldAppCopy ?? "none")
         driver agent: \(agent.status.text)
         framework: \(framework)
+        fusion add-in: \(addin)
         """
     }
 }
@@ -257,9 +287,10 @@ struct SetupState: Equatable {
     var oldCopy = Install.oldAppCopy
     var agent = Install.agent.status
     var framework = Install.framework
+    var addin = Install.addin
 
     func done(running: Bool, permission: Bool) -> Bool {
-        location == .applications && !legacy && oldCopy == nil && agent == .enabled && running && framework == .current && permission
+        location == .applications && !legacy && oldCopy == nil && agent == .enabled && running && framework == .current && addin == .current && permission
     }
 }
 
@@ -289,6 +320,7 @@ struct SetupSection: View {
                 }
                 driverStep(s, running: running)
                 frameworkStep(s)
+                addinStep(s)
                 permissionStep(running: running)
                 Label("In Autodesk Fusion: Preferences → General → SpaceMouse driver = Legacy, then restart Fusion.",
                       systemImage: "info.circle").font(.caption).foregroundStyle(.secondary)
@@ -329,6 +361,21 @@ struct SetupSection: View {
             step(.todo, "Install Fusion support",
                  "Copies the 3DconnexionClient framework that Fusion loads to /Library/Frameworks. Asks for your password.",
                  button: "Install") { act { Install.installFramework() } }
+        }
+    }
+
+    @ViewBuilder private func addinStep(_ s: SetupState) -> some View {
+        switch s.addin {
+        case .current:
+            step(.ok, "Fusion views add-in installed",
+                 "QuickView keys change Fusion's view. Fusion starts it at launch (Shift+S → Add-Ins shows it).")
+        case .outdated:
+            step(.todo, "Update the Fusion views add-in", "A newer version comes with this app. Restart Fusion afterwards.",
+                 button: "Update") { act { Install.installAddin() } }
+        case .missing:
+            step(.todo, "Install the Fusion views add-in",
+                 "Lets the QuickView keys (Top, Front, Right, ISO, roll) change Fusion's view. Restart Fusion afterwards.",
+                 button: "Install") { act { Install.installAddin() } }
         }
     }
 

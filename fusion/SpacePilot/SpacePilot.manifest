@@ -1,0 +1,13 @@
+{
+  "autodeskProduct": "Fusion",
+  "type": "addin",
+  "id": "6e2184e7-6de2-4196-9405-f6fb5c313027",
+  "author": "spacepilot-mac",
+  "description": {
+    "": "SpacePilot Pro views (spacepilot-mac): Front, Top, Right, Iso, Home and 90° roll on the device's QuickView keys."
+  },
+  "version": "1.0.0",
+  "runOnStartup": true,
+  "supportedOS": "mac",
+  "editEnabled": true
+}

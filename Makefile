@@ -41,7 +41,7 @@ read: all
 	$(BUILD)/hidraw read
 
 # ── Phase 2: spp-daemon ──────────────────────────────────────────────────────
-DAEMON_SRC := daemon/Model.swift daemon/Keys.swift daemon/Device.swift daemon/IPC.swift daemon/Buttons.swift daemon/Gestures.swift daemon/LCD.swift daemon/main.swift
+DAEMON_SRC := daemon/Model.swift daemon/Keys.swift daemon/Device.swift daemon/IPC.swift daemon/Buttons.swift daemon/Gestures.swift daemon/LCD.swift daemon/FusionAddin.swift daemon/main.swift
 
 daemon: $(BUILD)/spp-daemon
 
@@ -120,7 +120,7 @@ $(ICON): tools/make-icon.swift | $(BUILD)
 	iconutil -c icns -o $@ $(BUILD)/AppIcon.iconset
 
 # Version stamping happens before signing (any change after codesign breaks the signature).
-$(BUILD)/.app-stamp: $(APP_SRC) app/Info.plist $(BUILD)/spp-daemon $(FW) $(AGENT_BUNDLE_PLIST) $(ICON) | $(BUILD)
+$(BUILD)/.app-stamp: $(APP_SRC) app/Info.plist $(BUILD)/spp-daemon $(FW) $(AGENT_BUNDLE_PLIST) $(ICON) $(wildcard fusion/SpacePilot/*) | $(BUILD)
 	rm -rf "$(APP)" && mkdir -p "$(APP)/Contents/MacOS" "$(APP)/Contents/Resources" "$(APP)/Contents/Library/LaunchAgents"
 	cp app/Info.plist "$(APP)/Contents/Info.plist"
 	@/usr/libexec/PlistBuddy -c "Add :SPPGitCommit string $$(git rev-parse --short HEAD 2>/dev/null || echo unknown)$$(git diff --quiet HEAD 2>/dev/null || echo +)" \
@@ -131,6 +131,7 @@ $(BUILD)/.app-stamp: $(APP_SRC) app/Info.plist $(BUILD)/spp-daemon $(FW) $(AGENT
 	cp $(AGENT_BUNDLE_PLIST) "$(APP)/Contents/Library/LaunchAgents/$(AGENT_LABEL).plist"
 	ditto "$(FW)" "$(APP)/Contents/Resources/3DconnexionClient.framework"
 	cp $(ICON) "$(APP)/Contents/Resources/AppIcon.icns"
+	ditto fusion/SpacePilot "$(APP)/Contents/Resources/SpacePilot"
 	@id="$(SIGN_AS)"; echo "signing with: $$id"; \
 	  codesign --force --sign "$$id" --identifier $(AGENT_LABEL) "$(APP)/Contents/MacOS/spp-daemon" && \
 	  codesign --force --sign "$$id" "$(APP)"

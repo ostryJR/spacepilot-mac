@@ -285,6 +285,7 @@ final class Daemon {
         case "toggleTranslation": p = LCDPopup(icon: "move.3d", title: "Pan & Zoom " + (config.lockTranslation ? "off" : "on"))
         case "toggleDominant": p = LCDPopup(icon: "scope", title: "Dominant " + (config.dominant ? "on" : "off"))
         case "openSettings": p = LCDPopup(icon: "gearshape", title: "Settings")
+        case let id where viewAction(id) != nil: p = LCDPopup(icon: "cube", title: viewAction(id)!.title)
         case "nextProfile":
             let k = config.activeProfileKey(for: ipc.frontBundleID)
             p = LCDPopup(icon: "square.stack", title: k.map { config.profileName($0) } ?? "No other profile")
@@ -462,6 +463,7 @@ final class Daemon {
     /// Driver functions bound to buttons. Changes are saved to config.json (debounced).
     func driverFunction(_ name: String) -> String {
         if name == "openSettings" { return openSettingsApp() }
+        if let v = viewAction(name) { return FusionAddin.send(v.command) }
         switch name {
         case "nextProfile":
             guard let k = config.cycleProfile(for: ipc.frontBundleID) else { return "nextProfile: front app has fewer than two profiles" }
@@ -684,6 +686,10 @@ func selftest() -> Bool {
           named?.name == "Extrude" && LCDScreen.describe(named) == "Extrude"
           && LCDScreen.describe(.key("e")) == "E" && ButtonAction.key("e").name == nil
           && LCDScreen.describe(ButtonAction(action: "none", label: "Fillet")) == "—")
+    check("Fusion views: QuickView defaults, LCD names, add-in commands",
+          Config.defaultButtons["Top"] == .fn("viewTop") && Config.defaultButtons["Roll CCW"] == .fn("rollCCW")
+          && LCDScreen.describe(.fn("viewIso2")) == "Iso view 2" && viewAction("viewFront")?.command == "view front"
+          && Set(viewActions.map(\.id)).count == viewActions.count)
     let saverCfg = try? JSONDecoder().decode(Config.self, from: Data(#"{"lcdScreenSaver": 10}"#.utf8))
     check("config: screen saver defaults to 5 min, decodes, clamps",
           Config().lcdScreenSaver == 5 && decoded?.lcdScreenSaver == 5 && saverCfg?.lcdScreenSaver == 10

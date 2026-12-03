@@ -14,6 +14,9 @@ struct ActionChoice: Identifiable {
     let icon: String
 }
 
+/// Fusion views (through the SpacePilot add-in), in their own submenu.
+let viewChoices: [ActionChoice] = viewActions.map { ActionChoice(id: $0.id, title: $0.title, icon: $0.icon) }
+
 let actionChoices: [ActionChoice] = [
     .init(id: "none", title: "Nothing", icon: "nosign"),
     .init(id: "key", title: "Keystroke…", icon: "keyboard"),
@@ -31,7 +34,7 @@ let moreChoices = actionChoices.filter { $0.id != "none" && $0.id != "key" }
 let inheritChoice = ActionChoice(id: "inherit", title: "Same as All apps", icon: "arrow.uturn.backward")
 
 func choice(for id: String) -> ActionChoice {
-    id == "inherit" ? inheritChoice : actionChoices.first { $0.id == id } ?? actionChoices[0]
+    id == "inherit" ? inheritChoice : (actionChoices + viewChoices).first { $0.id == id } ?? actionChoices[0]
 }
 
 func shortcutText(_ a: ButtonAction) -> String {
@@ -669,6 +672,9 @@ struct ActionPill: View {
             item(choice(for: "none")) { set(.fn("none")) }
             item(choice(for: "key")) { recording = true }
             Divider()
+            Menu {
+                ForEach(viewChoices) { c in item(c) { set(.fn(c.id)) } }
+            } label: { Label("Fusion view", systemImage: "cube") }
             Menu {
                 ForEach(moreChoices) { c in item(c) { set(.fn(c.id)) } }
             } label: { Label("More", systemImage: "ellipsis.circle") }

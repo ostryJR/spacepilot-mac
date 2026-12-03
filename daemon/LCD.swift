@@ -254,7 +254,7 @@ enum LCDScreen {
                      "toggleRotation": "Rotation on/off", "toggleTranslation": "Pan/Zoom on/off",
                      "toggleDominant": "Dominant on/off", "openSettings": "Settings",
                      "nextProfile": "Next profile"]
-        return names[a.action] ?? a.action
+        return names[a.action] ?? viewAction(a.action)?.title ?? a.action
     }
 
     // MARK: layout
