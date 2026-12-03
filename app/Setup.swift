@@ -46,6 +46,17 @@ enum Install {
     /// The install.sh setup (LaunchAgent in ~/Library/LaunchAgents, daemon in Application Support).
     static var hasLegacyInstall: Bool { fm.fileExists(atPath: legacyPlist) || fm.fileExists(atPath: legacyBinary) }
 
+    static let appBundleID = "io.github.ostryjr.spacepilot-settings"
+    /// An older copy of this app in ~/Applications (where install.sh put it up to 1.1), while this one runs from
+    /// /Applications. Left alone it could still open at login next to this one.
+    static var oldAppCopy: String? {
+        let old = NSHomeDirectory() + "/Applications/SpacePilot Settings.app"
+        guard Bundle.main.bundlePath.hasPrefix("/Applications/"),
+              URL(fileURLWithPath: old).standardizedFileURL != Bundle.main.bundleURL.standardizedFileURL,
+              Bundle(path: old)?.bundleIdentifier == appBundleID else { return nil }
+        return old
+    }
+
     // MARK: actions
 
     @discardableResult
@@ -163,6 +174,39 @@ enum Install {
         return runAsAdmin(refuseForeign + " /bin/rm -rf \"$dst\"")
     }
 
+    /// Quits the old ~/Applications copy (matched by path, never this app), moves it to the Bin, and points
+    /// "Open at login" at this copy if it was on.
+    static func removeOldAppCopy() -> String? {
+        guard let old = oldAppCopy else { return nil }
+        let oldURL = URL(fileURLWithPath: old).standardizedFileURL
+        for app in NSRunningApplication.runningApplications(withBundleIdentifier: appBundleID)
+        where app.bundleURL?.standardizedFileURL == oldURL && app != NSRunningApplication.current {
+            app.terminate()
+        }
+        Thread.sleep(forTimeInterval: 0.5)
+        do { try fm.trashItem(at: oldURL, resultingItemURL: nil) } catch {
+            return "Couldn't move the old copy to the Bin: \(error.localizedDescription)"
+        }
+        if SMAppService.mainApp.status == .enabled {
+            try? SMAppService.mainApp.unregister()
+            try? SMAppService.mainApp.register()
+        }
+        return nil
+    }
+
+    /// `SpacePilotSettings --unregister` (used by uninstall.sh): takes the driver and this app's login item off
+    /// macOS's lists. Only the app can do that; the framework and settings are left to the script.
+    static func unregisterAll() -> String {
+        var out: [String] = []
+        do { try agent.unregister(); out.append("driver: unregistered") } catch {
+            out.append(agent.status == .notRegistered ? "driver: not registered" : "driver: \(error.localizedDescription)")
+        }
+        if SMAppService.mainApp.status != .notRegistered {
+            out.append((try? SMAppService.mainApp.unregister()) != nil ? "open at login: off" : "open at login: couldn't turn off")
+        }
+        return out.joined(separator: "\n")
+    }
+
     /// Removes everything this app installed. Returns problems (empty = all removed).
     static func uninstall(deleteSettings: Bool) -> [String] {
         var problems: [String] = []
@@ -185,6 +229,7 @@ enum Install {
         """
         app: \(Bundle.main.bundlePath) (build \(appBuild)), location: \(location)
         legacy install.sh setup: \(hasLegacyInstall)
+        old app copy: \(oldAppCopy ?? "none")
         driver agent: \(agent.status.text)
         framework: \(framework)
         """
@@ -209,11 +254,12 @@ extension SMAppService.Status {
 struct SetupState: Equatable {
     var location = Install.location
     var legacy = Install.hasLegacyInstall
+    var oldCopy = Install.oldAppCopy
     var agent = Install.agent.status
     var framework = Install.framework
 
     func done(running: Bool, permission: Bool) -> Bool {
-        location == .applications && !legacy && agent == .enabled && running && framework == .current && permission
+        location == .applications && !legacy && oldCopy == nil && agent == .enabled && running && framework == .current && permission
     }
 }
 
@@ -235,6 +281,12 @@ struct SetupSection: View {
                 step(.blocked, "3Dconnexion's driver (3DxWare) is installed",
                      "Remove it with 3Dconnexion's own uninstaller (keep its .dmg to go back), then open this app again.")
             } else {
+                if s.oldCopy != nil {
+                    step(.todo, "Remove the old app copy",
+                         "An older SpacePilot Settings is in your home folder's Applications. If it opens at login, turn that off "
+                         + "in it first (General → Open at login). Then this quits it and moves it to the Bin.",
+                         button: "Move to Bin") { act { Install.removeOldAppCopy() } }
+                }
                 driverStep(s, running: running)
                 frameworkStep(s)
                 permissionStep(running: running)

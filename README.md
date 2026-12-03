@@ -143,8 +143,8 @@ it installs. Settings stay in `~/Library/Application Support/spp/`, the log in `
 ## Uninstall
 
 In the app: **General → Uninstall the driver…** (stops the driver, removes the framework, optionally your settings),
-then drag the app to the Bin. This works for downloaded and source installs. `./uninstall.sh` in a source checkout
-removes what older source installs (1.1 and earlier) put in place (`--all` also removes settings and logs).
+then drag the app to the Bin. From a source checkout, `./uninstall.sh` does the same from Terminal and also cleans up
+older source installs (`--all` also removes settings and logs).
 
 ## How it works
 

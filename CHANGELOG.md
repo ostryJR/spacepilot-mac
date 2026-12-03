@@ -20,9 +20,9 @@ First downloadable release: one `.dmg`, no Terminal needed.
 - Replacing the app with a newer version no longer leaves the driver stopped.
 - Typing in the Buttons tab was laggy.
 
-**Upgrading from a source install (`install.sh`, 1.1 or earlier):** in the old app, turn off "Open at login", quit
-it and delete `~/Applications/SpacePilot Settings.app` (the new one lives in /Applications). Then open the new app:
-its Setup replaces the old LaunchAgent. Your settings are kept.
+**Upgrading from a source install (`install.sh`, 1.1 or earlier):** in the old app, turn off "Open at login" and quit
+it. Then open the new app from /Applications: its Setup replaces the old LaunchAgent and offers to move the old app
+copy in `~/Applications` to the Bin. Your settings are kept.
 
 ## 1.1
 

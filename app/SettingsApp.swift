@@ -125,6 +125,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let args = CommandLine.arguments
+        if args.contains("--unregister") { print(Install.unregisterAll()); exit(0) }   // for uninstall.sh
         if args.contains("--setup-status") { print(Install.describe()); exit(0) }   // developer aids
         if !args.contains("--snapshot") && !args.contains("--start-driver") {
             Task { @MainActor in await Install.reRegisterIfNewCopy() }   // after an update
