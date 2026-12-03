@@ -526,26 +526,35 @@ struct NameField: View {
     let name: String
     let profile: String
     @FocusState private var editing: Bool
+    // Typed text stays local and is saved on Return or when the field loses focus: saving per keystroke changed
+    // the shared config and re-rendered the whole Buttons tab on every key (laggy typing).
+    @State private var text = ""
 
     private var own: ButtonAction? {
         profile.isEmpty ? store.config.buttons[name] : store.config.apps[profile]?.buttons[name]
     }
     private var effective: ButtonAction? { own ?? (profile.isEmpty ? nil : store.config.buttons[name]) }
+    private var stored: String { own?.label ?? "" }
 
     var body: some View {
         let a = effective
         let unset = a == nil || a?.action == "none"
         let shown = unset ? "" : (a!.name ?? (a!.action == "key" ? shortcutText(a!) : choice(for: a!.action).title))
-        TextField("", text: Binding(get: { own?.label ?? "" }, set: set), prompt: Text(shown))
+        TextField("", text: $text, prompt: Text(shown))
             .textFieldStyle(.roundedBorder)
             .font(.caption)
             .controlSize(.small)
             .focused($editing)
+            .onSubmit { set(text) }
+            .onChange(of: editing) { _, now in if !now { set(text) } }
+            .onAppear { text = stored }
+            .onChange(of: stored) { _, new in if !editing { text = new } }   // profile switch, other edits
+            .onDisappear { if text != stored { set(text) } }
             .foregroundStyle(unset ? .secondary : .primary)
             .overlay(alignment: .leading) {
                 // text fields ignore .strikethrough: draw the line over the name (hidden while editing)
-                if unset, !editing, let l = own?.label, !l.isEmpty {
-                    Text(l).font(.caption).foregroundStyle(.clear)
+                if unset, !editing, !text.isEmpty {
+                    Text(text).font(.caption).foregroundStyle(.clear)
                         .overlay(Rectangle().fill(.secondary).frame(height: 1))
                         .padding(.leading, 5).lineLimit(1).allowsHitTesting(false)
                 }
@@ -555,6 +564,7 @@ struct NameField: View {
     }
 
     private func set(_ text: String) {
+        guard text != stored else { return }
         var a = effective ?? .fn("none")
         let label: String? = text.isEmpty ? nil : text   // trimmed when shown (ButtonAction.name)
         if own == nil && label == nil { return }

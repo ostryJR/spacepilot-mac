@@ -8,7 +8,7 @@ import SwiftUI
 
 private let statusPath = NSHomeDirectory() + "/Library/Application Support/spp/status.json"
 
-struct DaemonStatus: Decodable {
+struct DaemonStatus: Decodable, Equatable {
     var pid: Int32
     var updated: Double
     var device: Bool
@@ -21,7 +21,11 @@ struct DaemonStatus: Decodable {
     var dominant: Bool
     var paused: Bool
     var build: String?          // build of the app the daemon runs from ("" for a development binary)
-    var alive: Bool { Date().timeIntervalSince1970 - updated < 6 }
+    var alive = false           // set by Store.poll from `updated` (not in the file)
+
+    enum CodingKeys: String, CodingKey {
+        case pid, updated, device, permission, frontApp, clients, speed, lockRotation, lockTranslation, dominant, paused, build
+    }
 }
 
 @MainActor
@@ -43,14 +47,21 @@ final class Store: ObservableObject {
 
     /// Picks up status and changes the daemon made itself (e.g. speed via the +/− keys).
     func poll() {
-        if let d = FileManager.default.contents(atPath: statusPath) {
-            status = try? JSONDecoder().decode(DaemonStatus.self, from: d)
+        // Publish only real changes: every publish re-renders the open tab (the Buttons tab has ~40 controls), and the
+        // daemon rewrites its timestamp every second.
+        var new: DaemonStatus?
+        if let d = FileManager.default.contents(atPath: statusPath), var s = try? JSONDecoder().decode(DaemonStatus.self, from: d) {
+            s.alive = Date().timeIntervalSince1970 - s.updated < 6
+            s.updated = 0
+            new = s
         }
+        if new != status { status = new }
         if pendingSave == nil {
             let disk = Config.load(Config.defaultPath).0
             if disk != config { config = disk }
         }
-        refreshSetup()
+        pollCount += 1
+        if pollCount % 5 == 1 { refreshSetup() }   // asks smd and compares the framework: not every second
         // The app was replaced by a newer build while the old driver kept running: restart it from the new app.
         if !restartedForUpdate, setup.location == .applications, setup.agent == .enabled,
            let s = status, s.alive, let b = s.build, !b.isEmpty, b != Install.appBuild {
@@ -58,6 +69,8 @@ final class Store: ObservableObject {
             Install.restartDriver()
         }
     }
+
+    private var pollCount = 0
 
     func refreshSetup() {
         let s = SetupState()
