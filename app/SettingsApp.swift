@@ -253,25 +253,47 @@ struct StatusLines: View {
 // MARK: - settings window
 
 struct AboutTab: View {
-    private var version: String {
-        let v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?"
-        let b = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "?"
-        return "\(v) (\(b))"
-    }
+    private func info(_ key: String) -> String { Bundle.main.infoDictionary?[key] as? String ?? "?" }
+    private var version: String { "\(info("CFBundleShortVersionString")) (\(info("CFBundleVersion")))" }
+
+    /// Shown in the "This version" panel. Update with every version bump.
+    static let whatsNew = [
+        "Several profiles per app, and a Next profile action",
+        "Action menus open straight from each button's pill",
+        "LCD and puck light turn off when idle or with the LCD light key",
+        "Finer speed range (0.02–0.6)",
+        "Dominant axis indicator in orange / grey",
+    ]
 
     var body: some View {
-        VStack(spacing: 14) {
-            Image(systemName: appSymbol).font(.system(size: 54, weight: .light)).foregroundStyle(.tint)
-            Text("SpacePilot Settings").font(.title.weight(.semibold))
+        ScrollView { content }
+    }
+
+    private var content: some View {
+        VStack(spacing: 10) {
+            Image(systemName: appSymbol).font(.system(size: 40, weight: .light)).foregroundStyle(.tint)
+            Text("SpacePilot Settings").font(.title2.weight(.semibold))
             Text("spacepilot-mac · version \(version)").foregroundStyle(.secondary)
             Text("An open-source, user-space driver that makes the discontinued 3Dconnexion SpacePilot Pro work on Apple Silicon Macs.")
-                .multilineTextAlignment(.center).frame(maxWidth: 460)
+                .multilineTextAlignment(.center).frame(maxWidth: 460).fixedSize(horizontal: false, vertical: true)
+
+            VStack(alignment: .leading, spacing: 5) {
+                Text("This version · \(version)").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                Label("Built \(info("SPPBuildDate")) from commit \(info("SPPGitCommit"))", systemImage: "hammer.fill")
+                Text("What's new").font(.caption.weight(.semibold)).foregroundStyle(.secondary).padding(.top, 2)
+                ForEach(Self.whatsNew, id: \.self) { Label($0, systemImage: "checkmark.circle") }
+            }
+            .font(.callout)
+            .labelStyle(AlignedIconLabel())
+            .panel()
+            .frame(maxWidth: 480)
 
             Label {
                 Text("Unofficial. ").bold()
                     + Text("Not affiliated with, endorsed by, or supported by 3Dconnexion or Logitech. "
                            + "3Dconnexion, SpacePilot and 3DxWare are trademarks of their respective owners. Contains no 3Dconnexion code.")
             } icon: { Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange) }
+            .fixedSize(horizontal: false, vertical: true)
             .labelStyle(AlignedIconLabel())
             .panel()
             .frame(maxWidth: 480)
@@ -290,9 +312,8 @@ struct AboutTab: View {
             .frame(maxWidth: 480)
 
             Text("Licensed under the GNU General Public License v3.0 or later.").font(.caption).foregroundStyle(.secondary)
-            Spacer()
         }
-        .padding(.top, 20)
+        .padding(.top, 4)
         .frame(maxWidth: .infinity)
     }
 }
