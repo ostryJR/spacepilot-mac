@@ -101,7 +101,7 @@ settings and logs, then show the app in Finder to drag to the Bin.
 
 ## Steps and gates
 
-Each gate needs your OK before the system-changing parts (PLAN.md §8: sudo, LaunchAgents, `/Library`).
+Each gate needs your OK before the system-changing parts (sudo, LaunchAgents, `/Library`).
 
 - **7A: daemon inside the app, on your Mac.**
   - Build the full bundle, migrate from today's install, and register the agent with SMAppService.

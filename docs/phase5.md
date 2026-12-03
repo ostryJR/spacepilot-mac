@@ -6,7 +6,7 @@ Started 2026-12-02 (first probe). Plan step 1: does the G19 LCD protocol work as
 
 `MultiCoreNop/Logitech-G19-Linux-Daemon`, `logitech/g19.py`. The G19's LCD device (046d:c229) has **IF0 with EP 0x81
 interrupt IN (display keys, 2-byte reads) and EP 0x02 bulk OUT (display)**. That's the same layout as the SpacePilot
-Pro's IF0 "SpacePilot PRO LCM" (`docs/device/reports.md`), which supports the "same LCD module" claim in PLAN.md.
+Pro's IF0 "SpacePilot PRO LCM" (`docs/device/reports.md`), which supports the "same LCD module" claim in the original project plan.
 
 Frame = 512-byte header `10 0F 00 58 02 00 00 00 00 00 00 3F 01 EF 00 0F` + bytes 0x10…0xFF + 0x00…0xFF, then
 320×240 RGB565 **little-endian, column-major** (x outer, y inner) = 154,112 bytes. The G19 code also sets brightness
@@ -54,7 +54,7 @@ which looks like calibration or sensor data.
   at random times, which is sensor noise and unrelated to the key presses.
 - **Conclusion: the LCD-side keys stay silent until the host enables them.** 3DxWare's helper does that (with it, the keys
   navigated the LCD menu). The G19 reference notes "display keys … via control data in". We don't guess vendor requests
-  (they could change device state). Next for the keys: **black-box USB capture of the official driver** (PLAN.md §5, Phase 5
+  (they could change device state). Next for the keys: **black-box USB capture of the official driver** (Phase 5
   step 1): Wireshark + USBPcap on Windows with 3DxWare, or usbmon on Linux. Then replicate only what's observed.
 - LCD **output** doesn't depend on this, so Gate 5 (our own screen content) can go ahead.
 

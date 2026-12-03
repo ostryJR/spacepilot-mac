@@ -1,6 +1,6 @@
 # SpacePilot Pro: HID input reports
 
-Written from our own black-box observation of the device (PLAN.md §3).
+Written from our own black-box observation of the device (docs/clean-room.md).
 Status: **axes verified (all 6). All 31 button bits are mapped: 26 observed, 5 inferred (keys 6–10).
 Long press is done in the device firmware.** The keys beside the LCD send nothing to the host (deferred to
 Phase 5). Evidence: `captures/capture-20261201-000413.jsonl` (guided) and

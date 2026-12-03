@@ -1,7 +1,7 @@
 # 3DxWare 10.8 footprint on this Mac (snapshot before uninstalling, 2026-12-01)
 
 Installed 2026-11-30 from a single 3DxWare `.dmg`. Used to check, after
-`/Applications/3DconnexionUninstaller.app` has run, that the official suite is gone (PLAN.md §4: remove it with
+`/Applications/3DconnexionUninstaller.app` has run, that the official suite is gone (remove it with
 3Dconnexion's own uninstaller, never by hand). Re-check with `sh tools/3dxware-footprint.sh`.
 
 ## Installer receipts (`pkgutil`): 14 packages, ≈675 files

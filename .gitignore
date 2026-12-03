@@ -8,7 +8,7 @@ __pycache__/
 .claude/worktrees/
 .claude/settings.local.json
 
-# vendor installers / binaries: never commit 3Dconnexion files (PLAN.md §3)
+# vendor installers / binaries: never commit 3Dconnexion files (docs/clean-room.md)
 *.dmg
 *.pkg
 
@@ -17,3 +17,7 @@ __pycache__/
 *.key
 *.pem
 .DS_Store
+
+# Claude Code's local working notes (project memory and the original plan; they describe the owner, so not published)
+CLAUDE.md
+PLAN.md

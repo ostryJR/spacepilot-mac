@@ -4,7 +4,7 @@
 // loads a non-3Dconnexion framework from /Library/Frameworks and which API calls it makes, in which
 // order and with which arguments. It logs every call and delivers no events.
 //
-// Clean-room (PLAN.md §3): function names, signatures, constants and calling conventions come from
+// Clean-room (docs/clean-room.md): function names, signatures, constants and calling conventions come from
 // open-source *client* code: Blender intern/ghost/intern/GHOST_NDOFManagerCocoa.mm (GPL-2.0+) and
 // FreeCAD src/Gui/3Dconnexion/GuiNativeEventMac.{h,cpp} (LGPL-2.0+). No 3Dconnexion code, headers
 // or binaries were used.

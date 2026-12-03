@@ -2,7 +2,7 @@
 
 Branch `feat/phase6-packaging` (from `feat/phase4-buttons`), 2026-12-02.
 
-| PLAN.md §5 item | done |
+| Plan item | done |
 |---|---|
 | `install.sh` / `uninstall.sh`: install framework, daemon, LaunchAgent; restore the official-driver option | ✅ `install.sh [--dry-run]` checks requirements, refuses while 3DxWare's framework is present, builds, creates the signing identity if missing, installs framework (sudo) + agent + app, prints the remaining steps. `uninstall.sh [--all] [--dry-run]` removes only our files (framework only if its bundle ID is ours); `--all` also removes config, logs and the identity. |
 | Signing: ad-hoc for personal use; document the Developer ID path | ✅ a local self-signed identity "spacepilot-mac local signing" (stable designated requirement, so Accessibility survives rebuilds). For a public release with a Developer ID: sign the daemon, framework and app with `Developer ID Application`, enable the hardened runtime (`--options runtime`), notarise with `xcrun notarytool submit … --wait`, then staple. |

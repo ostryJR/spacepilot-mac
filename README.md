@@ -86,8 +86,8 @@ SpacePilot Pro ──HID (seized)──▶ spp-daemon (LaunchAgent) ──Unix s
                                        └ config.json ◀── SpacePilot Settings.app
 ```
 
-The development history (phase plan, gates, findings) is in [PLAN.md](PLAN.md), [NOTES.md](NOTES.md) and
-`docs/phase*.md`.
+The development history (findings, gates, decisions) is in [NOTES.md](NOTES.md) and `docs/phase*.md`; the rules
+the code was written under are in [docs/clean-room.md](docs/clean-room.md).
 
 ## Developer tools
 

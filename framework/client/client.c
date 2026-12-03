@@ -1,7 +1,7 @@
 // 3DconnexionClient.framework replacement (Phase 3): delivers SpacePilot Pro motion from spp-daemon to
 // apps that use the legacy 3Dconnexion client API (Autodesk Fusion in "Legacy" SpaceMouse mode).
 //
-// Clean-room (PLAN.md §3): API names, signatures, constants, the device-state layout and message semantics
+// Clean-room (docs/clean-room.md): API names, signatures, constants, the device-state layout and message semantics
 // come from open-source client code only: Blender intern/ghost/intern/GHOST_NDOFManagerCocoa.mm (GPL-2.0+)
 // and FreeCAD src/Gui/3Dconnexion/GuiNativeEventMac.{h,cpp} (LGPL-2.0+). Plus our own Phase 1 observation of
 // which calls Fusion makes (docs/phase1.md). No 3Dconnexion code, headers or binaries were used.

@@ -7,7 +7,7 @@ Finds the device address from its device descriptor (or uses --address), then pr
   - every CONTROL transfer (setup packet decoded + data), which is where an initialisation usually is
   - every INTERRUPT IN with data (button reports on 0x83, LCD keys on 0x81, ...)
   - BULK OUT transfers are summarised (LCD frames are ~154 KB each) unless --all-bulk
-Black-box analysis of our own device's traffic (PLAN.md §3).
+Black-box analysis of our own device's traffic (docs/clean-room.md).
 """
 import argparse
 import struct
