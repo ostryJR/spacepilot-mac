@@ -6,7 +6,7 @@ Install
 2. Open it from Applications. The first time, macOS blocks it because the app isn't notarized by Apple:
    System Settings → Privacy & Security → scroll down → "Open Anyway" next to SpacePilot Settings, then confirm.
 3. In SpacePilot Settings → General → Setup:
-   - Start the driver (macOS may ask you to allow it in Login Items).
+   - Start the driver. macOS may ask you to allow it: Login Items → Allow in the Background → spp-daemon.
    - Install Fusion support (asks for your password; it copies 3DconnexionClient.framework to /Library/Frameworks).
    - Allow keystrokes: System Settings → Privacy & Security → Accessibility → turn on spp-daemon.
 4. Autodesk Fusion → Preferences → General → SpaceMouse driver = Legacy, then restart Fusion.

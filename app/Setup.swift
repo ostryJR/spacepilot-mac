@@ -70,15 +70,24 @@ enum Install {
     }
 
     /// Registers (or re-registers) the driver with launchd. Returns an error text or nil.
-    static func startDriver() -> String? {
+    /// Right after the install.sh agent (same label) is removed, macOS's background-task database keeps its old record
+    /// for up to about a minute and refuses the new one ("Operation not permitted", log: "Job is not allowed to
+    /// bootstrap"), so this retries for up to ~90 s.
+    static func startDriver() async -> String? {
         if hasLegacyInstall { removeLegacyInstall() }
-        do {
-            if agent.status == .enabled { try? agent.unregister() }   // re-register = restart from this app copy
-            try agent.register()
-            return nil
-        } catch {
-            return agent.status == .requiresApproval ? nil : "Couldn't start the driver: \(error.localizedDescription)"
+        var lastError: Error?
+        for attempt in 0..<18 {
+            if attempt > 0 { try? await Task.sleep(for: .seconds(5)) }
+            do {
+                if agent.status == .enabled { try? await agent.unregister() }   // re-register = restart from this copy
+                try agent.register()
+                return nil
+            } catch {
+                if agent.status == .requiresApproval { return nil }        // the Setup step shows what to do
+                lastError = error
+            }
         }
+        return "Couldn't start the driver: \(lastError?.localizedDescription ?? "unknown error")"
     }
 
     /// Restarts the running driver (after the app was replaced by a newer build).
@@ -200,19 +209,19 @@ struct SetupSection: View {
         if s.legacy {
             step(.todo, "Replace the older driver install",
                  "The driver installed by install.sh is replaced by the one inside this app.",
-                 button: "Replace") { act { Install.startDriver() } }
+                 button: "Replace") { start() }
         } else {
             switch s.agent {
             case .enabled where running:
                 step(.ok, "Driver running", "Starts automatically when you log in.")
             case .enabled:
-                step(.todo, "Driver not running", "It's registered but hasn't reported in.", button: "Restart") { act { Install.startDriver() } }
+                step(.todo, "Driver not running", "It's registered but hasn't reported in.", button: "Restart") { start() }
             case .requiresApproval:
                 step(.todo, "Allow the driver in Login Items",
-                     "System Settings → General → Login Items & Extensions: turn on SpacePilot Settings.",
+                     "System Settings → General → Login Items & Extensions → Allow in the Background: turn on spp-daemon.",
                      button: "Open Login Items") { SMAppService.openSystemSettingsLoginItems() }
             default:
-                step(.todo, "Start the driver", "Runs in the background and starts at login.", button: "Start") { act { Install.startDriver() } }
+                step(.todo, "Start the driver", "Runs in the background and starts at login.", button: "Start") { start() }
             }
         }
     }
@@ -242,6 +251,16 @@ struct SetupSection: View {
                  button: "Open Accessibility") {
                 NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
             }
+        }
+    }
+
+    private func start() {
+        busy = true
+        message = "Starting the driver… (after replacing an older install this can take up to a minute)"
+        Task { @MainActor in
+            message = await Install.startDriver()
+            busy = false
+            store.refreshSetup()
         }
     }
 

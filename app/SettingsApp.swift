@@ -113,7 +113,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         let args = CommandLine.arguments
         if args.contains("--setup-status") { print(Install.describe()); exit(0) }   // developer aids
-        if args.contains("--start-driver") { print(Install.startDriver() ?? "driver: \(Install.agent.status.text)"); exit(0) }
+        if args.contains("--start-driver") {
+            Task { @MainActor in print(await Install.startDriver() ?? "driver: \(Install.agent.status.text)"); exit(0) }
+            return
+        }
         if let i = CommandLine.arguments.firstIndex(of: "--snapshot"), i + 1 < CommandLine.arguments.count {
             snapshot(to: CommandLine.arguments[i + 1])   // developer aid: render each tab to PNG, then quit
             return
