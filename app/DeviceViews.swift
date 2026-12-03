@@ -722,6 +722,11 @@ struct AxesTab: View {
                     Toggle("", isOn: store.binding(\.dominant)).toggleStyle(.switch).labelsHidden()
                 }
                 Divider()
+                OptionRow(title: "Swap zoom direction", icon: "arrow.up.and.down.and.arrow.left.and.right",
+                          note: "forward/back ↔ up/down: the other push of the cap zooms") {
+                    Toggle("", isOn: store.binding(\.zoomUpDown)).toggleStyle(.switch).labelsHidden()
+                }
+                Divider()
                 OptionRow(title: "Reset axes", icon: "arrow.counterclockwise", note: "all speeds back to 1.0, nothing inverted") {
                     Button("Reset") {
                         store.update { $0.scale = Array(repeating: 1, count: 6); $0.invert = Array(repeating: false, count: 6) }
