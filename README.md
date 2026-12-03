@@ -4,6 +4,9 @@ An open-source, user-space driver that brings the discontinued **3Dconnexion Spa
 **Apple Silicon Macs**. 3Dconnexion's current driver (3DxWare 10.8) still drives its buttons and LCD on Apple Silicon,
 but ignores the puck's motion.
 
+It is only a driver running on your Mac: nothing is flashed or changed on the device itself, and removing it leaves
+the SpacePilot exactly as it was ([what it doesn't change](#what-it-doesnt-change)).
+
 > **Unofficial.** Not affiliated with, endorsed by, or supported by 3Dconnexion or Logitech. 3Dconnexion, SpacePilot and
 > 3DxWare are trademarks of their respective owners. This project contains no 3Dconnexion code, headers or binaries.
 > Everything about the device was learned from open-source projects and black-box observation of our own hardware
