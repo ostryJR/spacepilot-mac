@@ -42,6 +42,24 @@ def log(msg):
         pass
 
 
+def animate_to(vp, jump):
+    """Smooth move to where `jump` puts the camera. Fusion jumps for preset orientations and Home, but animates a
+    camera given by eye/target/up (like the roll). So: let Fusion compute the end camera, read it back, restore the
+    start (all before Fusion redraws), then set the end camera as eye/target/up with a smooth transition."""
+    start = vp.camera
+    jump()
+    end = vp.camera
+    start.isSmoothTransition = False
+    vp.camera = start
+    cam = vp.camera
+    cam.eye = end.eye
+    cam.target = end.target
+    cam.upVector = end.upVector
+    cam.viewExtents = end.viewExtents
+    cam.isSmoothTransition = True
+    vp.camera = cam
+
+
 def perform(command):
     vp = _app.activeViewport
     if vp is None:
@@ -52,13 +70,15 @@ def perform(command):
         return
     verb, arg = words
     if verb == 'view' and arg == 'home':
-        vp.goHome(True)
+        animate_to(vp, lambda: vp.goHome(False))
     elif verb == 'view' and arg in ORIENTATIONS:
-        cam = vp.camera
-        cam.viewOrientation = ORIENTATIONS[arg]
-        cam.isFitView = True
-        cam.isSmoothTransition = True
-        vp.camera = cam
+        def jump():
+            cam = vp.camera
+            cam.viewOrientation = ORIENTATIONS[arg]
+            cam.isFitView = True
+            cam.isSmoothTransition = False
+            vp.camera = cam
+        animate_to(vp, jump)
     elif verb == 'roll' and arg in ('cw', 'ccw'):
         # turn the camera's up vector a quarter turn around the line of sight: the model appears to roll
         cam = vp.camera
