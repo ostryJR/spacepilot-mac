@@ -256,14 +256,6 @@ struct AboutTab: View {
     private func info(_ key: String) -> String { Bundle.main.infoDictionary?[key] as? String ?? "?" }
     private var version: String { "\(info("CFBundleShortVersionString")) (\(info("CFBundleVersion")))" }
 
-    /// Shown in the "This version" panel. Update with every version bump.
-    static let whatsNew = [
-        "Several profiles per app, and a Next profile action",
-        "Action menus open straight from each button's pill",
-        "LCD and puck light turn off when idle or with the LCD light key",
-        "Finer speed range (0.02–0.6)",
-        "Dominant axis indicator in orange / grey",
-    ]
 
     var body: some View {
         ScrollView { content }
@@ -280,8 +272,6 @@ struct AboutTab: View {
             VStack(alignment: .leading, spacing: 5) {
                 Text("This version · \(version)").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
                 Label("Built \(info("SPPBuildDate")) from commit \(info("SPPGitCommit"))", systemImage: "hammer.fill")
-                Text("What's new").font(.caption.weight(.semibold)).foregroundStyle(.secondary).padding(.top, 2)
-                ForEach(Self.whatsNew, id: \.self) { Label($0, systemImage: "checkmark.circle") }
             }
             .font(.callout)
             .labelStyle(AlignedIconLabel())
