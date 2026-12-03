@@ -560,6 +560,8 @@ struct ActionPill: View {
     var note: String? = nil
     @State private var recording = false
     @State private var hover = false
+    @State private var naming = false
+    @State private var newName = ""
 
     private var current: ButtonAction? {
         profile.isEmpty ? store.config.buttons[name] : store.config.apps[profile]?.buttons[name]
@@ -580,6 +582,12 @@ struct ActionPill: View {
             Menu {
                 ForEach(moreChoices) { c in item(c) { set(.fn(c.id)) } }
             } label: { Label("More", systemImage: "ellipsis.circle") }
+            if let a = effective, a.action != "none" {
+                Divider()
+                Button { newName = a.name ?? ""; naming = true } label: {
+                    Label(a.name == nil ? "Name…" : "Rename “\(a.name!)”…", systemImage: "character.cursor.ibeam")
+                }
+            }
         } label: {
             HStack(spacing: 3) {
                 ActionSummary(name: name, profile: profile, hold: hold, double: double, compact: compact)
@@ -599,11 +607,33 @@ struct ActionPill: View {
         .help(note ?? "")
         .popover(isPresented: $recording, arrowEdge: .bottom) {
             ShortcutField(action: current?.action == "key" ? current! : .key("a"), autoStart: true) { a in
+                var a = a
+                if current?.action == "key" { a.label = current?.label }   // a new shortcut keeps its name
                 set(a)
                 recording = false
             }
             .padding(8)
         }
+        .alert("Name on the LCD", isPresented: $naming) {
+            TextField("e.g. Extrude", text: $newName)
+            Button("Save") { rename(newName) }
+            if effective?.name != nil { Button("Remove name", role: .destructive) { rename("") } }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Shown on the SpacePilot's screen instead of the shortcut.")
+        }
+    }
+
+    /// This profile's action, or the All-apps one it inherits.
+    private var effective: ButtonAction? { current ?? (profile.isEmpty ? nil : store.config.buttons[name]) }
+
+    /// Names the action shown in this pill. An inherited action is copied into this profile first, so naming it here
+    /// doesn't rename it for every app.
+    private func rename(_ text: String) {
+        guard var a = effective else { return }
+        let t = text.trimmingCharacters(in: .whitespaces)
+        a.label = t.isEmpty ? nil : t
+        set(a)
     }
 
     private func item(_ c: ActionChoice, _ act: @escaping () -> Void) -> some View {
@@ -643,7 +673,9 @@ struct ActionSummary: View {
                 // no ViewThatFits here: measuring dozens of pills put the window into a constant re-layout loop
                 Text(compact ? "—" : "Assign…").font(.caption).lineLimit(1)
             } else {
-                Text(a.action == "key" ? shortcutText(a) : c.title).font(.caption).lineLimit(1).truncationMode(.tail)
+                let base = a.action == "key" ? shortcutText(a) : c.title
+                Text(a.name.map { a.action == "key" ? "\($0) · \(base)" : $0 } ?? base)
+                    .font(.caption).lineLimit(1).truncationMode(.tail)
             }
             if !profile.isEmpty && own == nil {
                 Image(systemName: "arrow.uturn.backward").font(.caption2).foregroundStyle(.tertiary).help("Same as All apps")

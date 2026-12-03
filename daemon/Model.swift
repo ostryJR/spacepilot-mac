@@ -69,6 +69,13 @@ struct ButtonAction: Codable, Equatable {
     var action: String
     var key: String?
     var modifiers: [String]?
+    var label: String? = nil     // the user's name for it ("Extrude"), shown on the LCD instead of the shortcut
+
+    /// The user's name, if set (blank counts as unset).
+    var name: String? {
+        guard let l = label?.trimmingCharacters(in: .whitespaces), !l.isEmpty else { return nil }
+        return l
+    }
 
     static func key(_ k: String, _ mods: [String]? = nil) -> ButtonAction { ButtonAction(action: "key", key: k, modifiers: mods) }
     static func fn(_ a: String) -> ButtonAction { ButtonAction(action: a, key: nil, modifiers: nil) }
@@ -194,6 +201,8 @@ struct Config: Codable, Equatable {
     var puckLight = true                                     // blue LED ring under the puck
     var lcdScreenSaver = 5                                   // LCD screen saver after N idle minutes (0 = off)
     var doubleClick = false                                  // opt-in: double-click actions per button
+    var zoomUpDown = false                                   // swap the cap's forward/back and up/down pushes
+                                                             // (3DxWare's "zoom direction" switch)
 
     init() {}
 
@@ -213,6 +222,7 @@ struct Config: Codable, Equatable {
         puckLight = try c.decodeIfPresent(Bool.self, forKey: .puckLight) ?? def.puckLight
         lcdScreenSaver = max(0, min(240, try c.decodeIfPresent(Int.self, forKey: .lcdScreenSaver) ?? def.lcdScreenSaver))
         doubleClick = try c.decodeIfPresent(Bool.self, forKey: .doubleClick) ?? def.doubleClick
+        zoomUpDown = try c.decodeIfPresent(Bool.self, forKey: .zoomUpDown) ?? def.zoomUpDown
         // file entries overlay the defaults, so adding one mapping doesn't drop the others
         let fileButtons = try c.decodeIfPresent([String: ButtonAction].self, forKey: .buttons) ?? [:]
         buttons = def.buttons.merging(fileButtons) { _, f in f }
@@ -243,7 +253,9 @@ struct Config: Codable, Equatable {
 
 /// Applies deadzone, locks, dominant axis, invert, per-axis scale and speed. Output is in the same
 /// units as the input (≈ ±500 at full deflection, times scale × speed), clamped to Int16.
-func process(_ f: Frame, _ cfg: Config) -> Frame {
+func process(_ raw: Frame, _ cfg: Config) -> Frame {
+    var f = raw
+    if cfg.zoomUpDown { f.axes.swapAt(1, 2) }   // forward/back (Y) ↔ up/down (Z): the other push zooms
     var out = f
     let dz = cfg.deadzone
     for i in 0..<6 {

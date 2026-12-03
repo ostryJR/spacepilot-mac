@@ -62,7 +62,7 @@ final class Daemon {
     var lcdAppliedBrightness = -1
     var lastActivity = Date()            // last puck motion / button / LCD key (screen saver)
     var saveWork: DispatchWorkItem?
-    let debug: Bool
+    var debug: Bool
     var lastPrint = Date.distantPast
     var lastOut = Frame()
     var frames = 0
@@ -380,6 +380,7 @@ final class Daemon {
             let out = config.paused ? Frame() : process(raw, config)
             lastOut = out
             emit(out)
+            armMotionWatchdog(moving: !out.isZero)
             if debug, out.isZero || Date().timeIntervalSince(lastPrint) > 0.1 {
                 lastPrint = Date()
                 log("motion  \(describe(out))   raw \(describe(raw))")
@@ -420,6 +421,24 @@ final class Daemon {
     /// frame on a steady clock (config.outputHz), so apps get evenly spaced updates. At rest: one zero frame, then
     /// silence (IPCServer drops repeated zeros).
     private var outTimer: DispatchSourceTimer?
+    private var motionWatchdog: DispatchWorkItem?
+
+    /// While moving, the device reports every ~32 ms and ends with an all-zero pair. If it goes silent with the last
+    /// frame non-zero (a lost final report), apps would keep "navigating" (Fusion keeps its orbit cursor) and the
+    /// output timer would keep re-sending: after 0.2 s of silence, stop and log it.
+    private func armMotionWatchdog(moving: Bool) {
+        motionWatchdog?.cancel()
+        motionWatchdog = nil
+        guard moving else { return }
+        let w = DispatchWorkItem { [weak self] in
+            guard let self, !self.lastOut.isZero else { return }
+            log("motion: device silent for 0.2 s while moving (last \(describe(self.lastOut))); sending stop")
+            self.lastOut = Frame()
+            self.emit(self.lastOut)
+        }
+        motionWatchdog = w
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2, execute: w)
+    }
 
     func emit(_ f: Frame) {
         ipc.send(motion: f)
@@ -502,11 +521,13 @@ func runDaemon() {
 
     // SIGHUP reloads the config, SIGINT/SIGTERM exit cleanly (the seize ends with the process).
     var sources: [DispatchSourceSignal] = []
-    for sig in [SIGHUP, SIGINT, SIGTERM] {
+    // SIGUSR1 toggles the motion debug log (launchctl kill SIGUSR1 gui/$UID/io.github.ostryjr.spp-daemon).
+    for sig in [SIGHUP, SIGINT, SIGTERM, SIGUSR1] {
         signal(sig, SIG_IGN)
         let s = DispatchSource.makeSignalSource(signal: sig, queue: .main)
         s.setEventHandler {
             if sig == SIGHUP { d.reloadConfig(); return }
+            if sig == SIGUSR1 { d.debug.toggle(); log("debug log \(d.debug ? "on" : "off")"); return }
             log("exiting (\(sig == SIGINT ? "SIGINT" : "SIGTERM")); frames seen: \(d.frames)")
             d.shutdown()
             exit(0)
@@ -653,6 +674,15 @@ func selftest() -> Bool {
     let json = #"{"speed": 0.45, "invert": [true]}"#
     let decoded = try? JSONDecoder().decode(Config.self, from: Data(json.utf8))
     check("config: partial JSON keeps defaults, bad array ignored", decoded?.speed == 0.45 && decoded?.invert == Config().invert)
+    var zc = Config()
+    zc.deadzone = 0
+    zc.speed = 1
+    zc.zoomUpDown = true
+    check("zoom direction swap: forward/back ↔ up/down", process(Frame(axes: [1, 200, -300, 4, 5, 6]), zc).axes == [1, -300, 200, 4, 5, 6])
+    let named = try? JSONDecoder().decode(ButtonAction.self, from: Data(#"{"action":"key","key":"e","label":" Extrude "}"#.utf8))
+    check("action names: decode, trimmed, shown on the LCD instead of the shortcut",
+          named?.name == "Extrude" && LCDScreen.describe(named) == "Extrude"
+          && LCDScreen.describe(.key("e")) == "E" && ButtonAction.key("e").name == nil)
     let saverCfg = try? JSONDecoder().decode(Config.self, from: Data(#"{"lcdScreenSaver": 10}"#.utf8))
     check("config: screen saver defaults to 5 min, decodes, clamps",
           Config().lcdScreenSaver == 5 && decoded?.lcdScreenSaver == 5 && saverCfg?.lcdScreenSaver == 10

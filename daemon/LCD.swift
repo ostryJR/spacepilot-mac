@@ -242,6 +242,7 @@ enum LCDScreen {
 
     static func describe(_ a: ButtonAction?) -> String {
         guard let a, a.action != "none" else { return "—" }
+        if let name = a.name { return name }
         if a.action == "key" {
             let sym: [String: String] = ["control": "⌃", "ctrl": "⌃", "option": "⌥", "alt": "⌥", "shift": "⇧", "command": "⌘", "cmd": "⌘"]
             let names: [String: String] = ["escape": "Esc", "control": "Ctrl", "option": "Alt", "shift": "Shift", "command": "Cmd",

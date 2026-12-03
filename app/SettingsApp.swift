@@ -384,6 +384,9 @@ struct GeneralTab: View {
                 Toggle(isOn: Binding(get: { !store.config.lockRotation }, set: { v in store.update { $0.lockRotation = !v } })) { Label("Rotation enabled", systemImage: "arrow.triangle.2.circlepath") }
                 Toggle(isOn: Binding(get: { !store.config.lockTranslation }, set: { v in store.update { $0.lockTranslation = !v } })) { Label("Pan / Zoom enabled", systemImage: "move.3d") }
                 Toggle(isOn: store.binding(\.dominant)) { Label("Dominant axis only", systemImage: "scope") }
+                Toggle(isOn: store.binding(\.zoomUpDown)) {
+                    Label("Swap zoom direction (forward/back ↔ up/down)", systemImage: "arrow.up.and.down.and.arrow.left.and.right")
+                }
                 Toggle(isOn: store.binding(\.paused)) { Label("Pause driver", systemImage: "pause.circle") }
             } header: { Label("Motion", systemImage: "move.3d") }
             Section {

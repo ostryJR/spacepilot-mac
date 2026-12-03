@@ -25,6 +25,18 @@ but ignores the puck's motion.
 <p align="center"><img src="docs/img/settings-buttons.png" width="49%"> <img src="docs/img/settings-axes.png" width="49%"></p>
 <p align="center"><img src="docs/img/lcd-dark-page0.png" width="32%"> <img src="docs/img/lcd-dark-page1.png" width="32%"> <img src="docs/img/lcd-dark-menu.png" width="32%"></p>
 
+## What it doesn't change
+
+- **Not the device's firmware.** spacepilot-mac never flashes or rewrites the SpacePilot Pro's firmware or settings.
+  It only reads the device's reports and sends the same kind of runtime commands a driver normally sends: the LCD
+  image, LCD brightness and the puck light.
+- **Not other software.** Autodesk Fusion and 3Dconnexion's files are never patched. Fusion loads our separate
+  replacement `3DconnexionClient.framework`; 3DxWare has to be removed with its own uninstaller first.
+- **Not your Mac's security.** No kernel extension or DriverKit driver, and System Integrity Protection stays on. It is
+  an ordinary app with a background agent, and the uninstaller removes everything it installed.
+
+Uninstall it and reinstall 3DxWare at any time, and the SpacePilot works with the official driver as before.
+
 ## Requirements
 
 - An Apple Silicon Mac with macOS 14 or later (developed on macOS 26)
