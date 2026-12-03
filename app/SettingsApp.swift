@@ -131,7 +131,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let tabs: [(String, AnyView)] = ["general", "axes", "buttons", "about"].map { ($0, AnyView(SettingsView(tab: $0))) }
             + [("menu", AnyView(MenuContent().padding()))]
         for (name, view) in tabs {
-            let size = name == "menu" ? NSSize(width: 300, height: 330) : NSSize(width: 900, height: 680)
+            let size = name == "menu" ? NSSize(width: 300, height: 330) : NSSize(width: 1000, height: 700)
             let host = NSHostingView(rootView: view.environmentObject(store).frame(width: size.width, height: size.height)
                 .background(Color(nsColor: .windowBackgroundColor)))
             let w = NSWindow(contentRect: NSRect(origin: .zero, size: size), styleMask: [.titled], backing: .buffered, defer: false)
@@ -154,7 +154,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func showSettings() {
         closeMenuBarPanel()
         if window == nil {
-            let size = NSSize(width: 900, height: 680)
+            let size = NSSize(width: 1000, height: 700)
             let host = NSHostingController(rootView: SettingsView().environmentObject(store).frame(minWidth: size.width, minHeight: size.height))
             let w = NSWindow(contentViewController: host)
             w.title = "SpacePilot Settings"

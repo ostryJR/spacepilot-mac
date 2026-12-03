@@ -57,18 +57,14 @@ extension KeySpec {
 private let holdColor = Color(red: 0.25, green: 0.6, blue: 1)
 private let doubleColor = Color(red: 0.95, green: 0.6, blue: 0.2)
 
-/// Column headers for press / hold / double-click (aligned with the pills of KeyLine and KeyRow).
+/// Column headers over the gesture rows: what the key does, and its name on the LCD.
 struct GestureHeader: View {
-    @EnvironmentObject var store: Store
     let leading: CGFloat
     var body: some View {
         HStack(spacing: 6) {
-            Color.clear.frame(width: leading, height: 1)
-            Text("Press").frame(maxWidth: .infinity, alignment: .leading)
-            Label("Hold", systemImage: "timer").foregroundStyle(holdColor).frame(maxWidth: .infinity, alignment: .leading)
-            if store.config.doubleClick {
-                Label("Double", systemImage: "2.circle").foregroundStyle(doubleColor).frame(maxWidth: .infinity, alignment: .leading)
-            }
+            Color.clear.frame(width: leading + gestureTagW, height: 1)
+            Text("Action").frame(maxWidth: .infinity, alignment: .leading)
+            Label("Name on the LCD", systemImage: "character.cursor.ibeam").frame(maxWidth: .infinity, alignment: .leading)
         }
         .font(.caption2.weight(.semibold))
         .foregroundStyle(.secondary)
@@ -120,6 +116,7 @@ struct ButtonsTab: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             ProfileBar(profile: $profile)
+            ScrollView {
             HStack(alignment: .top, spacing: 10) {
                 VStack(spacing: 10) {
                     Card(title: "Function keys", icon: "square.grid.2x2") {
@@ -127,7 +124,7 @@ struct ButtonsTab: View {
                     }
                     Card(title: "Keys", icon: "command") {
                         VStack(spacing: 2) {
-                            GestureHeader(leading: 40)
+                            GestureHeader(leading: 52)
                             ForEach([k.esc, k.ctrl, k.alt, k.shift, k.menu, k.fit]) { KeyRow(spec: $0, profile: profile) }
                         }
                     }
@@ -138,7 +135,7 @@ struct ButtonsTab: View {
                     }
                     Card(title: "Navigation", icon: "slider.horizontal.3") {
                         VStack(spacing: 2) {
-                            GestureHeader(leading: 110)
+                            GestureHeader(leading: 122)
                             KeyRow(spec: k.dominant, profile: profile, caption: "Dominant")
                             KeyRow(spec: k.panzoom, profile: profile, caption: "Pan & Zoom")
                             KeyRow(spec: k.rotation, profile: profile, caption: "Rotation")
@@ -148,12 +145,13 @@ struct ButtonsTab: View {
                     }
                 }
             }
+            }
             HStack(spacing: 14) {
                 Label("press and hold", systemImage: "timer").foregroundStyle(Color(red: 0.25, green: 0.6, blue: 1))
                 if store.config.doubleClick {
                     Label("double-click", systemImage: "2.circle").foregroundStyle(doubleColor)
                 }
-                Text("Click any action to change it.").foregroundStyle(.secondary)
+                Text("Click an action to change it; type a name to show it on the LCD instead of the shortcut.").foregroundStyle(.secondary)
             }
             .font(.caption)
             Spacer(minLength: 0)
@@ -370,11 +368,12 @@ struct Card<Content: View>: View {
 /// The device's 5-key cross drawn as one block (four quadrants + centre key), with leader lines to a column of
 /// text lines, top to bottom: top-left, top-right, centre, bottom-right, bottom-left (as in the user's sketch).
 struct CalloutCross: View {
+    @EnvironmentObject var store: Store
     let tl: KeySpec, tr: KeySpec, center: KeySpec, br: KeySpec, bl: KeySpec
     let profile: String
 
     private let d: CGFloat = 92          // diagram size
-    private let rowH: CGFloat = 24
+    private var rowH: CGFloat { groupHeight(store.config.doubleClick) }   // one key's group of gesture rows
     private let textX: CGFloat = 132     // where the text column starts
 
     var body: some View {
@@ -455,7 +454,7 @@ struct CalloutCross: View {
             // column headers: press, long press, double-click
             GestureHeader(leading: 34)
             .padding(.leading, textX)
-            .offset(y: -14)
+            .offset(y: -16)
         }
         .frame(height: height, alignment: .topLeading)
         .padding(.top, 12)
@@ -472,13 +471,84 @@ struct KeyLine: View {
     var body: some View {
         HStack(spacing: 6) {
             Text(spec.symbol == nil ? spec.label : "90°").font(.caption.weight(.bold)).frame(width: 34, alignment: .leading)
-            ActionPill(name: spec.press, profile: profile, hold: false)
-            ActionPill(name: spec.holdName, profile: profile, hold: true, compact: store.config.doubleClick, note: spec.holdNote)
-            if store.config.doubleClick {
-                ActionPill(name: spec.doubleName, profile: profile, hold: false, double: true, compact: true, note: spec.doubleNote)
-            }
+            GestureRows(spec: spec, profile: profile)
         }
         .padding(.horizontal, 4)
+    }
+}
+
+let gestureLineH: CGFloat = 22
+let gestureTagW: CGFloat = 16
+/// Height of one key's group: press + hold (+ double-click) rows, plus a gap to the next key.
+func groupHeight(_ double: Bool) -> CGFloat { let n: CGFloat = double ? 3 : 2; return n * gestureLineH + (n - 1) * 2 + 8 }
+
+/// One key's gestures, one row each: press, ⏱ hold, ② double-click. Each row: action pill + name on the LCD.
+struct GestureRows: View {
+    @EnvironmentObject var store: Store
+    let spec: KeySpec
+    let profile: String
+
+    var body: some View {
+        VStack(spacing: 2) {
+            line(nil, spec.press, hold: false)
+            line("timer", spec.holdName, hold: true, note: spec.holdNote)
+            if store.config.doubleClick {
+                line("2.circle", spec.doubleName, hold: false, double: true, note: spec.doubleNote)
+            }
+        }
+    }
+
+    private func line(_ icon: String?, _ name: String, hold: Bool, double: Bool = false, note: String? = nil) -> some View {
+        HStack(spacing: 6) {
+            Group {
+                if let icon {
+                    Image(systemName: icon).font(.caption2).foregroundStyle(double ? doubleColor : holdColor)
+                        .help(double ? "double-click" : "press and hold")
+                } else {
+                    Color.clear
+                }
+            }
+            .frame(width: gestureTagW - 6)
+            ActionPill(name: name, profile: profile, hold: false, note: note).frame(maxWidth: .infinity)
+            NameField(name: name, profile: profile).frame(maxWidth: .infinity)
+        }
+        .foregroundStyle(.primary)
+        .frame(height: gestureLineH)
+    }
+}
+
+/// The name an action shows on the LCD ("Extrude" instead of E). Empty = the LCD shows the shortcut or function,
+/// which the placeholder shows. Typing a name for an action inherited from All apps copies it into this profile.
+struct NameField: View {
+    @EnvironmentObject var store: Store
+    let name: String
+    let profile: String
+
+    private var own: ButtonAction? {
+        profile.isEmpty ? store.config.buttons[name] : store.config.apps[profile]?.buttons[name]
+    }
+    private var effective: ButtonAction? { own ?? (profile.isEmpty ? nil : store.config.buttons[name]) }
+
+    var body: some View {
+        let a = effective
+        let unset = a == nil || a?.action == "none"
+        let shown = unset ? "" : (a!.name ?? (a!.action == "key" ? shortcutText(a!) : choice(for: a!.action).title))
+        TextField("", text: Binding(get: { own?.label ?? "" }, set: set), prompt: Text(shown))
+            .textFieldStyle(.roundedBorder)
+            .font(.caption)
+            .controlSize(.small)
+            .disabled(unset)
+            .help(unset ? "Assign an action first" : "Name on the SpacePilot's screen. Empty: it shows “\(shown)”.")
+    }
+
+    private func set(_ text: String) {
+        guard var a = effective, a.action != "none" else { return }
+        let label: String? = text.isEmpty ? nil : text   // trimmed when shown (ButtonAction.name)
+        if own == nil && label == nil { return }
+        a.label = label
+        store.update { c in
+            if profile.isEmpty { c.buttons[name] = a } else { c.apps[profile]?.buttons[name] = a }
+        }
     }
 }
 
@@ -493,13 +563,10 @@ struct KeyRow: View {
         HStack(spacing: 8) {
             KeyCap(spec: spec, small: true)
             if let caption { Text(caption).font(.caption).frame(width: 62, alignment: .leading) }
-            ActionPill(name: spec.press, profile: profile, hold: false)
-            ActionPill(name: spec.holdName, profile: profile, hold: true, note: spec.holdNote)
-            if store.config.doubleClick {
-                ActionPill(name: spec.doubleName, profile: profile, hold: false, double: true, note: spec.doubleNote)
-            }
+            GestureRows(spec: spec, profile: profile)
         }
-        .padding(.horizontal, 4).padding(.vertical, 1)
+        .frame(height: groupHeight(store.config.doubleClick))
+        .padding(.horizontal, 4)
     }
 }
 
@@ -560,8 +627,6 @@ struct ActionPill: View {
     var note: String? = nil
     @State private var recording = false
     @State private var hover = false
-    @State private var naming = false
-    @State private var newName = ""
 
     private var current: ButtonAction? {
         profile.isEmpty ? store.config.buttons[name] : store.config.apps[profile]?.buttons[name]
@@ -582,12 +647,6 @@ struct ActionPill: View {
             Menu {
                 ForEach(moreChoices) { c in item(c) { set(.fn(c.id)) } }
             } label: { Label("More", systemImage: "ellipsis.circle") }
-            if let a = effective, a.action != "none" {
-                Divider()
-                Button { newName = a.name ?? ""; naming = true } label: {
-                    Label(a.name == nil ? "Name…" : "Rename “\(a.name!)”…", systemImage: "character.cursor.ibeam")
-                }
-            }
         } label: {
             HStack(spacing: 3) {
                 ActionSummary(name: name, profile: profile, hold: hold, double: double, compact: compact)
@@ -614,26 +673,6 @@ struct ActionPill: View {
             }
             .padding(8)
         }
-        .alert("Name on the LCD", isPresented: $naming) {
-            TextField("e.g. Extrude", text: $newName)
-            Button("Save") { rename(newName) }
-            if effective?.name != nil { Button("Remove name", role: .destructive) { rename("") } }
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text("Shown on the SpacePilot's screen instead of the shortcut.")
-        }
-    }
-
-    /// This profile's action, or the All-apps one it inherits.
-    private var effective: ButtonAction? { current ?? (profile.isEmpty ? nil : store.config.buttons[name]) }
-
-    /// Names the action shown in this pill. An inherited action is copied into this profile first, so naming it here
-    /// doesn't rename it for every app.
-    private func rename(_ text: String) {
-        guard var a = effective else { return }
-        let t = text.trimmingCharacters(in: .whitespaces)
-        a.label = t.isEmpty ? nil : t
-        set(a)
     }
 
     private func item(_ c: ActionChoice, _ act: @escaping () -> Void) -> some View {
@@ -673,9 +712,7 @@ struct ActionSummary: View {
                 // no ViewThatFits here: measuring dozens of pills put the window into a constant re-layout loop
                 Text(compact ? "—" : "Assign…").font(.caption).lineLimit(1)
             } else {
-                let base = a.action == "key" ? shortcutText(a) : c.title
-                Text(a.name.map { a.action == "key" ? "\($0) · \(base)" : $0 } ?? base)
-                    .font(.caption).lineLimit(1).truncationMode(.tail)
+                Text(a.action == "key" ? shortcutText(a) : c.title).font(.caption).lineLimit(1).truncationMode(.tail)
             }
             if !profile.isEmpty && own == nil {
                 Image(systemName: "arrow.uturn.backward").font(.caption2).foregroundStyle(.tertiary).help("Same as All apps")
