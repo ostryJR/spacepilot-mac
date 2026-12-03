@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Views in Fusion:** the QuickView keys (Top/Bottom, Front/Back, Right/Left, ISO1/ISO2, 90° roll) now change
+  Fusion's view, through a small SpacePilot add-in for Fusion that the app's Setup installs (restart Fusion once).
+  Any key can use them: "Fusion view" in its action menu.
 - Setup offers to remove an old 1.1 app copy from `~/Applications` (quits it, moves it to the Bin).
 - `./uninstall.sh` also takes the driver and the login item off macOS's Login Items list (new
   `SpacePilotSettings --unregister`), so no stale "spp-daemon" entry is left behind.

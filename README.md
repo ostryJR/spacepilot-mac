@@ -19,6 +19,9 @@ the SpacePilot exactly as it was ([what it doesn't change](#what-it-doesnt-chang
 - **All 31 button functions**, including the long-press variants (6–10, Bottom/Left/Back, ISO2, roll CCW). Each can send a
   keystroke (Esc/Ctrl/Alt/Shift are real held modifiers) or a driver function (speed ±, rotation / pan-zoom lock,
   dominant axis, open settings), globally or per app.
+- **Views in Fusion** on the QuickView keys (Top/Bottom, Front/Back, Right/Left, ISO1/ISO2, Home, 90° roll), through
+  a small add-in for Fusion (`fusion/SpacePilot`, installed by the app's Setup) that changes the view with Fusion's
+  API: Fusion's Legacy mode has no view commands.
 - **The colour LCD** with our own screens: function keys and QuickView labels for the active app, a status page,
   pop-ups on button presses, light/dark following macOS, and an on-device quick-settings menu (LCD menu key; twist the puck
   to scroll, slide it to change values). Plus LCD brightness and the blue puck light.
@@ -55,6 +58,7 @@ What spacepilot-mac does, next to 3Dconnexion's own driver (3DxWare 10 for Mac, 
 |---|---|
 | All 31 functions, including the long-press keys (6–10, Bottom/Left/Back, ISO2, roll CCW) | ✅ |
 | Keystrokes or driver functions per key, globally or per app | ✅ |
+| QuickView keys switch Fusion's views (Top, Front, Right, Iso, 90° roll) | ✅ through our Fusion add-in |
 | Esc / Ctrl / Alt / Shift work as real held modifiers | ✅ |
 | Press-and-hold action on every key, double-click actions | 🆕 |
 | Several profiles per app, switched from a key | 🆕 |
