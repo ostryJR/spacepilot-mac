@@ -682,7 +682,8 @@ func selftest() -> Bool {
     let named = try? JSONDecoder().decode(ButtonAction.self, from: Data(#"{"action":"key","key":"e","label":" Extrude "}"#.utf8))
     check("action names: decode, trimmed, shown on the LCD instead of the shortcut",
           named?.name == "Extrude" && LCDScreen.describe(named) == "Extrude"
-          && LCDScreen.describe(.key("e")) == "E" && ButtonAction.key("e").name == nil)
+          && LCDScreen.describe(.key("e")) == "E" && ButtonAction.key("e").name == nil
+          && LCDScreen.describe(ButtonAction(action: "none", label: "Fillet")) == "—")
     let saverCfg = try? JSONDecoder().decode(Config.self, from: Data(#"{"lcdScreenSaver": 10}"#.utf8))
     check("config: screen saver defaults to 5 min, decodes, clamps",
           Config().lcdScreenSaver == 5 && decoded?.lcdScreenSaver == 5 && saverCfg?.lcdScreenSaver == 10

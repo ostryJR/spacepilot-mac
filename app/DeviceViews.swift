@@ -428,15 +428,15 @@ struct CalloutCross: View {
                     ctx.fill(Path(ellipseIn: CGRect(x: k.x - 1.8, y: k.y - 1.8, width: 3.6, height: 3.6)), with: .color(.secondary))
                     var path = Path()
                     path.move(to: k)
+                    // right-angled routes, so they stay clean whatever the row height (2 or 3 gesture rows per key)
                     switch i {
-                    case 0:   // top-left: up over the block, then right
-                        path.addLine(to: CGPoint(x: k.x, y: y0 - 6))
-                        path.addLine(to: CGPoint(x: end.x - 14, y: y0 - 6))
-                    case 4:   // bottom-left: down under the block, then right
-                        path.addLine(to: CGPoint(x: k.x, y: y0 + d + 6))
-                        path.addLine(to: CGPoint(x: end.x - 14, y: y0 + d + 6))
-                    default:
-                        path.addLine(to: CGPoint(x: 1 + d + 8, y: k.y))
+                    case 0, 4:   // top-left / bottom-left: straight up / down past the block to the row, then right
+                        path.addLine(to: CGPoint(x: k.x, y: end.y))
+                    case 1, 3:   // top-right / bottom-right: right, up / down to the row, then right
+                        path.addLine(to: CGPoint(x: 1 + d + 12, y: k.y))
+                        path.addLine(to: CGPoint(x: 1 + d + 12, y: end.y))
+                    default:     // centre: straight across
+                        break
                     }
                     path.addLine(to: end)
                     ctx.stroke(path, with: .color(.secondary.opacity(0.8)), lineWidth: 0.8)
@@ -519,10 +519,13 @@ struct GestureRows: View {
 
 /// The name an action shows on the LCD ("Extrude" instead of E). Empty = the LCD shows the shortcut or function,
 /// which the placeholder shows. Typing a name for an action inherited from All apps copies it into this profile.
+/// A key with no action can be named too (stored as "none" + label): crossed out, and the LCD ignores it until an
+/// action is assigned (the pill keeps the name then).
 struct NameField: View {
     @EnvironmentObject var store: Store
     let name: String
     let profile: String
+    @FocusState private var editing: Bool
 
     private var own: ButtonAction? {
         profile.isEmpty ? store.config.buttons[name] : store.config.apps[profile]?.buttons[name]
@@ -537,12 +540,22 @@ struct NameField: View {
             .textFieldStyle(.roundedBorder)
             .font(.caption)
             .controlSize(.small)
-            .disabled(unset)
-            .help(unset ? "Assign an action first" : "Name on the SpacePilot's screen. Empty: it shows “\(shown)”.")
+            .focused($editing)
+            .foregroundStyle(unset ? .secondary : .primary)
+            .overlay(alignment: .leading) {
+                // text fields ignore .strikethrough: draw the line over the name (hidden while editing)
+                if unset, !editing, let l = own?.label, !l.isEmpty {
+                    Text(l).font(.caption).foregroundStyle(.clear)
+                        .overlay(Rectangle().fill(.secondary).frame(height: 1))
+                        .padding(.leading, 5).lineLimit(1).allowsHitTesting(false)
+                }
+            }
+            .help(unset ? "No action assigned: this name isn't shown on the LCD until you assign one."
+                        : "Name on the SpacePilot's screen. Empty: it shows “\(shown)”.")
     }
 
     private func set(_ text: String) {
-        guard var a = effective, a.action != "none" else { return }
+        var a = effective ?? .fn("none")
         let label: String? = text.isEmpty ? nil : text   // trimmed when shown (ButtonAction.name)
         if own == nil && label == nil { return }
         a.label = label
@@ -631,7 +644,9 @@ struct ActionPill: View {
     private var current: ButtonAction? {
         profile.isEmpty ? store.config.buttons[name] : store.config.apps[profile]?.buttons[name]
     }
-    private func set(_ a: ButtonAction?) {
+    private func set(_ new: ButtonAction?) {
+        var a = new
+        if a != nil, a!.label == nil { a!.label = current?.label }   // a new action keeps the key's name
         store.update { c in
             if profile.isEmpty { c.buttons[name] = a ?? .fn("none") } else { c.apps[profile]?.buttons[name] = a }
         }
@@ -666,8 +681,6 @@ struct ActionPill: View {
         .help(note ?? "")
         .popover(isPresented: $recording, arrowEdge: .bottom) {
             ShortcutField(action: current?.action == "key" ? current! : .key("a"), autoStart: true) { a in
-                var a = a
-                if current?.action == "key" { a.label = current?.label }   // a new shortcut keeps its name
                 set(a)
                 recording = false
             }
