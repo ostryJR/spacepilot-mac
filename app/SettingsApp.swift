@@ -265,18 +265,10 @@ struct AboutTab: View {
         VStack(spacing: 10) {
             Image(systemName: appSymbol).font(.system(size: 40, weight: .light)).foregroundStyle(.tint)
             Text("SpacePilot Settings").font(.title2.weight(.semibold))
-            Text("spacepilot-mac · version \(version)").foregroundStyle(.secondary)
+            Text("spacepilot-mac · version \(version) · built \(info("SPPBuildDate")) from \(info("SPPGitCommit"))")
+                .foregroundStyle(.secondary).textSelection(.enabled)
             Text("An open-source, user-space driver that makes the discontinued 3Dconnexion SpacePilot Pro work on Apple Silicon Macs.")
                 .multilineTextAlignment(.center).frame(maxWidth: 460).fixedSize(horizontal: false, vertical: true)
-
-            VStack(alignment: .leading, spacing: 5) {
-                Text("This version · \(version)").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
-                Label("Built \(info("SPPBuildDate")) from commit \(info("SPPGitCommit"))", systemImage: "hammer.fill")
-            }
-            .font(.callout)
-            .labelStyle(AlignedIconLabel())
-            .panel()
-            .frame(maxWidth: 480)
 
             Label {
                 Text("Unofficial. ").bold()
