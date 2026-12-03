@@ -75,20 +75,43 @@ enum Install {
     /// bootstrap"), so this retries for up to ~90 s.
     static func startDriver() async -> String? {
         if hasLegacyInstall { removeLegacyInstall() }
-        var lastError: Error?
+        var lastError = "unknown error"
         for attempt in 0..<18 {
             if attempt > 0 { try? await Task.sleep(for: .seconds(5)) }
             do {
-                if agent.status == .enabled { try? await agent.unregister() }   // re-register = restart from this copy
+                if agent.status == .enabled {                                   // re-register = restart from this copy
+                    try? await agent.unregister()
+                    try? await Task.sleep(for: .seconds(1))
+                }
                 try agent.register()
-                UserDefaults.standard.set(thisCopy, forKey: registeredCopyKey)
-                return nil
             } catch {
                 if agent.status == .requiresApproval { return nil }        // the Setup step shows what to do
-                lastError = error
+                lastError = error.localizedDescription
+                continue
             }
+            // Registering right after an update can still launch against the old copy's signature: launchd logs
+            // "Launch Constraint Violation" and drops the job. So only count it once the driver really runs.
+            for _ in 0..<12 {
+                if driverRunning { UserDefaults.standard.set(thisCopy, forKey: registeredCopyKey); return nil }
+                if agent.status == .requiresApproval { return nil }
+                try? await Task.sleep(for: .milliseconds(500))
+            }
+            lastError = "it was registered but didn't start (macOS still had the previous version's signature)"
         }
-        return "Couldn't start the driver: \(lastError?.localizedDescription ?? "unknown error")"
+        return "Couldn't start the driver: \(lastError)"
+    }
+
+    /// launchd reports the driver's job as running.
+    static var driverRunning: Bool {
+        let p = Process(), pipe = Pipe()
+        p.executableURL = URL(fileURLWithPath: "/bin/launchctl")
+        p.arguments = ["print", "gui/\(getuid())/\(agentLabel)"]
+        p.standardOutput = pipe
+        p.standardError = FileHandle.nullDevice
+        guard (try? p.run()) != nil else { return false }
+        let out = String(data: pipe.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
+        p.waitUntilExit()
+        return out.contains("\tstate = running")
     }
 
     /// Restarts the running driver (after the app was replaced by a newer build).
