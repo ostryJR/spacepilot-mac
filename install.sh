@@ -4,12 +4,11 @@
 #   ./install.sh            build + install (asks for your password once, for /Library/Frameworks)
 #   ./install.sh --dry-run  show what would happen, change nothing
 #
-# Installs:
-#   /Library/Frameworks/3DconnexionClient.framework            our replacement framework (apps like Fusion load it)
-#   ~/Library/Application Support/spp/bin/spp-daemon + LaunchAgent io.github.ostryjr.spp-daemon (starts at login)
-#   ~/Applications/SpacePilot Settings.app                     menu bar settings app
-#   a local code-signing identity "spacepilot-mac local signing" in your login keychain (if missing), so macOS keeps the
-#   daemon's Accessibility permission across updates
+# Builds /Applications/SpacePilot Settings.app, which contains everything (the same app as the .dmg download):
+#   the menu bar settings app, the driver daemon with its LaunchAgent, and the 3DconnexionClient.framework that Fusion
+#   loads. The app's Setup section (General tab) then starts the driver and installs the framework (asks your password).
+# Also creates a local code-signing identity "spacepilot-mac local signing" in your login keychain (if missing), so
+# macOS keeps the daemon's Accessibility permission across rebuilds.
 #
 # Unofficial; not affiliated with 3Dconnexion or Logitech. Undo with ./uninstall.sh.
 set -euo pipefail
@@ -43,8 +42,6 @@ if [ -e "$FW" ] && ! /usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$FW
 fi
 if pgrep -xq 3DconnexionHelper; then warn "3DconnexionHelper is running; it would compete for the device. Quit it."; fi
 
-say "Building"
-run make all daemon framework settings-app
 
 say "Code-signing identity"
 if security find-identity -p codesigning 2>/dev/null | grep -q "$SIGN_ID"; then
@@ -77,22 +74,15 @@ EOF
   fi
 fi
 
-say "Installing the framework (needs your password)"
-run make install-framework
-
-say "Installing the driver daemon (LaunchAgent)"
-run make install-agent
-
-say "Installing SpacePilot Settings"
+say "Building and installing /Applications/SpacePilot Settings.app"
 run make install-app
 
 cat <<'EOF'
 
-Done. Remaining one-time steps:
-  1. System Settings → Privacy & Security → Accessibility → + → ~/Library/Application Support/spp/bin/spp-daemon
-     (needed for buttons that send keystrokes: Esc, Ctrl, Alt, Shift, Fit, your shortcuts), then:
-       launchctl kickstart -k gui/$(id -u)/io.github.ostryjr.spp-daemon
-  2. Autodesk Fusion → Preferences → General → SpaceMouse driver = Legacy, then restart Fusion.
-  3. Optional: SpacePilot Settings → General → "Open SpacePilot Settings at login".
-Log: ~/Library/Logs/spp-daemon.log   ·   Uninstall: ./uninstall.sh
+Done. SpacePilot Settings is open: finish in its General tab → Setup:
+  1. Start the driver (macOS may ask you to allow it in Login Items).
+  2. Install Fusion support (asks for your password).
+  3. Allow spp-daemon in Accessibility (for buttons that send keystrokes).
+  4. Autodesk Fusion → Preferences → General → SpaceMouse driver = Legacy, then restart Fusion.
+Log: ~/Library/Logs/spp-daemon.log   ·   Uninstall: General → "Uninstall the driver…", or ./uninstall.sh
 EOF

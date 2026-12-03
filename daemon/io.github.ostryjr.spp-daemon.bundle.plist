@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- LaunchAgent shipped inside SpacePilot Settings.app (Contents/Library/LaunchAgents), registered by the app with
+     SMAppService.agent. BundleProgram is relative to the app, so the app can live anywhere in Applications.
+     The daemon writes its own log (~/Library/Logs/spp-daemon.log): a plist in the app can't name a home folder. -->
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>io.github.ostryjr.spp-daemon</string>
+	<key>BundleProgram</key>
+	<string>Contents/MacOS/spp-daemon</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>spp-daemon</string>
+		<string>run</string>
+	</array>
+	<key>AssociatedBundleIdentifiers</key>
+	<array>
+		<string>io.github.ostryjr.spacepilot-settings</string>
+	</array>
+	<key>RunAtLoad</key>
+	<true/>
+	<key>KeepAlive</key>
+	<true/>
+	<key>ThrottleInterval</key>
+	<integer>5</integer>
+	<key>ProcessType</key>
+	<string>Interactive</string>
+</dict>
+</plist>

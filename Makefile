@@ -46,13 +46,13 @@ DAEMON_SRC := daemon/Model.swift daemon/Keys.swift daemon/Device.swift daemon/IP
 daemon: $(BUILD)/spp-daemon
 
 $(BUILD)/spp-daemon: $(DAEMON_SRC) | $(BUILD)
-	$(SWIFTC) -O -o $@ $(DAEMON_SRC)
+	$(SWIFTC) -O -target arm64-apple-macos14.0 -o $@ $(DAEMON_SRC)
 
 daemon-test: $(BUILD)/spp-daemon
 	$(BUILD)/spp-daemon selftest
 	$(BUILD)/spp-daemon replay docs/device/captures/capture-20261201-000413.jsonl --config /dev/null
 
-# LaunchAgent (per user, no sudo). Ask the user before running install-agent (PLAN.md §8).
+# LaunchAgent (per user, no sudo).
 AGENT_LABEL := io.github.ostryjr.spp-daemon
 AGENT_PLIST := $(HOME)/Library/LaunchAgents/$(AGENT_LABEL).plist
 AGENT_DIR   := $(HOME)/Library/Application Support/spp/bin
@@ -62,16 +62,10 @@ AGENT_LOG   := $(HOME)/Library/Logs/spp-daemon.log
 # daemon's Accessibility permission across rebuilds; ad-hoc signatures change with every build.
 SIGN_ID     := spacepilot-mac local signing
 
-install-agent: $(BUILD)/spp-daemon
-	-launchctl bootout gui/$$(id -u)/$(AGENT_LABEL) 2>/dev/null
-	mkdir -p "$(AGENT_DIR)" "$(HOME)/Library/LaunchAgents"
-	cp $(BUILD)/spp-daemon "$(AGENT_BIN)"
-	@if security find-identity -p codesigning 2>/dev/null | grep -q "$(SIGN_ID)"; then \
-	  codesign --force --sign "$(SIGN_ID)" --identifier $(AGENT_LABEL) "$(AGENT_BIN)" && echo "signed with $(SIGN_ID) (Accessibility permission survives updates)"; \
-	else codesign --force --sign - "$(AGENT_BIN)" && echo "signed ad-hoc (no '$(SIGN_ID)' identity: Accessibility must be re-granted after updates)"; fi
-	sed -e 's|@BIN@|$(AGENT_BIN)|' -e 's|@LOG@|$(AGENT_LOG)|' daemon/$(AGENT_LABEL).plist.in > "$(AGENT_PLIST)"
-	launchctl bootstrap gui/$$(id -u) "$(AGENT_PLIST)"
-	@sleep 1; launchctl print gui/$$(id -u)/$(AGENT_LABEL) | grep -E "state|pid" | head -3; tail -3 "$(AGENT_LOG)"
+# Phase 7: the daemon ships inside SpacePilot Settings.app and the app registers it (SMAppService). The old
+# ~/Library/LaunchAgents install below is only removed now (the app's Setup does that too).
+install-agent:
+	@echo "The driver now ships inside SpacePilot Settings.app: run 'make install-app'; the app's Setup section starts it."; exit 1
 
 uninstall-agent:
 	-launchctl bootout gui/$$(id -u)/$(AGENT_LABEL)
@@ -80,7 +74,15 @@ uninstall-agent:
 agent-log:
 	tail -f "$(AGENT_LOG)"
 
-.PHONY: daemon daemon-test install-agent uninstall-agent agent-log
+# Backs up the release signing identity (certificate + private key) to a password-protected .p12, by default in
+# ~/Documents/spacepilot-mac signing backup. The passphrase goes into the login keychain ("spacepilot-mac signing
+# backup passphrase"). Copy both to a password manager: without this identity, later releases lose everyone's
+# Accessibility grant.
+backup-signing-identity: | $(BUILD)
+	$(SWIFTC) -O -o $(BUILD)/backup-signing-identity tools/backup-signing-identity.swift
+	$(BUILD)/backup-signing-identity
+
+.PHONY: daemon daemon-test install-agent uninstall-agent agent-log backup-signing-identity
 
 # ── Phase 5: LCD probe (G19 frame format on IF0 bulk OUT 0x02) ─────────────────
 $(BUILD)/lcdtest: tools/lcdtest.swift | $(BUILD)
@@ -94,35 +96,71 @@ lcd-test: $(BUILD)/lcdtest
 # input + vendor feature reports while you press the keys around the LCD, then restarts the agent.
 lcd-keys: $(BUILD)/lcdtest
 	-launchctl bootout gui/$$(id -u)/$(AGENT_LABEL)
-	$(BUILD)/lcdtest text --listen 60 --hid; rc=$$?; launchctl bootstrap gui/$$(id -u) "$(AGENT_PLIST)"; \
-	  echo "driver restarted"; exit $$rc
+	$(BUILD)/lcdtest text --listen 60 --hid; rc=$$?; "$(APP_DEST)/Contents/MacOS/SpacePilotSettings" --start-driver; exit $$rc
 
 .PHONY: lcd-test lcd-keys
 
-# ── Phase 4: menu bar settings app ─────────────────────────────────────────────
+# ── Phase 4 + 7: SpacePilot Settings.app = settings UI + driver + its LaunchAgent + the framework payload ─────
 APP        := $(BUILD)/SpacePilot Settings.app
-APP_SRC    := app/SettingsApp.swift app/DeviceViews.swift daemon/Model.swift daemon/Keys.swift
-APP_DEST   := $(HOME)/Applications/SpacePilot Settings.app
+APP_SRC    := app/SettingsApp.swift app/DeviceViews.swift app/Setup.swift daemon/Model.swift daemon/Keys.swift
+APP_DEST   := /Applications/SpacePilot Settings.app
+OLD_APP    := $(HOME)/Applications/SpacePilot Settings.app
+ICON       := $(BUILD)/AppIcon.icns
+AGENT_BUNDLE_PLIST := daemon/$(AGENT_LABEL).bundle.plist
+VERSION    := $(shell /usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" app/Info.plist)
+# Signed with the release identity when it's in the keychain: the same certificate for every build keeps the
+# daemon's Accessibility permission across updates, on every Mac. Without it: ad-hoc (permission lost on updates).
+SIGN_AS     = $(shell security find-identity -p codesigning 2>/dev/null | grep -q "$(SIGN_ID)" && echo "$(SIGN_ID)" || echo -)
 
 settings-app: $(BUILD)/.app-stamp
 
-$(BUILD)/.app-stamp: $(APP_SRC) app/Info.plist | $(BUILD)
-	rm -rf "$(APP)" && mkdir -p "$(APP)/Contents/MacOS"
+$(ICON): tools/make-icon.swift | $(BUILD)
+	$(SWIFTC) -O -o $(BUILD)/make-icon tools/make-icon.swift
+	rm -rf $(BUILD)/AppIcon.iconset && $(BUILD)/make-icon $(BUILD)/AppIcon.iconset
+	iconutil -c icns -o $@ $(BUILD)/AppIcon.iconset
+
+# Version stamping happens before signing (any change after codesign breaks the signature).
+$(BUILD)/.app-stamp: $(APP_SRC) app/Info.plist $(BUILD)/spp-daemon $(FW) $(AGENT_BUNDLE_PLIST) $(ICON) | $(BUILD)
+	rm -rf "$(APP)" && mkdir -p "$(APP)/Contents/MacOS" "$(APP)/Contents/Resources" "$(APP)/Contents/Library/LaunchAgents"
 	cp app/Info.plist "$(APP)/Contents/Info.plist"
 	@/usr/libexec/PlistBuddy -c "Add :SPPGitCommit string $$(git rev-parse --short HEAD 2>/dev/null || echo unknown)$$(git diff --quiet HEAD 2>/dev/null || echo +)" \
-	  -c "Add :SPPBuildDate string $$(date '+%Y-%m-%d')" \
+	  -c "Add :SPPBuildDate string $$(date '+%Y-%m-%d')" -c "Add :CFBundleIconFile string AppIcon" \
 	  -c "Set :CFBundleVersion $$(git rev-list --count HEAD 2>/dev/null || echo 0)" "$(APP)/Contents/Info.plist"
 	$(SWIFTC) -O -parse-as-library -target arm64-apple-macos14.0 -o "$(APP)/Contents/MacOS/SpacePilotSettings" $(APP_SRC)
-	codesign --force --sign - "$(APP)"
+	cp $(BUILD)/spp-daemon "$(APP)/Contents/MacOS/spp-daemon"
+	cp $(AGENT_BUNDLE_PLIST) "$(APP)/Contents/Library/LaunchAgents/$(AGENT_LABEL).plist"
+	ditto "$(FW)" "$(APP)/Contents/Resources/3DconnexionClient.framework"
+	cp $(ICON) "$(APP)/Contents/Resources/AppIcon.icns"
+	@id="$(SIGN_AS)"; echo "signing with: $$id"; \
+	  codesign --force --sign "$$id" --identifier $(AGENT_LABEL) "$(APP)/Contents/MacOS/spp-daemon" && \
+	  codesign --force --sign "$$id" "$(APP)"
+	codesign --verify --strict --deep "$(APP)"
 	touch $@
 
-# Per user, no sudo: copies the app to ~/Applications (where the Menu key looks for it) and starts it.
+# One copy only, in /Applications (two copies with the same bundle ID confuse the driver registration). Restarts the
+# driver if it already runs from there. The first time, the app's Setup section (General tab) starts it.
 install-app: settings-app
-	-pkill -f "SpacePilot Settings.app/Contents/MacOS"
-	mkdir -p "$(HOME)/Applications" && rm -rf "$(APP_DEST)" && cp -R "$(APP)" "$(APP_DEST)"
+	-pkill -x SpacePilotSettings
+	@if [ -d "$(OLD_APP)" ]; then echo "removing the old copy in ~/Applications"; rm -rf "$(OLD_APP)"; fi
+	rm -rf "$(APP_DEST)" && ditto "$(APP)" "$(APP_DEST)"
+	@if launchctl print gui/$$(id -u)/$(AGENT_LABEL) 2>/dev/null | grep -q "$(APP_DEST)"; then \
+	  launchctl kickstart -k gui/$$(id -u)/$(AGENT_LABEL) && echo "driver restarted from $(APP_DEST)"; fi
 	open "$(APP_DEST)"
 
-.PHONY: settings-app install-app
+# The download: build/SpacePilot-<version>.dmg (+ .sha256) with the app, an Applications link and a read-me.
+# Rebuilds the app first so the build number and commit are current.
+DMG := $(BUILD)/SpacePilot-$(VERSION).dmg
+dmg:
+	@git diff --quiet HEAD || echo "warning: uncommitted changes (the app will show its commit with a +)"
+	rm -f $(BUILD)/.app-stamp && $(MAKE) settings-app
+	rm -rf $(BUILD)/dmg "$(DMG)" "$(DMG).sha256" && mkdir -p $(BUILD)/dmg
+	ditto "$(APP)" "$(BUILD)/dmg/SpacePilot Settings.app"
+	ln -s /Applications $(BUILD)/dmg/Applications
+	cp "packaging/Read me first.txt" $(BUILD)/dmg/
+	hdiutil create -volname "SpacePilot $(VERSION)" -srcfolder $(BUILD)/dmg -fs HFS+ -format UDZO -o "$(DMG)"
+	cd $(BUILD) && shasum -a 256 "$(notdir $(DMG))" > "$(notdir $(DMG)).sha256" && cat "$(notdir $(DMG)).sha256"
+
+.PHONY: settings-app install-app dmg
 
 # ── Phase 3: real 3DconnexionClient.framework ──────────────────────────────────
 FW          := $(BUILD)/fw/3DconnexionClient.framework
@@ -200,7 +238,7 @@ stubtest: stub $(BUILD)/stubtest
 	@echo "── stub log:" && cat $(BUILD)/stubtest.log
 
 # Needs admin rights. Refuses to overwrite another framework: remove 3DxWare with
-# /Applications/3DconnexionUninstaller.app first (PLAN.md §4), never by hand.
+# /Applications/3DconnexionUninstaller.app first never by hand.
 install-stub: stub
 	@if [ -e "$(FW_INSTALL)" ]; then \
 	  echo "$(FW_INSTALL) already exists. If it's 3DxWare's, uninstall 3DxWare with 3DconnexionUninstaller.app first."; \

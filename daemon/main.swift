@@ -7,7 +7,8 @@
 //   spp-daemon selftest                               check the processing maths
 //   spp-daemon print-config [--config FILE]
 //
-// Logs go to stdout; as a LaunchAgent they land in ~/Library/Logs/spp-daemon.log.
+// Logs go to stdout. `run` without a terminal (started by launchd from inside the app) appends them to
+// ~/Library/Logs/spp-daemon.log itself, because a LaunchAgent plist shipped inside the app can't name a home folder.
 // Frames go to our 3DconnexionClient.framework over a Unix socket (IPC.swift). Button actions are Phase 4.
 
 import AppKit
@@ -21,6 +22,11 @@ let isoFmt: DateFormatter = {
     return f
 }()
 func log(_ s: String) { print("\(isoFmt.string(from: Date())) \(s)") }
+
+/// Build number of the app this daemon ships in ("" for a bare development binary). Read once at startup, so after
+/// the app is replaced by a newer one the settings app can see that the running daemon is still the old build.
+let daemonBuild = Bundle.main.bundleURL.pathExtension == "app"
+    ? (Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "") : ""
 
 var args = Array(CommandLine.arguments.dropFirst())
 let command = args.isEmpty ? "run" : args.removeFirst()
@@ -109,7 +115,11 @@ final class Daemon {
             self?.lcdState.darkTheme = systemIsDark()
             self?.redrawLCD()
         }
-        log("keystroke permission (Accessibility): \(ButtonActions.hasPermission() ? "granted" : "not granted yet")")
+        if ButtonActions.hasPermission() {
+            log("keystroke permission (Accessibility): granted")
+        } else {   // ask right away, so spp-daemon shows up in the Accessibility list before any key is pressed
+            log("keystroke permission (Accessibility): not granted yet, prompt requested: \(ButtonActions.requestPermission())")
+        }
         device.onReport = { [weak self] id, bytes in self?.handle(id, bytes) }
         log(device.start())
         // status.json for the settings app: written on changes and as a 2 s heartbeat
@@ -169,7 +179,7 @@ final class Daemon {
             "permission": ButtonActions.hasPermission(), "frontApp": ipc.frontBundleID ?? "",
             "clients": ipc.clients.values.map { "\($0.name) [\($0.pid)]" }.sorted(),
             "speed": config.speed, "lockRotation": config.lockRotation, "lockTranslation": config.lockTranslation,
-            "dominant": config.dominant, "paused": config.paused,
+            "dominant": config.dominant, "paused": config.paused, "build": daemonBuild,
         ]
         guard let data = try? JSONSerialization.data(withJSONObject: s, options: [.sortedKeys]) else { return }
         try? data.write(to: URL(fileURLWithPath: Self.statusPath), options: .atomic)
@@ -478,8 +488,15 @@ final class Daemon {
 }
 
 func runDaemon() {
+    if isatty(1) == 0 {   // launched by launchd: log to the usual file ourselves
+        let logPath = NSHomeDirectory() + "/Library/Logs/spp-daemon.log"
+        if freopen(logPath, "a", stdout) != nil {
+            setvbuf(stdout, nil, _IOLBF, 0)
+            dup2(fileno(stdout), 2)
+        }
+    }
     let (cfg, msg) = Config.load(configPath)
-    log("spp-daemon starting (pid \(getpid())); config: \(msg)")
+    log("spp-daemon starting (pid \(getpid()), build \(daemonBuild.isEmpty ? "dev" : daemonBuild), \(Bundle.main.bundlePath)); config: \(msg)")
     let d = Daemon(config: cfg, seize: !args.contains("--no-seize"), debug: args.contains("--debug"))
     d.start()
 

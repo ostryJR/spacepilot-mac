@@ -148,12 +148,16 @@ final class ButtonActions {
     }
 }
 
-/// Opens the settings app (the Menu key's default, like 3DxWare's Menu key opening its control panel).
+/// Opens the settings app (the Menu key's default, like 3DxWare's Menu key opening its control panel): the app this
+/// daemon lives in, else wherever macOS knows the app by its bundle ID, else the usual install folders.
 func openSettingsApp() -> String {
-    let candidates = [NSHomeDirectory() + "/Applications/SpacePilot Settings.app", "/Applications/SpacePilot Settings.app"]
-    guard let path = candidates.first(where: { FileManager.default.fileExists(atPath: $0) }) else {
-        return "openSettings: SpacePilot Settings.app not installed"
+    var url: URL? = Bundle.main.bundleURL.pathExtension == "app" ? Bundle.main.bundleURL : nil
+    if url == nil { url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "io.github.ostryjr.spacepilot-settings") }
+    if url == nil {
+        url = ["/Applications/SpacePilot Settings.app", NSHomeDirectory() + "/Applications/SpacePilot Settings.app"]
+            .first(where: { FileManager.default.fileExists(atPath: $0) }).map { URL(fileURLWithPath: $0) }
     }
-    NSWorkspace.shared.openApplication(at: URL(fileURLWithPath: path), configuration: .init())
-    return "openSettings: opened \(path)"
+    guard let url else { return "openSettings: SpacePilot Settings.app not found" }
+    NSWorkspace.shared.openApplication(at: url, configuration: .init())
+    return "openSettings: opened \(url.path)"
 }

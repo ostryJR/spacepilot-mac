@@ -20,6 +20,7 @@ struct DaemonStatus: Decodable {
     var lockTranslation: Bool
     var dominant: Bool
     var paused: Bool
+    var build: String?          // build of the app the daemon runs from ("" for a development binary)
     var alive: Bool { Date().timeIntervalSince1970 - updated < 6 }
 }
 
@@ -28,6 +29,8 @@ final class Store: ObservableObject {
     @Published var config = Config.load(Config.defaultPath).0
     @Published var status: DaemonStatus?
     @Published var loginItem = SMAppService.mainApp.status == .enabled
+    @Published var setup = SetupState()
+    private var restartedForUpdate = false
     private var pendingSave: DispatchWorkItem?
     private var timer: Timer?
 
@@ -47,6 +50,18 @@ final class Store: ObservableObject {
             let disk = Config.load(Config.defaultPath).0
             if disk != config { config = disk }
         }
+        refreshSetup()
+        // The app was replaced by a newer build while the old driver kept running: restart it from the new app.
+        if !restartedForUpdate, setup.location == .applications, setup.agent == .enabled,
+           let s = status, s.alive, let b = s.build, !b.isEmpty, b != Install.appBuild {
+            restartedForUpdate = true
+            Install.restartDriver()
+        }
+    }
+
+    func refreshSetup() {
+        let s = SetupState()
+        if s != setup { setup = s }
     }
 
     func update(_ change: (inout Config) -> Void) {
@@ -96,6 +111,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        let args = CommandLine.arguments
+        if args.contains("--setup-status") { print(Install.describe()); exit(0) }   // developer aids
+        if args.contains("--start-driver") { print(Install.startDriver() ?? "driver: \(Install.agent.status.text)"); exit(0) }
         if let i = CommandLine.arguments.firstIndex(of: "--snapshot"), i + 1 < CommandLine.arguments.count {
             snapshot(to: CommandLine.arguments[i + 1])   // developer aid: render each tab to PNG, then quit
             return
@@ -321,6 +339,9 @@ struct GeneralTab: View {
     @EnvironmentObject var store: Store
     var body: some View {
         Form {
+            if !store.setup.done(running: store.status?.alive == true, permission: store.status?.permission == true) {
+                SetupSection()
+            }
             Section { StatusLines() } header: { Label("Status", systemImage: "info.circle") }
             Section {
                 LabeledContent {
@@ -364,6 +385,7 @@ struct GeneralTab: View {
             } header: { Label("Motion", systemImage: "move.3d") }
             Section {
                 Toggle(isOn: Binding(get: { store.loginItem }, set: { store.setLoginItem($0) })) { Label("Open SpacePilot Settings at login", systemImage: "power.circle") }
+                UninstallButton()
                 Text("Settings are saved immediately to ~/Library/Application Support/spp/config.json.")
                     .font(.caption).foregroundStyle(.secondary)
             } header: { Label("App", systemImage: "app") }

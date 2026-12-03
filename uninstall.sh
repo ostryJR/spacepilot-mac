@@ -2,11 +2,13 @@
 # spacepilot-mac uninstaller.
 #
 #   ./uninstall.sh                     remove the daemon, framework and settings app (keeps your settings)
-#   ./uninstall.sh --all               also remove settings (~/Library/Application Support/spp), logs and the signing identity
+#   ./uninstall.sh --all               also remove settings (~/Library/Application Support/spp) and logs
+#                                      (the code-signing identity is always kept: releases are signed with it)
 #   ./uninstall.sh --dry-run [--all]   show what would happen
 #
 # Only removes what spacepilot-mac installed; never touches 3Dconnexion files. To go back to the official driver, run
-# this, then reinstall 3DxWare from its .dmg.
+# this, then reinstall 3DxWare from its .dmg. For the downloaded app, SpacePilot Settings → General → "Uninstall the
+# driver…" does the same.
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -26,11 +28,17 @@ FW=/Library/Frameworks/3DconnexionClient.framework
 
 say "Stopping and removing the driver daemon"
 run "launchctl bootout gui/$(id -u)/$LABEL 2>/dev/null"
+# install.sh before Phase 7 (the app-based install has no files outside the app)
 run "rm -f \"$HOME/Library/LaunchAgents/$LABEL.plist\" \"$HOME/Library/Application Support/spp/bin/spp-daemon\""
 
-say "Removing SpacePilot Settings"
-run "pkill -f 'SpacePilot Settings.app/Contents/MacOS' 2>/dev/null"
-run "rm -rf \"$HOME/Applications/SpacePilot Settings.app\""
+say "Removing SpacePilot Settings (the driver lives inside it)"
+run "pkill -x SpacePilotSettings 2>/dev/null"
+for app in "/Applications/SpacePilot Settings.app" "$HOME/Applications/SpacePilot Settings.app"; do
+  if [ -d "$app" ] && /usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$app/Contents/Info.plist" 2>/dev/null \
+       | grep -q '^io.github.ostryjr.spacepilot-settings$'; then
+    run "rm -rf \"$app\""
+  fi
+done
 
 say "Removing the framework (needs your password; only if it is ours)"
 if [ -e "$FW" ]; then
@@ -45,11 +53,14 @@ else
 fi
 
 if [ $ALL = 1 ]; then
-  say "Removing settings, logs and the signing identity"
+  say "Removing settings and logs"
   run "rm -rf \"$HOME/Library/Application Support/spp\""
   run "rm -f \"$HOME/Library/Logs/spp-daemon.log\" \"$HOME/Library/Logs/spp-framework.log\" \"$HOME/Library/Logs/spp-stub.log\""
-  run "security delete-identity -c 'spacepilot-mac local signing' 2>/dev/null"
   echo "   also remove spp-daemon from System Settings → Privacy & Security → Accessibility"
+  # Never deleted here: releases are signed with it, and a new identity would cost every user their Accessibility
+  # grant. Back it up with 'make backup-signing-identity'.
+  echo "   kept the code-signing identity 'spacepilot-mac local signing' (delete by hand only if you never build again:"
+  echo "   security delete-identity -c 'spacepilot-mac local signing')"
 fi
 
 echo
