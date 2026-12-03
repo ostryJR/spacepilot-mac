@@ -92,13 +92,13 @@ Uninstall it and reinstall 3DxWare at any time, and the SpacePilot works with th
 ## Requirements
 
 - An Apple Silicon Mac with macOS 14 or later (developed on macOS 26)
-- Xcode or the Command Line Tools (`xcode-select --install`)
+- Only to build from source: Xcode or the Command Line Tools (`xcode-select --install`)
 - A SpacePilot Pro (USB 046d:c629)
 - **3DxWare must not be installed**: remove it with `/Applications/3DconnexionUninstaller.app` (keep its `.dmg` to go back).
 
 ## Install
 
-**Download (recommended).** Get `SpacePilot-<version>.dmg` from the
+**Download (recommended).** Get `SpacePilot-<version>.dmg` (1.2 or later) from the
 [Releases page](https://github.com/ostryJR/spacepilot-mac/releases), open it and drag **SpacePilot Settings** to
 Applications. Then:
 
@@ -136,14 +136,15 @@ it installs. Settings stay in `~/Library/Application Support/spp/`, the log in `
 |---|---|
 | The puck moves the mouse pointer | the daemon isn't running: `launchctl print gui/$(id -u)/io.github.ostryjr.spp-daemon`, see the log |
 | Nothing happens in Fusion | SpaceMouse driver must be **Legacy** and Fusion restarted; check `~/Library/Logs/spp-framework.log` for `RegisterConnexionClient` |
-| Esc/Shift/Fit or shortcuts do nothing | grant Accessibility (step 1 above) and restart the daemon |
+| Esc/Shift/Fit or shortcuts do nothing | allow keystrokes in the app's Setup (Privacy & Security → Accessibility) |
 | Too fast / slow | +/− on the device, or Speed in the settings app |
-| Want the official driver back | `./uninstall.sh`, then reinstall 3DxWare from its `.dmg` |
+| Want the official driver back | **General → Uninstall the driver…** in the app, then reinstall 3DxWare from its `.dmg` |
 
 ## Uninstall
 
-In the app: **General → Uninstall…** (stops the driver, removes the framework, optionally your settings), then drag the
-app to the Bin. From a source checkout, `./uninstall.sh` does the same (`--all` also removes settings and logs).
+In the app: **General → Uninstall the driver…** (stops the driver, removes the framework, optionally your settings),
+then drag the app to the Bin. This works for downloaded and source installs. `./uninstall.sh` in a source checkout
+removes what older source installs (1.1 and earlier) put in place (`--all` also removes settings and logs).
 
 ## How it works
 
