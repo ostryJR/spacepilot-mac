@@ -143,7 +143,7 @@ install-app: settings-app
 	-pkill -x SpacePilotSettings
 	@if [ -d "$(OLD_APP)" ]; then echo "removing the old copy in ~/Applications"; rm -rf "$(OLD_APP)"; fi
 	rm -rf "$(APP_DEST)" && ditto "$(APP)" "$(APP_DEST)"
-	@if launchctl print gui/$$(id -u)/$(AGENT_LABEL) 2>/dev/null | grep -q "$(APP_DEST)"; then \
+	@if launchctl print gui/$$(id -u)/$(AGENT_LABEL) 2>/dev/null | grep -q "parent bundle identifier = io.github.ostryjr.spacepilot-settings"; then \
 	  launchctl kickstart -k gui/$$(id -u)/$(AGENT_LABEL) && echo "driver restarted from $(APP_DEST)"; fi
 	open "$(APP_DEST)"
 
